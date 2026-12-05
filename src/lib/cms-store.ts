@@ -1,6 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import postgres from 'postgres';
+import type { Firestore } from 'firebase-admin/firestore';
+import {
+  getFirebaseBackendLabel,
+  getFirebaseProjectId,
+  getFirestoreDb,
+  getStorageBackendLabel,
+  getStorageBucketName,
+} from './firebase-admin';
 import { sanitizeUrl, slugifyVi } from './format';
 import { DEMO_SPACE_DL_201_ID, DEMO_SPACE_HN_101_ID, DEMO_SPACE_HN_102_ID } from './lom-client';
 import { DEFAULT_HOMEPAGE_SECTIONS, sanitizeThemeId, sanitizeThemeOverrides } from './themes';
@@ -12,7 +19,14 @@ import type {
   SiteConfig,
 } from './types';
 
-function defaultCmsState(): CmsState {
+export const FIRESTORE_COLLECTIONS = {
+  siteConfig: 'cms_site_config',
+  locationThemes: 'cms_location_themes',
+  roomProfiles: 'cms_room_profiles',
+  posts: 'cms_posts',
+} as const;
+
+export function defaultCmsState(): CmsState {
   const now = '2026-12-05T09:00:00.000Z';
   const siteConfig: SiteConfig = {
     brandName: 'The 18th Place',
@@ -28,7 +42,7 @@ function defaultCmsState(): CmsState {
     contactEmail: 'booking@the18thplace.vn',
     contactPhone: '024 3825 1818',
     contactAddress: '18 Hàng Bạc, Hoàn Kiếm, Hà Nội',
-    footerNote: 'Hệ thống CMS giới thiệu & đặt phòng trực tiếp kết nối cổng LOM Public Booking.',
+    footerNote: 'Hệ thống CMS giới thiệu & đặt phòng trực tiếp kết nối Firebase + cổng LOM Public Booking.',
     themeId: 'boutique',
     customTheme: {},
     sections: DEFAULT_HOMEPAGE_SECTIONS,
@@ -87,30 +101,15 @@ function getDataFilePath(): string {
   return customPath ? path.resolve(customPath) : path.join(process.cwd(), 'data', 'cms-store.json');
 }
 
-function getDbClient() {
-  const dbUrl = process.env.CMS_DATABASE_URL?.trim();
-  if (!dbUrl) return null;
-  return postgres(dbUrl, {
-    max: 3,
-    idle_timeout: 20,
-    connect_timeout: 10,
-  });
-}
-
-let pgSchemaInitialized = false;
-async function ensurePgSchema(sql: postgres.Sql) {
-  if (pgSchemaInitialized) return;
-  const schemaPath = path.join(process.cwd(), 'supabase', 'cms_schema.sql');
-  const ddl = await fs.readFile(schemaPath, 'utf8');
-  await sql.unsafe(ddl);
-  pgSchemaInitialized = true;
-}
-
 function normalizeState(raw: Partial<CmsState> | null | undefined): CmsState {
   const defaults = defaultCmsState();
   const siteConfig: SiteConfig = {
     ...defaults.siteConfig,
     ...(raw?.siteConfig ?? {}),
+    heroImageUrl:
+      raw?.siteConfig?.heroImageUrl !== undefined
+        ? sanitizeUrl(raw.siteConfig.heroImageUrl) || defaults.siteConfig.heroImageUrl
+        : defaults.siteConfig.heroImageUrl,
     themeId: sanitizeThemeId(raw?.siteConfig?.themeId, defaults.siteConfig.themeId),
     customTheme: sanitizeThemeOverrides(raw?.siteConfig?.customTheme),
     sections:
@@ -144,98 +143,118 @@ async function writeFileStore(state: CmsState): Promise<void> {
   await fs.rename(tempPath, filePath);
 }
 
+function parseFirestorePost(id: string, data: Record<string, unknown>): CmsPost {
+  return {
+    id,
+    slug: String(data.slug ?? id),
+    title: String(data.title ?? ''),
+    excerpt: String(data.excerpt ?? ''),
+    category: String(data.category ?? 'Cẩm nang'),
+    coverImageUrl: sanitizeUrl(typeof data.coverImageUrl === 'string' ? data.coverImageUrl : ''),
+    bodyMarkdown: String(data.bodyMarkdown ?? ''),
+    status: data.status === 'published' ? 'published' : 'draft',
+    locationCode: String(data.locationCode ?? ''),
+    attachedSpaceIds: Array.isArray(data.attachedSpaceIds) ? data.attachedSpaceIds.map(String) : [],
+    seoTitle: String(data.seoTitle ?? ''),
+    seoDescription: String(data.seoDescription ?? ''),
+    publishedAt: typeof data.publishedAt === 'string' ? data.publishedAt : null,
+    createdAt: String(data.createdAt ?? new Date().toISOString()),
+    updatedAt: String(data.updatedAt ?? new Date().toISOString()),
+  };
+}
+
+function parseFirestoreRoomProfile(lomSpaceId: string, data: Record<string, unknown>): RoomEditorialProfile {
+  return {
+    lomSpaceId,
+    customTitle: String(data.customTitle ?? ''),
+    slug: String(data.slug ?? ''),
+    subtitle: String(data.subtitle ?? ''),
+    editorialMarkdown: String(data.editorialMarkdown ?? ''),
+    highlights: Array.isArray(data.highlights) ? data.highlights.map(String) : [],
+    galleryUrls: Array.isArray(data.galleryUrls) ? data.galleryUrls.map(String) : [],
+    videoUrl: sanitizeUrl(typeof data.videoUrl === 'string' ? data.videoUrl : ''),
+    seoTitle: String(data.seoTitle ?? ''),
+    seoDescription: String(data.seoDescription ?? ''),
+    featured: Boolean(data.featured),
+    sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 100,
+    updatedAt: String(data.updatedAt ?? new Date().toISOString()),
+  };
+}
+
+export async function readStateFromFirestore(db: Firestore): Promise<CmsState> {
+  const defaults = defaultCmsState();
+  const [siteSnap, locSnap, roomSnap, postSnap] = await Promise.all([
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc('default').get(),
+    db.collection(FIRESTORE_COLLECTIONS.locationThemes).get(),
+    db.collection(FIRESTORE_COLLECTIONS.roomProfiles).get(),
+    db.collection(FIRESTORE_COLLECTIONS.posts).get(),
+  ]);
+
+  const rawSite = siteSnap.exists ? (siteSnap.data() as Partial<SiteConfig>) : undefined;
+  const locationThemes: Record<string, LocationThemeOverride> = {};
+  for (const doc of locSnap.docs) {
+    const code = doc.id.trim().toUpperCase();
+    const d = doc.data() as Record<string, unknown>;
+    if (!code) continue;
+    locationThemes[code] = {
+      locationCode: code,
+      themeId: sanitizeThemeId(d.themeId, rawSite?.themeId ?? 'boutique'),
+      custom: sanitizeThemeOverrides(d.custom),
+    };
+  }
+
+  const roomProfiles: Record<string, RoomEditorialProfile> = {};
+  for (const doc of roomSnap.docs) {
+    roomProfiles[doc.id] = parseFirestoreRoomProfile(doc.id, doc.data() as Record<string, unknown>);
+  }
+
+  const hasBootstrapped = siteSnap.exists || postSnap.docs.length > 0;
+  const posts: CmsPost[] = hasBootstrapped
+    ? postSnap.docs
+        .map((doc) => parseFirestorePost(doc.id, doc.data() as Record<string, unknown>))
+        .sort((a, b) => (b.publishedAt ?? b.createdAt).localeCompare(a.publishedAt ?? a.createdAt))
+    : defaults.posts;
+
+  return normalizeState({
+    siteConfig: rawSite as SiteConfig | undefined,
+    locationThemes,
+    roomProfiles,
+    posts,
+  });
+}
+
+export async function seedFirestoreDefaultsIfFresh(db: Firestore): Promise<void> {
+  const siteRef = db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc('default');
+  const siteSnap = await siteRef.get();
+  if (siteSnap.exists) return;
+
+  const defaults = defaultCmsState();
+  const existingPosts = await db.collection(FIRESTORE_COLLECTIONS.posts).limit(1).get();
+  const batch = db.batch();
+  batch.set(siteRef, defaults.siteConfig);
+  if (existingPosts.empty) {
+    for (const post of defaults.posts) {
+      batch.set(db.collection(FIRESTORE_COLLECTIONS.posts).doc(post.id), post);
+    }
+  }
+  await batch.commit();
+}
+
+export function getStorageDiagnostics() {
+  return {
+    databaseBackend: getFirebaseBackendLabel(),
+    storageBackend: getStorageBackendLabel(),
+    projectId: getFirebaseProjectId(),
+    storageBucket: getStorageBucketName(),
+  };
+}
+
 export async function getCmsState(): Promise<CmsState> {
-  const sql = getDbClient();
-  if (!sql) {
+  const db = getFirestoreDb();
+  if (!db) {
     return readFileStore();
   }
-
-  try {
-    await ensurePgSchema(sql);
-    const defaults = defaultCmsState();
-    const [siteRow] = await sql`select * from public.cms_site_config where id = 'default' limit 1`;
-    const locationRows = await sql`select * from public.cms_location_themes order by location_code asc`;
-    const roomRows = await sql`select * from public.cms_room_profiles order by sort_order asc, updated_at desc`;
-    const postRows = await sql`select * from public.cms_posts order by coalesce(published_at, created_at) desc`;
-
-    const siteConfig: SiteConfig = siteRow
-      ? {
-          brandName: String(siteRow.brand_name),
-          tagline: String(siteRow.tagline),
-          heroBadge: String(siteRow.hero_badge ?? ''),
-          heroTitle: String(siteRow.hero_title ?? ''),
-          heroSubtitle: String(siteRow.hero_subtitle ?? ''),
-          heroImageUrl: sanitizeUrl(String(siteRow.hero_image_url ?? '')) || defaults.siteConfig.heroImageUrl,
-          storyTitle: String(siteRow.story_title ?? defaults.siteConfig.storyTitle),
-          storyMarkdown: String(siteRow.story_markdown ?? defaults.siteConfig.storyMarkdown),
-          contactEmail: String(siteRow.contact_email ?? ''),
-          contactPhone: String(siteRow.contact_phone ?? ''),
-          contactAddress: String(siteRow.contact_address ?? ''),
-          footerNote: String(siteRow.footer_note ?? ''),
-          themeId: sanitizeThemeId(siteRow.theme_id, 'boutique'),
-          customTheme: sanitizeThemeOverrides(siteRow.custom_theme_json),
-          sections:
-            Array.isArray(siteRow.sections_json) && siteRow.sections_json.length > 0
-              ? siteRow.sections_json
-              : defaults.siteConfig.sections,
-          updatedAt: new Date(siteRow.updated_at).toISOString(),
-        }
-      : defaults.siteConfig;
-
-    const locationThemes: Record<string, LocationThemeOverride> = {};
-    for (const row of locationRows) {
-      const code = String(row.location_code).trim().toUpperCase();
-      locationThemes[code] = {
-        locationCode: code,
-        themeId: sanitizeThemeId(row.theme_id, 'boutique'),
-        custom: sanitizeThemeOverrides(row.custom_theme_json),
-      };
-    }
-
-    const roomProfiles: Record<string, RoomEditorialProfile> = {};
-    for (const row of roomRows) {
-      const spaceId = String(row.lom_space_id);
-      roomProfiles[spaceId] = {
-        lomSpaceId: spaceId,
-        customTitle: String(row.custom_title ?? ''),
-        slug: String(row.slug ?? ''),
-        subtitle: String(row.subtitle ?? ''),
-        editorialMarkdown: String(row.editorial_markdown ?? ''),
-        highlights: Array.isArray(row.highlights) ? row.highlights.map(String) : [],
-        galleryUrls: Array.isArray(row.gallery_urls) ? row.gallery_urls.map(String) : [],
-        videoUrl: String(row.video_url ?? ''),
-        seoTitle: String(row.seo_title ?? ''),
-        seoDescription: String(row.seo_description ?? ''),
-        featured: Boolean(row.featured),
-        sortOrder: Number(row.sort_order ?? 100),
-        updatedAt: new Date(row.updated_at).toISOString(),
-      };
-    }
-
-    const posts: CmsPost[] = postRows.length
-      ? postRows.map((row) => ({
-          id: String(row.id),
-          slug: String(row.slug),
-          title: String(row.title),
-          excerpt: String(row.excerpt ?? ''),
-          category: String(row.category ?? 'Cẩm nang'),
-          coverImageUrl: sanitizeUrl(String(row.cover_image_url ?? '')),
-          bodyMarkdown: String(row.body_markdown ?? ''),
-          status: row.status === 'published' ? 'published' : 'draft',
-          locationCode: String(row.location_code ?? ''),
-          attachedSpaceIds: Array.isArray(row.attached_space_ids) ? row.attached_space_ids.map(String) : [],
-          seoTitle: String(row.seo_title ?? ''),
-          seoDescription: String(row.seo_description ?? ''),
-          publishedAt: row.published_at ? new Date(row.published_at).toISOString() : null,
-          createdAt: new Date(row.created_at).toISOString(),
-          updatedAt: new Date(row.updated_at).toISOString(),
-        }))
-      : defaults.posts;
-
-    return { siteConfig, locationThemes, roomProfiles, posts };
-  } finally {
-    await sql.end({ timeout: 5 });
-  }
+  return readStateFromFirestore(db);
 }
 
 export async function saveSiteConfigAndThemes(input: {
@@ -274,8 +293,8 @@ export async function saveSiteConfigAndThemes(input: {
     };
   }
 
-  const sql = getDbClient();
-  if (!sql) {
+  const db = getFirestoreDb();
+  if (!db) {
     const nextState: CmsState = {
       ...current,
       siteConfig: nextSite,
@@ -285,53 +304,27 @@ export async function saveSiteConfigAndThemes(input: {
     return nextState;
   }
 
-  try {
-    await ensurePgSchema(sql);
-    await sql`
-      insert into public.cms_site_config (
-        id, brand_name, tagline, story_title, story_markdown, hero_badge, hero_title,
-        hero_subtitle, hero_image_url, contact_email, contact_phone, contact_address,
-        footer_note, theme_id, custom_theme_json, sections_json, updated_at
-      ) values (
-        'default', ${nextSite.brandName}, ${nextSite.tagline}, ${nextSite.storyTitle}, ${nextSite.storyMarkdown},
-        ${nextSite.heroBadge}, ${nextSite.heroTitle}, ${nextSite.heroSubtitle}, ${nextSite.heroImageUrl},
-        ${nextSite.contactEmail}, ${nextSite.contactPhone}, ${nextSite.contactAddress},
-        ${nextSite.footerNote}, ${nextSite.themeId}, ${JSON.stringify(nextSite.customTheme)}::jsonb,
-        ${JSON.stringify(nextSite.sections)}::jsonb, now()
-      )
-      on conflict (id) do update set
-        brand_name = excluded.brand_name,
-        tagline = excluded.tagline,
-        story_title = excluded.story_title,
-        story_markdown = excluded.story_markdown,
-        hero_badge = excluded.hero_badge,
-        hero_title = excluded.hero_title,
-        hero_subtitle = excluded.hero_subtitle,
-        hero_image_url = excluded.hero_image_url,
-        contact_email = excluded.contact_email,
-        contact_phone = excluded.contact_phone,
-        contact_address = excluded.contact_address,
-        footer_note = excluded.footer_note,
-        theme_id = excluded.theme_id,
-        custom_theme_json = excluded.custom_theme_json,
-        sections_json = excluded.sections_json,
-        updated_at = now()
-    `;
+  await seedFirestoreDefaultsIfFresh(db);
+  const batch = db.batch();
+  batch.set(db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc('default'), nextSite);
 
-    if (input.locationThemes) {
-      await sql`delete from public.cms_location_themes`;
-      for (const entry of Object.values(nextLocationThemes)) {
-        await sql`
-          insert into public.cms_location_themes (location_code, theme_id, custom_theme_json, updated_at)
-          values (${entry.locationCode}, ${entry.themeId}, ${JSON.stringify(entry.custom ?? {})}::jsonb, now())
-        `;
+  if (input.locationThemes) {
+    const existingLocDocs = await db.collection(FIRESTORE_COLLECTIONS.locationThemes).get();
+    for (const doc of existingLocDocs.docs) {
+      if (!nextLocationThemes[doc.id]) {
+        batch.delete(doc.ref);
       }
     }
-
-    return getCmsState();
-  } finally {
-    await sql.end({ timeout: 5 });
+    for (const entry of Object.values(nextLocationThemes)) {
+      batch.set(
+        db.collection(FIRESTORE_COLLECTIONS.locationThemes).doc(entry.locationCode),
+        entry,
+      );
+    }
   }
+
+  await batch.commit();
+  return readStateFromFirestore(db);
 }
 
 /**
@@ -366,44 +359,15 @@ export async function upsertRoomEditorialProfile(
     updatedAt: new Date().toISOString(),
   };
 
-  const sql = getDbClient();
-  if (!sql) {
+  const db = getFirestoreDb();
+  if (!db) {
     current.roomProfiles[lomSpaceId] = next;
     await writeFileStore(current);
     return next;
   }
 
-  try {
-    await ensurePgSchema(sql);
-    await sql`
-      insert into public.cms_room_profiles (
-        lom_space_id, custom_title, slug, subtitle, editorial_markdown,
-        highlights, gallery_urls, video_url, seo_title, seo_description,
-        featured, sort_order, updated_at
-      ) values (
-        ${lomSpaceId}::uuid, ${next.customTitle}, ${next.slug}, ${next.subtitle}, ${next.editorialMarkdown},
-        ${JSON.stringify(next.highlights)}::jsonb, ${JSON.stringify(next.galleryUrls)}::jsonb,
-        ${next.videoUrl}, ${next.seoTitle}, ${next.seoDescription},
-        ${next.featured}, ${next.sortOrder}, now()
-      )
-      on conflict (lom_space_id) do update set
-        custom_title = excluded.custom_title,
-        slug = excluded.slug,
-        subtitle = excluded.subtitle,
-        editorial_markdown = excluded.editorial_markdown,
-        highlights = excluded.highlights,
-        gallery_urls = excluded.gallery_urls,
-        video_url = excluded.video_url,
-        seo_title = excluded.seo_title,
-        seo_description = excluded.seo_description,
-        featured = excluded.featured,
-        sort_order = excluded.sort_order,
-        updated_at = now()
-    `;
-    return next;
-  } finally {
-    await sql.end({ timeout: 5 });
-  }
+  await db.collection(FIRESTORE_COLLECTIONS.roomProfiles).doc(lomSpaceId).set(next);
+  return next;
 }
 
 export async function upsertCmsPost(
@@ -433,59 +397,27 @@ export async function upsertCmsPost(
       : existing?.attachedSpaceIds ?? [],
     seoTitle: (input.seoTitle ?? existing?.seoTitle ?? '').trim().slice(0, 120),
     seoDescription: (input.seoDescription ?? existing?.seoDescription ?? '').trim().slice(0, 300),
-    publishedAt:
-      status === 'published'
-        ? existing?.publishedAt ?? now
-        : null,
+    publishedAt: status === 'published' ? existing?.publishedAt ?? now : null,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
 
-  const sql = getDbClient();
-  if (!sql) {
+  const db = getFirestoreDb();
+  if (!db) {
     const others = current.posts.filter((p) => p.id !== next.id);
     current.posts = [next, ...others];
     await writeFileStore(current);
     return next;
   }
 
-  try {
-    await ensurePgSchema(sql);
-    await sql`
-      insert into public.cms_posts (
-        id, slug, title, excerpt, category, cover_image_url, body_markdown,
-        status, location_code, attached_space_ids, seo_title, seo_description,
-        published_at, created_at, updated_at
-      ) values (
-        ${next.id}, ${next.slug}, ${next.title}, ${next.excerpt}, ${next.category},
-        ${next.coverImageUrl}, ${next.bodyMarkdown}, ${next.status}, ${next.locationCode},
-        ${next.attachedSpaceIds}::uuid[], ${next.seoTitle}, ${next.seoDescription},
-        ${next.publishedAt}, ${next.createdAt}, now()
-      )
-      on conflict (id) do update set
-        slug = excluded.slug,
-        title = excluded.title,
-        excerpt = excluded.excerpt,
-        category = excluded.category,
-        cover_image_url = excluded.cover_image_url,
-        body_markdown = excluded.body_markdown,
-        status = excluded.status,
-        location_code = excluded.location_code,
-        attached_space_ids = excluded.attached_space_ids,
-        seo_title = excluded.seo_title,
-        seo_description = excluded.seo_description,
-        published_at = excluded.published_at,
-        updated_at = now()
-    `;
-    return next;
-  } finally {
-    await sql.end({ timeout: 5 });
-  }
+  await seedFirestoreDefaultsIfFresh(db);
+  await db.collection(FIRESTORE_COLLECTIONS.posts).doc(next.id).set(next);
+  return next;
 }
 
 export async function deleteCmsPost(id: string): Promise<boolean> {
-  const sql = getDbClient();
-  if (!sql) {
+  const db = getFirestoreDb();
+  if (!db) {
     const current = await getCmsState();
     const before = current.posts.length;
     current.posts = current.posts.filter((p) => p.id !== id);
@@ -494,11 +426,10 @@ export async function deleteCmsPost(id: string): Promise<boolean> {
     return true;
   }
 
-  try {
-    await ensurePgSchema(sql);
-    const deleted = await sql`delete from public.cms_posts where id = ${id} returning id`;
-    return deleted.length > 0;
-  } finally {
-    await sql.end({ timeout: 5 });
-  }
+  await seedFirestoreDefaultsIfFresh(db);
+  const ref = db.collection(FIRESTORE_COLLECTIONS.posts).doc(id);
+  const snap = await ref.get();
+  if (!snap.exists) return false;
+  await ref.delete();
+  return true;
 }

@@ -5,12 +5,14 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PUT as putAdminRoom } from '@/app/api/admin/rooms/[lomSpaceId]/route';
 import { POST as postAdminPost } from '@/app/api/admin/posts/route';
 import { PUT as putAdminTheme } from '@/app/api/admin/theme/route';
+import { POST as postAdminUpload } from '@/app/api/admin/upload/route';
 import { GET as getPublicCatalog } from '@/app/api/lom/catalog/route';
 import { GET as getPublicCalendar } from '@/app/api/lom/calendar/route';
 import { POST as postPublicQuote } from '@/app/api/lom/quote/route';
 import { POST as postPublicBooking } from '@/app/api/lom/bookings/route';
 import { ADMIN_SESSION_COOKIE, createSessionToken, verifySessionToken } from '@/lib/auth';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
+import { readStateFromFirestore } from '@/lib/cms-store';
 import {
   DEMO_LOCATION_HN_ID,
   DEMO_SPACE_HN_101_ID,
@@ -18,6 +20,7 @@ import {
   fetchLomCatalog,
 } from '@/lib/lom-client';
 import { parseSafeMarkdown } from '@/lib/markdown';
+import { validateImageBuffer } from '@/lib/media-upload';
 import { resolveEffectiveTheme, sanitizeThemeOverrides, themeToCssVariables } from '@/lib/themes';
 import type { CmsState, LomCatalogResponse } from '@/lib/types';
 
@@ -363,5 +366,131 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
     expect(verifySessionToken(tok, now + 60_000, 'test-secret')).toBe(true);
     expect(verifySessionToken(`${tok}tamper`, now + 60_000, 'test-secret')).toBe(false);
     expect(verifySessionToken(tok, now + 1000 * 60 * 60 * 13, 'test-secret')).toBe(false);
+  });
+
+  it('kiểm tra magic-byte /api/admin/upload và ánh xạ Firestore cms_* collections chuẩn xác', async () => {
+    // 1. validateImageBuffer nhận PNG/JPG, chặn SVG/HTML giả mạo MIME
+    const validPng = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0x00, 0x00, 0x00, 0x0d]);
+    expect(validateImageBuffer(validPng)).toEqual({ ext: 'png', contentType: 'image/png' });
+    const fakeSvg = Buffer.from('<svg xmlns="http://www.w3.org/2000/svg"><script>alert(1)</script></svg>');
+    expect(validateImageBuffer(fakeSvg)).toBeNull();
+
+    // 2. Chưa đăng nhập upload -> 401
+    const fdUnauth = new FormData();
+    fdUnauth.set('file', new File([validPng], 'room.png', { type: 'image/png' }));
+    const unauthUp = await postAdminUpload(
+      new Request('http://localhost/api/admin/upload', { method: 'POST', body: fdUnauth }),
+    );
+    expect(unauthUp.status).toBe(401);
+
+    // 3. Có cookie admin nhưng gửi payload giả mạo ảnh -> 400 invalid_image_file
+    const token = createSessionToken()!;
+    const cookieHeader = `${ADMIN_SESSION_COOKIE}=${encodeURIComponent(token)}`;
+    const fdSpoof = new FormData();
+    fdSpoof.set('file', new File([fakeSvg], 'evil.png', { type: 'image/png' }));
+    const spoofRes = await postAdminUpload(
+      new Request('http://localhost/api/admin/upload', {
+        method: 'POST',
+        headers: { Cookie: cookieHeader },
+        body: fdSpoof,
+      }),
+    );
+    expect(spoofRes.status).toBe(400);
+    expect(await spoofRes.json()).toMatchObject({ error: 'invalid_image_file' });
+
+    // 4. Ảnh PNG hợp lệ -> 201 và lưu đường dẫn uploads sạch, dọn tệp sau test
+    const fdOk = new FormData();
+    fdOk.set('file', new File([validPng], 'room.png', { type: 'image/png' }));
+    fdOk.set('folder', 'rooms');
+    const okRes = await postAdminUpload(
+      new Request('http://localhost/api/admin/upload', {
+        method: 'POST',
+        headers: { Cookie: cookieHeader },
+        body: fdOk,
+      }),
+    );
+    expect(okRes.status).toBe(201);
+    const upJson = await okRes.json();
+    expect(upJson.url).toMatch(/^\/uploads\/rooms\/[0-9a-f-]+\.png$/);
+    await fs.rm(path.join(process.cwd(), 'public', upJson.url), { force: true });
+
+    // 5. Ánh xạ dữ liệu từ Cloud Firestore (giả lập collection docs) -> loại phòng mồ côi
+    const fakeRoomId = '88888888-8888-4888-8888-888888888888';
+    const mockDb = {
+      collection: (name: string) => {
+        if (name === 'cms_site_config') {
+          return {
+            doc: () => ({
+              get: async () => ({
+                exists: true,
+                data: () => ({
+                  brandName: 'The 18th Place Firebase',
+                  themeId: 'minimal',
+                  heroImageUrl: 'https://firebasestorage.googleapis.com/v0/b/demo/o/hero.jpg?alt=media',
+                }),
+              }),
+            }),
+          };
+        }
+        if (name === 'cms_location_themes') {
+          return {
+            get: async () => ({
+              docs: [{ id: 'hn', data: () => ({ themeId: 'boutique' }) }],
+            }),
+          };
+        }
+        if (name === 'cms_room_profiles') {
+          return {
+            get: async () => ({
+              docs: [
+                {
+                  id: DEMO_SPACE_HN_101_ID,
+                  data: () => ({ customTitle: 'Suite từ Firestore', featured: true }),
+                },
+                {
+                  id: fakeRoomId,
+                  data: () => ({ customTitle: 'Phòng ảo chèn vào Firestore', featured: true }),
+                },
+              ],
+            }),
+          };
+        }
+        if (name === 'cms_posts') {
+          return {
+            get: async () => ({
+              docs: [
+                {
+                  id: 'fb-post-1',
+                  data: () => ({
+                    slug: 'bai-tu-firestore',
+                    title: 'Bài viết Firestore',
+                    bodyMarkdown: '## Nội dung từ Firebase',
+                    status: 'published',
+                    locationCode: 'HN',
+                    attachedSpaceIds: [DEMO_SPACE_HN_101_ID, fakeRoomId],
+                    publishedAt: '2026-12-05T10:00:00Z',
+                  }),
+                },
+              ],
+            }),
+          };
+        }
+        throw new Error(`Unexpected collection ${name}`);
+      },
+    };
+
+    const fsState = await readStateFromFirestore(mockDb as unknown as Parameters<typeof readStateFromFirestore>[0]);
+    expect(fsState.siteConfig.brandName).toBe('The 18th Place Firebase');
+    expect(fsState.siteConfig.themeId).toBe('minimal');
+    expect(fsState.locationThemes.HN.themeId).toBe('boutique');
+
+    const lomCatalog = await fetchLomCatalog();
+    const mergedFromFs = mergeLomCatalogWithCms(lomCatalog, fsState);
+    expect(mergedFromFs.spaces.some((s) => s.id === fakeRoomId)).toBe(false);
+    expect(mergedFromFs.archivedProfiles.map((a) => a.lomSpaceId)).toEqual([fakeRoomId]);
+    expect(mergedFromFs.spaces.find((s) => s.id === DEMO_SPACE_HN_101_ID)?.displayName).toBe(
+      'Suite từ Firestore',
+    );
+    expect(mergedFromFs.posts[0].attachedSpaceIds).toEqual([DEMO_SPACE_HN_101_ID]);
   });
 });

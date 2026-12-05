@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Ảnh CMS tải lên Firebase Storage qua API /api/admin/upload được đọc công khai bằng token tải xuống;
+// chặn ghi trực tiếp từ trình duyệt để chỉ admin hợp lệ và đúng định dạng ảnh mới được lưu.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /cms-media/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+  }
+}

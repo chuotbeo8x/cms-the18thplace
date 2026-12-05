@@ -1,0 +1,46 @@
+import { NextResponse } from 'next/server';
+import { jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import {
+  MAX_IMAGE_BYTES,
+  sanitizeMediaFolder,
+  storeCmsMediaBuffer,
+  validateImageBuffer,
+} from '@/lib/media-upload';
+
+export async function POST(req: Request) {
+  const denied = requireAdminOr401(req);
+  if (denied) return denied;
+
+  let formData: FormData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return jsonError('invalid_request', 400, 'Vui lòng gửi biểu mẫu multipart/form-data hợp lệ.');
+  }
+
+  const rawFile = formData.get('file');
+  if (!rawFile || typeof rawFile === 'string' || typeof rawFile.arrayBuffer !== 'function') {
+    return jsonError('missing_file', 400, 'Vui lòng chọn một tệp ảnh để tải lên.');
+  }
+
+  if (rawFile.size > MAX_IMAGE_BYTES) {
+    return jsonError('file_too_large', 400, 'Dung lượng ảnh không được vượt quá 5 MB.');
+  }
+
+  const buffer = Buffer.from(await rawFile.arrayBuffer());
+  if (!validateImageBuffer(buffer)) {
+    return jsonError(
+      'invalid_image_file',
+      400,
+      'Chỉ chấp nhận ảnh thật định dạng PNG, JPG, WebP hoặc GIF.',
+    );
+  }
+
+  const folder = sanitizeMediaFolder(formData.get('folder'));
+  try {
+    const result = await storeCmsMediaBuffer(buffer, folder);
+    return NextResponse.json(result, { status: 201, headers: { 'Cache-Control': 'no-store' } });
+  } catch {
+    return jsonError('upload_failed', 500, 'Không lưu được ảnh lên Firebase Storage.');
+  }
+}

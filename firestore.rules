@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Toàn bộ dữ liệu CMS (cấu hình theme, hồ sơ phòng gắn LOM, bài viết) chỉ được đọc/ghi
+// qua Next.js Server bằng firebase-admin (đã xác thực Admin và khóa kiểm tra phòng thật từ LOM).
+// Chặn toàn bộ truy cập trực tiếp từ trình duyệt để tránh sửa đè hoặc chèn phòng giả.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

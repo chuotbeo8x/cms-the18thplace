@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Lock, LogOut, RefreshCw, ShieldCheck } from 'lucide-react';
+import { ArrowDown, ArrowUp, ExternalLink, Lock, LogOut, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { formatCurrency } from '@/lib/format';
 import { THEME_PRESETS } from '@/lib/themes';
@@ -15,15 +15,24 @@ import type {
   ThemeId,
 } from '@/lib/types';
 
+interface StorageDiagnostics {
+  databaseBackend: 'firestore' | 'local_file';
+  storageBackend: 'firebase_storage' | 'local_uploads';
+  projectId: string | null;
+  storageBucket: string | null;
+}
+
 interface AdminStatePayload {
   catalog: MergedCatalogResult;
   siteConfig: SiteConfig;
   locationThemes: Record<string, LocationThemeOverride>;
+  storage?: StorageDiagnostics;
 }
 
 interface AdminDashboardProps {
   initialAuthenticated: boolean;
   isNonProd: boolean;
+  firebaseAuthEnabled?: boolean;
 }
 
 type AdminTab = 'rooms' | 'posts' | 'themes' | 'brand';
@@ -61,8 +70,13 @@ function blankPostForm() {
   };
 }
 
-export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboardProps) {
+export function AdminDashboard({
+  initialAuthenticated,
+  isNonProd,
+  firebaseAuthEnabled = false,
+}: AdminDashboardProps) {
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
+  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loggingIn, setLoggingIn] = useState(false);
@@ -72,6 +86,7 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
   const [activeTab, setActiveTab] = useState<AdminTab>('rooms');
   const [notice, setNotice] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
   const [saving, setSaving] = useState(false);
+  const [uploading, setUploading] = useState(false);
 
   const [selectedSpaceId, setSelectedSpaceId] = useState('');
   const [roomForm, setRoomForm] = useState({
@@ -174,6 +189,39 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [authenticated]);
 
+  async function handleImageUpload(
+    file: File | undefined,
+    folder: 'hero' | 'rooms' | 'posts',
+    onSuccess: (url: string) => void,
+  ) {
+    if (!file) return;
+    setUploading(true);
+    setNotice(null);
+    try {
+      const fd = new FormData();
+      fd.set('file', file);
+      fd.set('folder', folder);
+      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
+      const json = await res.json();
+      if (!res.ok) {
+        setNotice({ tone: 'err', text: json.message || 'Không tải ảnh lên được.' });
+      } else {
+        onSuccess(String(json.url));
+        setNotice({
+          tone: 'ok',
+          text:
+            json.backend === 'firebase_storage'
+              ? 'Đã tải ảnh lên Firebase Storage thành công.'
+              : 'Đã lưu ảnh cục bộ (vì chưa cấu hình FIREBASE_STORAGE_BUCKET).',
+        });
+      }
+    } catch {
+      setNotice({ tone: 'err', text: 'Lỗi mạng khi tải ảnh lên máy chủ.' });
+    } finally {
+      setUploading(false);
+    }
+  }
+
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
     setLoggingIn(true);
@@ -182,7 +230,10 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
       const res = await fetch('/api/admin/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password }),
+        body: JSON.stringify({
+          email: firebaseAuthEnabled ? email : undefined,
+          password,
+        }),
       });
       const json = await res.json();
       if (!res.ok) {
@@ -216,7 +267,7 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
           <p style={{ margin: '0 0 1.25rem', color: '#4b5563', fontSize: '0.9rem' }}>
             Đăng nhập để viết bài giới thiệu, làm đẹp nội dung cho phòng tự sinh từ LOM và tùy biến theme.
           </p>
-          {isNonProd && (
+          {isNonProd && !firebaseAuthEnabled && (
             <div
               style={{
                 background: '#f0fdf4',
@@ -233,6 +284,23 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
           )}
 
           <form onSubmit={handleLogin} style={{ display: 'flex', flexDirection: 'column', gap: '0.9rem' }}>
+            {firebaseAuthEnabled && (
+              <div className="field-group">
+                <label className="field-label" htmlFor="admin-email">
+                  Email tài khoản Firebase Admin
+                </label>
+                <input
+                  id="admin-email"
+                  type="email"
+                  className="field-input"
+                  placeholder="admin@the18thplace.vn"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  required
+                />
+              </div>
+            )}
+
             <div className="field-group">
               <label className="field-label" htmlFor="admin-pw">
                 Mật khẩu quản trị
@@ -650,9 +718,34 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
                       />
                     </div>
                     <div className="field-group">
-                      <label className="field-label" htmlFor="rm-gallery">
-                        Album ảnh phòng (mỗi dòng 1 URL HTTPS hoặc /images/...)
-                      </label>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.5rem', flexWrap: 'wrap' }}>
+                        <label className="field-label" htmlFor="rm-gallery">
+                          Album ảnh phòng (mỗi dòng 1 URL)
+                        </label>
+                        <label
+                          className="btn btn-secondary"
+                          style={{ minHeight: '32px', padding: '0.2rem 0.6rem', fontSize: '0.78rem', cursor: uploading ? 'wait' : 'pointer' }}
+                        >
+                          <Upload size={14} aria-hidden="true" />
+                          <span>{uploading ? 'Đang tải...' : '+ Tải ảnh phòng'}</span>
+                          <input
+                            type="file"
+                            accept="image/png,image/jpeg,image/webp,image/gif"
+                            style={{ display: 'none' }}
+                            disabled={uploading}
+                            onChange={(e) => {
+                              const file = e.target.files?.[0];
+                              e.currentTarget.value = '';
+                              void handleImageUpload(file, 'rooms', (url) =>
+                                setRoomForm((p) => ({
+                                  ...p,
+                                  galleryText: p.galleryText.trim() ? `${p.galleryText.trim()}\n${url}` : url,
+                                })),
+                              );
+                            }}
+                          />
+                        </label>
+                      </div>
                       <textarea
                         id="rm-gallery"
                         className="field-textarea"
@@ -861,12 +954,32 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
                     <label className="field-label" htmlFor="post-cover">
                       Ảnh bìa (URL HTTPS hoặc /images/...)
                     </label>
-                    <input
-                      id="post-cover"
-                      className="field-input"
-                      value={postForm.coverImageUrl}
-                      onChange={(e) => setPostForm((p) => ({ ...p, coverImageUrl: e.target.value }))}
-                    />
+                    <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                      <input
+                        id="post-cover"
+                        className="field-input"
+                        style={{ flex: '1 1 200px' }}
+                        value={postForm.coverImageUrl}
+                        onChange={(e) => setPostForm((p) => ({ ...p, coverImageUrl: e.target.value }))}
+                      />
+                      <label className="btn btn-secondary" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
+                        <Upload size={15} aria-hidden="true" />
+                        <span>{uploading ? 'Đang tải...' : 'Tải ảnh lên'}</span>
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp,image/gif"
+                          style={{ display: 'none' }}
+                          disabled={uploading}
+                          onChange={(e) => {
+                            const file = e.target.files?.[0];
+                            e.currentTarget.value = '';
+                            void handleImageUpload(file, 'posts', (url) =>
+                              setPostForm((p) => ({ ...p, coverImageUrl: url })),
+                            );
+                          }}
+                        />
+                      </label>
+                    </div>
                   </div>
                 </div>
 
@@ -1292,12 +1405,26 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
                 </strong>
               </div>
               <div>
-                <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Cơ sở đang mở bán</div>
-                <strong>{state.catalog.locations.length} cơ sở</strong>
+                <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Cơ sở dữ liệu CMS</div>
+                <strong>
+                  {state.storage?.databaseBackend === 'firestore'
+                    ? `Firebase Firestore (${state.storage.projectId ?? 'đã kết nối'})`
+                    : 'Lưu tệp cục bộ (chưa bật Firebase)'}
+                </strong>
               </div>
               <div>
-                <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Phòng tự sinh từ LOM</div>
-                <strong>{state.catalog.spaces.length} phòng</strong>
+                <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Lưu trữ ảnh (Storage)</div>
+                <strong>
+                  {state.storage?.storageBackend === 'firebase_storage'
+                    ? `Firebase Storage (${state.storage.storageBucket})`
+                    : 'Thư mục cục bộ (/public/uploads)'}
+                </strong>
+              </div>
+              <div>
+                <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Cơ sở / Phòng từ LOM</div>
+                <strong>
+                  {state.catalog.locations.length} cơ sở · {state.catalog.spaces.length} phòng
+                </strong>
               </div>
             </div>
 
@@ -1339,12 +1466,32 @@ export function AdminDashboard({ initialAuthenticated, isNonProd }: AdminDashboa
                 <label className="field-label" htmlFor="br-hero-img">
                   Ảnh bìa trang chủ
                 </label>
-                <input
-                  id="br-hero-img"
-                  className="field-input"
-                  value={siteDraft.heroImageUrl}
-                  onChange={(e) => setSiteDraft({ ...siteDraft, heroImageUrl: e.target.value })}
-                />
+                <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
+                  <input
+                    id="br-hero-img"
+                    className="field-input"
+                    style={{ flex: '1 1 220px' }}
+                    value={siteDraft.heroImageUrl}
+                    onChange={(e) => setSiteDraft({ ...siteDraft, heroImageUrl: e.target.value })}
+                  />
+                  <label className="btn btn-secondary" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
+                    <Upload size={15} aria-hidden="true" />
+                    <span>{uploading ? 'Đang tải...' : 'Tải ảnh lên Firebase Storage'}</span>
+                    <input
+                      type="file"
+                      accept="image/png,image/jpeg,image/webp,image/gif"
+                      style={{ display: 'none' }}
+                      disabled={uploading}
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.currentTarget.value = '';
+                        void handleImageUpload(file, 'hero', (url) =>
+                          setSiteDraft((prev) => (prev ? { ...prev, heroImageUrl: url } : prev)),
+                        );
+                      }}
+                    />
+                  </label>
+                </div>
               </div>
             </div>
 

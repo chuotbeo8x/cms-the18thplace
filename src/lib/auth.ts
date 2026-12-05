@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { getFirebaseAuth, isFirebaseConfigured } from './firebase-admin';
 
 export const ADMIN_SESSION_COOKIE = 'lom_cms_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
@@ -20,6 +21,58 @@ function resolveSessionSecret(): string | null {
     return 'lom-cms-local-dev-session-secret';
   }
   return null;
+}
+
+export function getAllowedFirebaseAdminEmails(): string[] {
+  return (process.env.FIREBASE_ADMIN_EMAILS ?? '')
+    .split(',')
+    .map((s) => s.trim().toLowerCase())
+    .filter(Boolean);
+}
+
+export function isFirebaseAuthEnabled(): boolean {
+  return Boolean(
+    process.env.FIREBASE_WEB_API_KEY?.trim() &&
+      isFirebaseConfigured() &&
+      getAllowedFirebaseAdminEmails().length > 0,
+  );
+}
+
+export async function verifyFirebaseAdminEmailPassword(
+  email: string,
+  password: string,
+): Promise<boolean> {
+  const apiKey = process.env.FIREBASE_WEB_API_KEY?.trim();
+  const auth = getFirebaseAuth();
+  const allowedEmails = getAllowedFirebaseAdminEmails();
+  if (!apiKey || !auth || allowedEmails.length === 0) return false;
+
+  const cleanEmail = email.trim().toLowerCase();
+  if (!cleanEmail || !password) return false;
+
+  const response = await fetch(
+    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: cleanEmail, password, returnSecureToken: true }),
+      cache: 'no-store',
+    },
+  );
+  if (!response.ok) return false;
+
+  const payload = (await response.json()) as { idToken?: string };
+  if (!payload.idToken) return false;
+
+  try {
+    const decoded = await auth.verifyIdToken(payload.idToken);
+    const tokenEmail = (decoded.email ?? '').trim().toLowerCase();
+    return Boolean(
+      decoded.admin === true || (tokenEmail && allowedEmails.includes(tokenEmail)),
+    );
+  } catch {
+    return false;
+  }
 }
 
 export function verifyAdminPassword(candidate: string): boolean {

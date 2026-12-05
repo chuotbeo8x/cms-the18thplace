@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { handleGatewayError, requireAdminOr401 } from '@/lib/api-utils';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
-import { getCmsState } from '@/lib/cms-store';
+import { getCmsState, getStorageDiagnostics } from '@/lib/cms-store';
 import { fetchLomCatalog } from '@/lib/lom-client';
 
 export async function GET(req: Request) {
@@ -18,6 +18,7 @@ export async function GET(req: Request) {
         locationThemes: cmsState.locationThemes,
         roomProfiles: cmsState.roomProfiles,
         posts: cmsState.posts,
+        storage: getStorageDiagnostics(),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

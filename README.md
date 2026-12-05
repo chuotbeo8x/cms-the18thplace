@@ -1,19 +1,58 @@
-# LOM Booking CMS — Website Giới Thiệu, Đa Giao Diện & Đặt Phòng Trực Tiếp
+# LOM Booking CMS — Website Giới Thiệu, Đa Giao Diện & Đặt Phòng Trực Tiếp (Firebase)
 
-Dự án **CMS + Website ngoài độc lập** gắn vào cổng Public Booking API của **LOM (`lom-the18thplace`)**.
+Dự án **CMS + Website ngoài độc lập** dùng **Firebase (Cloud Firestore + Firebase Storage + tùy chọn Firebase Auth)** để lưu nội dung truyền thông, giao diện đa theme và hình ảnh; kết nối trực tiếp cổng Public Booking API của **LOM (`lom-the18thplace`)**.
 
-## Nguyên tắc kiến trúc cốt lõi
+---
+
+## 1. Nguyên tắc kiến trúc cốt lõi
 
 1. **Client / CMS tuyệt đối không được tự sáng tác phòng:**
    - Toàn bộ danh sách cơ sở, phòng, sức chứa, tiện nghi gốc, bảng giá ngày thường/cuối tuần, quy tắc Lễ/Khuyến mãi và lịch trống chỉ được đọc một chiều từ LOM (`GET /catalog`, `GET /calendar`, `GET /availability`, `POST /quote`, `POST /bookings`).
-   - Bảng `cms_room_profiles` khóa chặt theo `lom_space_id` thật từ LOM — CMS không có API hay nút tạo/xóa phòng và bỏ qua mọi trường giá tiền gửi lên từ trình duyệt.
-   - Khi phòng bị tắt mở bán trên LOM, website tự ẩn ngay (trả `404`), còn nội dung tiếp thị trong CMS được giữ ở danh sách lưu trữ.
-2. **Multiple Theme & Custom Theme:**
-   - Có sẵn 3 bộ giao diện khác biệt hoàn toàn (`boutique`, `homestay`, `minimal`), tùy biến bảng màu hex, cặp font chữ tiếng Việt, bo góc, bật/tắt & sắp xếp khối trang chủ, và chọn theme riêng theo từng mã cơ sở (`/co-so/[code]`).
-3. **Hệ thống bài viết giới thiệu chuẩn SEO:**
-   - Viết bài bằng Markdown an toàn (chống XSS HTML/URL nguy hiểm) và nhúng trực tiếp thẻ phòng thật đồng bộ từ LOM vào cuối bài viết.
+   - Collection `cms_room_profiles` trong Cloud Firestore dùng đúng `lomSpaceId` làm Document ID — CMS không có API/nút tạo hoặc xóa phòng và bỏ qua mọi trường giá tiền gửi lên từ trình duyệt.
+   - Khi phòng bị tắt mở bán trên LOM, website tự ẩn ngay (`404`), còn nội dung tiếp thị trên Firestore vẫn giữ để tái sử dụng khi mở lại phòng.
+2. **Bảo mật chặt Firebase Rules:**
+   - [firestore.rules](file:///home/antigravity/lom-booking-cms/firestore.rules): chặn đọc/ghi trực tiếp từ trình duyệt; toàn bộ truy cập đi qua Next.js server bằng `firebase-admin` (đã xác thực session Admin & kiểm tra phòng thật từ LOM).
+   - [storage.rules](file:///home/antigravity/lom-booking-cms/storage.rules): chặn ghi trực tiếp từ trình duyệt; toàn bộ ảnh tải qua `/api/admin/upload` kiểm tra chữ ký nhị phân (PNG, JPG, WebP, GIF ≤ 5 MB) rồi lưu lên Firebase Storage (`cms-media/...`).
+3. **Multiple Theme & Custom Theme + Hệ thống viết bài:**
+   - 3 giao diện (`Indochine Boutique`, `Nhiệt Đới Mộc Mạc`, `Tối Giản Hiện Đại`), chỉnh màu hex, font tiếng Việt, bo góc, sắp xếp khối trang chủ và chọn theme riêng theo từng cơ sở (`/co-so/[code]`).
+   - Trình soạn thảo Markdown an toàn gắn trực tiếp thẻ đặt phòng thật đồng bộ từ LOM.
 
-## Chạy cục bộ
+---
+
+## 2. Cấu trúc Firestore Collections
+
+| Collection | Document ID | Nội dung lưu trữ |
+|---|---|---|
+| `cms_site_config` | `default` | Tên thương hiệu, hero, story, thông tin liên hệ, `themeId`, `customTheme`, thứ tự các khối trang chủ |
+| `cms_location_themes` | `{LOCATION_CODE}` (VD: `HN`, `DL`) | Theme riêng theo từng cơ sở |
+| `cms_room_profiles` | `{lomSpaceId}` (UUID từ LOM) | Tên marketing, slug, mô tả Markdown, điểm nổi bật, album ảnh, SEO, thứ tự |
+| `cms_posts` | `{postId}` | Bài viết giới thiệu / cẩm nang (`status`: `draft` / `published`, `attachedSpaceIds`) |
+
+---
+
+## 3. Hướng dẫn kết nối Firebase & Triển khai
+
+1. **Tạo dự án Firebase:**
+   - Bật **Cloud Firestore** (Production mode).
+   - Bật **Firebase Storage**.
+   - *(Tùy chọn)* Bật **Firebase Authentication → Email/Password** và tạo tài khoản cho người quản trị CMS.
+2. **Đẩy Security Rules & Indexes lên Firebase:**
+   ```bash
+   firebase login
+   firebase use <FIREBASE_PROJECT_ID>
+   firebase deploy --only firestore,storage
+   ```
+3. **Cấu hình biến môi trường (`.env.local` khi chạy cục bộ, hoặc Secret/Env trên Firebase App Hosting / Vercel):**
+   - Xem chi tiết các biến trong [.env.example](file:///home/antigravity/lom-booking-cms/.env.example):
+     - `LOM_API_BASE` (+ `CMS_DEMO_LOM_SNAPSHOT=false` trên production)
+     - `FIREBASE_SERVICE_ACCOUNT_JSON` (hoặc bộ 3 `FIREBASE_PROJECT_ID`, `FIREBASE_CLIENT_EMAIL`, `FIREBASE_PRIVATE_KEY`, hoặc `FIREBASE_USE_ADC=true` nếu deploy bằng Firebase App Hosting cùng [apphosting.yaml](file:///home/antigravity/lom-booking-cms/apphosting.yaml))
+     - `FIREBASE_STORAGE_BUCKET` (VD: `your-project.firebasestorage.app`)
+     - `FIREBASE_WEB_API_KEY` & `FIREBASE_ADMIN_EMAILS` (nếu đăng nhập bằng Firebase Auth)
+     - `CMS_ADMIN_PASSWORD` & `CMS_SESSION_SECRET`
+
+---
+
+## 4. Chạy cục bộ & Kiểm thử
 
 ```bash
 cp .env.example .env.local
@@ -21,17 +60,8 @@ npm install
 npm run dev
 ```
 
-- Trang chủ công khai: `http://localhost:3000`
-- Trang quản trị CMS: `http://localhost:3000/admin` (mật khẩu cục bộ mặc định `lom-cms-dev` khi chưa đặt `CMS_ADMIN_PASSWORD`)
-
-> Khi bỏ trống `LOM_API_BASE` ở môi trường phát triển, ứng dụng tự bật chế độ mô phỏng khớp 100% chuẩn API LOM để dùng thử đầy đủ luồng tra lịch, báo giá, mã ưu đãi (`WELCOME10`) và đặt phòng `pending`. Khi triển khai production trên Vercel, đặt `CMS_DEMO_LOM_SNAPSHOT=false` và điền `LOM_API_BASE`.
-
-## Lưu trữ dữ liệu & Triển khai Production
-
-- **Tùy chọn A (Nhanh nhất):** Không cần DB riêng nếu chạy trên máy chủ có ổ đĩa cố định — CMS lưu tự động vào `data/cms-store.json`.
-- **Tùy chọn B (Vercel / Production chuẩn):** Chạy `supabase/cms_schema.sql` trên Postgres/Supabase riêng của CMS, sau đó điền `CMS_DATABASE_URL`, `LOM_API_BASE`, `CMS_ADMIN_PASSWORD`, `CMS_SESSION_SECRET`, `CMS_DEMO_LOM_SNAPSHOT=false`.
-
-## Kiểm thử
+- Trang công khai: `http://localhost:3000`
+- Trang quản trị CMS: `http://localhost:3000/admin` (cục bộ mặc định mật khẩu `lom-cms-dev` nếu chưa điền Firebase Auth / `CMS_ADMIN_PASSWORD`)
 
 ```bash
 npm run typecheck

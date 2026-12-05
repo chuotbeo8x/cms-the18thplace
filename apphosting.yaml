@@ -1,0 +1,28 @@
+runConfig:
+  minInstances: 0
+  maxInstances: 4
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 512
+
+env:
+  - variable: LOM_API_BASE
+    value: ""
+  - variable: LOM_LOCATION_CODE
+    value: ""
+  - variable: CMS_DEMO_LOM_SNAPSHOT
+    value: "false"
+  - variable: FIREBASE_USE_ADC
+    value: "true"
+  - variable: FIREBASE_STORAGE_BUCKET
+    value: ""
+  - variable: FIREBASE_ADMIN_EMAILS
+    value: ""
+  - variable: FIREBASE_WEB_API_KEY
+    secret: FIREBASE_WEB_API_KEY
+  - variable: CMS_ADMIN_PASSWORD
+    secret: CMS_ADMIN_PASSWORD
+  - variable: CMS_SESSION_SECRET
+    secret: CMS_SESSION_SECRET
+  - variable: NEXT_PUBLIC_TURNSTILE_SITE_KEY
+    value: ""
