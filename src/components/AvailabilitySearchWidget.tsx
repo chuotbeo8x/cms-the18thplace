@@ -1,0 +1,238 @@
+'use client';
+
+import Link from 'next/link';
+import { useState } from 'react';
+import { Search } from 'lucide-react';
+import { formatCurrency } from '@/lib/format';
+import type { LomAvailabilityResponse, MergedLocation, MergedSpace } from '@/lib/types';
+
+interface AvailabilitySearchWidgetProps {
+  locations: MergedLocation[];
+  spaces: MergedSpace[];
+  previewThemeId?: string | null;
+}
+
+function defaultStayDates() {
+  const now = Date.now();
+  return {
+    checkIn: new Date(now + 2 * 86_400_000).toISOString().slice(0, 10),
+    checkOut: new Date(now + 4 * 86_400_000).toISOString().slice(0, 10),
+  };
+}
+
+export function AvailabilitySearchWidget({
+  locations,
+  spaces,
+  previewThemeId,
+}: AvailabilitySearchWidgetProps) {
+  const initialDates = defaultStayDates();
+  const [locationId, setLocationId] = useState(locations[0]?.id ?? '');
+  const [checkIn, setCheckIn] = useState(initialDates.checkIn);
+  const [checkOut, setCheckOut] = useState(initialDates.checkOut);
+  const [guests, setGuests] = useState('2');
+  const [voucherCode, setVoucherCode] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [results, setResults] = useState<LomAvailabilityResponse | null>(null);
+
+  if (locations.length === 0) {
+    return null;
+  }
+
+  async function handleSearch(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+    try {
+      const qs = new URLSearchParams({
+        locationId,
+        checkIn,
+        checkOut,
+        guests: String(Math.max(1, Number(guests) || 1)),
+      });
+      if (voucherCode.trim()) qs.set('voucherCode', voucherCode.trim().toUpperCase());
+
+      const res = await fetch(`/api/lom/availability?${qs.toString()}`);
+      const json = await res.json();
+      if (!res.ok) {
+        setResults(null);
+        setError(json.message || 'Không kiểm tra được phòng trống từ LOM.');
+      } else {
+        setResults(json as LomAvailabilityResponse);
+      }
+    } catch {
+      setError('Không kết nối được tới máy chủ kiểm tra phòng trống.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  return (
+    <div className="search-panel">
+      <form onSubmit={handleSearch} className="search-grid">
+        <div className="field-group">
+          <label className="field-label" htmlFor="search-location">
+            Cơ sở lưu trú
+          </label>
+          <select
+            id="search-location"
+            className="field-select"
+            value={locationId}
+            onChange={(e) => setLocationId(e.target.value)}
+          >
+            {locations.map((loc) => (
+              <option key={loc.id} value={loc.id}>
+                {loc.name} ({loc.code})
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="field-group">
+          <label className="field-label" htmlFor="search-checkin">
+            Nhận phòng
+          </label>
+          <input
+            id="search-checkin"
+            type="date"
+            className="field-input"
+            value={checkIn}
+            onChange={(e) => setCheckIn(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="field-group">
+          <label className="field-label" htmlFor="search-checkout">
+            Trả phòng
+          </label>
+          <input
+            id="search-checkout"
+            type="date"
+            className="field-input"
+            value={checkOut}
+            onChange={(e) => setCheckOut(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="field-group">
+          <label className="field-label" htmlFor="search-guests">
+            Số khách
+          </label>
+          <input
+            id="search-guests"
+            type="number"
+            min={1}
+            max={20}
+            className="field-input"
+            value={guests}
+            onChange={(e) => setGuests(e.target.value)}
+            required
+          />
+        </div>
+
+        <div className="field-group">
+          <label className="field-label" htmlFor="search-voucher">
+            Mã ưu đãi (nếu có)
+          </label>
+          <input
+            id="search-voucher"
+            type="text"
+            placeholder="VD: WELCOME10"
+            className="field-input"
+            value={voucherCode}
+            onChange={(e) => setVoucherCode(e.target.value)}
+          />
+        </div>
+
+        <button type="submit" className="btn btn-primary" disabled={loading}>
+          <Search size={17} aria-hidden="true" />
+          <span>{loading ? 'Đang kiểm tra...' : 'Tìm phòng trống'}</span>
+        </button>
+      </form>
+
+      {error && (
+        <div className="alert-box alert-error" role="alert" style={{ marginTop: '1rem' }}>
+          {error}
+        </div>
+      )}
+
+      {results && (
+        <div style={{ marginTop: '1.35rem' }}>
+          <div style={{ fontSize: '0.92rem', color: 'var(--theme-muted)' }}>
+            Tìm thấy <strong style={{ color: 'var(--theme-ink)' }}>{results.spaces.length}</strong> phòng trống tại{' '}
+            <strong>{results.location.name}</strong> từ {results.checkIn} đến {results.checkOut} ({results.guests} khách)
+          </div>
+
+          {results.spaces.length === 0 ? (
+            <div className="alert-box alert-error" style={{ marginTop: '0.75rem' }}>
+              Không còn phòng trống phù hợp với số khách hoặc ngày đã chọn. Bạn hãy thử đổi ngày hoặc giảm số khách mỗi phòng nhé.
+            </div>
+          ) : (
+            <div className="search-results-grid">
+              {results.spaces.map((avail) => {
+                const merged = spaces.find((s) => s.id === avail.id);
+                const slug = merged?.slug ?? avail.id;
+                const displayName = merged?.displayName ?? avail.name;
+                const img = merged?.primaryImageUrl ?? avail.images[0] ?? '/images/room-deluxe.jpg';
+                const detailQuery = new URLSearchParams({
+                  checkIn: results.checkIn,
+                  checkOut: results.checkOut,
+                  guests: String(results.guests),
+                });
+                if (voucherCode.trim()) detailQuery.set('voucher', voucherCode.trim().toUpperCase());
+                if (previewThemeId) detailQuery.set('theme', previewThemeId);
+
+                return (
+                  <div key={avail.id} className="availability-result-card">
+                    <img src={img} alt={displayName} />
+                    <div className="availability-result-body">
+                      <div className="card-meta">
+                        <span>{avail.code}</span>
+                        <span>•</span>
+                        <span>Tối đa {avail.capacity} khách</span>
+                      </div>
+                      <h3 className="card-title" style={{ fontSize: '1.1rem' }}>
+                        {displayName}
+                      </h3>
+                      <div style={{ fontSize: '0.84rem', color: 'var(--theme-muted)' }} className="tabular-nums">
+                        {avail.quote.nights} đêm · Tổng báo giá chuẩn:{' '}
+                        <strong style={{ color: 'var(--theme-primary)', fontSize: '1rem' }}>
+                          {formatCurrency(avail.quote.totalAmount, avail.quote.currency)}
+                        </strong>
+                      </div>
+                      {avail.quote.extraGuestFeeTotal > 0 && (
+                        <div className="price-sub tabular-nums">
+                          Đã gồm phụ thu {avail.quote.extraGuests} khách thêm:{' '}
+                          {formatCurrency(avail.quote.extraGuestFeeTotal, avail.quote.currency)}
+                        </div>
+                      )}
+                      {avail.quote.discountAmount > 0 && (
+                        <div className="price-sub tabular-nums" style={{ color: '#047857', fontWeight: 600 }}>
+                          Đã giảm: -{formatCurrency(avail.quote.discountAmount, avail.quote.currency)}
+                        </div>
+                      )}
+                      {avail.voucherError && (
+                        <div className="price-sub" style={{ color: '#b45309' }}>
+                          Mã ưu đãi chưa áp dụng được cho phòng này ({avail.voucherError}).
+                        </div>
+                      )}
+                      <Link
+                        href={`/phong/${encodeURIComponent(slug)}?${detailQuery.toString()}`}
+                        className="btn btn-primary"
+                        style={{ marginTop: 'auto' }}
+                      >
+                        Chọn & Đặt phòng này
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

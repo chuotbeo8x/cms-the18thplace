@@ -1,0 +1,102 @@
+import crypto from 'node:crypto';
+import { cookies } from 'next/headers';
+
+export const ADMIN_SESSION_COOKIE = 'lom_cms_session';
+const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+
+function resolveAdminPassword(): string | null {
+  const configured = process.env.CMS_ADMIN_PASSWORD?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV !== 'production') {
+    return 'lom-cms-dev';
+  }
+  return null;
+}
+
+function resolveSessionSecret(): string | null {
+  const configured = process.env.CMS_SESSION_SECRET?.trim();
+  if (configured) return configured;
+  if (process.env.NODE_ENV !== 'production') {
+    return 'lom-cms-local-dev-session-secret';
+  }
+  return null;
+}
+
+export function verifyAdminPassword(candidate: string): boolean {
+  const expected = resolveAdminPassword();
+  if (!expected || typeof candidate !== 'string' || candidate.length === 0) return false;
+  const expectedHash = crypto.createHash('sha256').update(expected).digest();
+  const candidateHash = crypto.createHash('sha256').update(candidate).digest();
+  return crypto.timingSafeEqual(expectedHash, candidateHash);
+}
+
+export function createSessionToken(nowMs = Date.now(), secretOverride?: string): string | null {
+  const secret = secretOverride ?? resolveSessionSecret();
+  if (!secret) return null;
+  const exp = nowMs + SESSION_TTL_MS;
+  const nonce = crypto.randomBytes(12).toString('hex');
+  const payload = Buffer.from(JSON.stringify({ role: 'cms_admin', exp, nonce }), 'utf8').toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+export function verifySessionToken(
+  token: string | null | undefined,
+  nowMs = Date.now(),
+  secretOverride?: string,
+): boolean {
+  if (!token || typeof token !== 'string') return false;
+  const secret = secretOverride ?? resolveSessionSecret();
+  if (!secret) return false;
+
+  const parts = token.split('.');
+  if (parts.length !== 2) return false;
+  const [payload, providedSig] = parts;
+  if (!payload || !providedSig) return false;
+
+  const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const a = Buffer.from(providedSig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      role?: string;
+      exp?: number;
+    };
+    return parsed.role === 'cms_admin' && typeof parsed.exp === 'number' && parsed.exp > nowMs;
+  } catch {
+    return false;
+  }
+}
+
+export async function isAdminSession(): Promise<boolean> {
+  const jar = await cookies();
+  const token = jar.get(ADMIN_SESSION_COOKIE)?.value;
+  return verifySessionToken(token);
+}
+
+export function isAdminRequest(req: Request): boolean {
+  const cookieHeader = req.headers.get('cookie') ?? '';
+  for (const part of cookieHeader.split(';')) {
+    const [k, ...rest] = part.trim().split('=');
+    if (k === ADMIN_SESSION_COOKIE) {
+      return verifySessionToken(decodeURIComponent(rest.join('=')));
+    }
+  }
+  return false;
+}
+
+export function buildSessionCookieHeader(token: string, clear = false): string {
+  const parts = [
+    `${ADMIN_SESSION_COOKIE}=${clear ? '' : encodeURIComponent(token)}`,
+    'Path=/',
+    'HttpOnly',
+    'SameSite=Lax',
+    clear ? 'Max-Age=0' : `Max-Age=${Math.floor(SESSION_TTL_MS / 1000)}`,
+  ];
+  if (process.env.NODE_ENV === 'production') {
+    parts.push('Secure');
+  }
+  return parts.join('; ');
+}

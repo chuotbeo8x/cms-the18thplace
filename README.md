@@ -1,36 +1,41 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# LOM Booking CMS — Website Giới Thiệu, Đa Giao Diện & Đặt Phòng Trực Tiếp
 
-## Getting Started
+Dự án **CMS + Website ngoài độc lập** gắn vào cổng Public Booking API của **LOM (`lom-the18thplace`)**.
 
-First, run the development server:
+## Nguyên tắc kiến trúc cốt lõi
+
+1. **Client / CMS tuyệt đối không được tự sáng tác phòng:**
+   - Toàn bộ danh sách cơ sở, phòng, sức chứa, tiện nghi gốc, bảng giá ngày thường/cuối tuần, quy tắc Lễ/Khuyến mãi và lịch trống chỉ được đọc một chiều từ LOM (`GET /catalog`, `GET /calendar`, `GET /availability`, `POST /quote`, `POST /bookings`).
+   - Bảng `cms_room_profiles` khóa chặt theo `lom_space_id` thật từ LOM — CMS không có API hay nút tạo/xóa phòng và bỏ qua mọi trường giá tiền gửi lên từ trình duyệt.
+   - Khi phòng bị tắt mở bán trên LOM, website tự ẩn ngay (trả `404`), còn nội dung tiếp thị trong CMS được giữ ở danh sách lưu trữ.
+2. **Multiple Theme & Custom Theme:**
+   - Có sẵn 3 bộ giao diện khác biệt hoàn toàn (`boutique`, `homestay`, `minimal`), tùy biến bảng màu hex, cặp font chữ tiếng Việt, bo góc, bật/tắt & sắp xếp khối trang chủ, và chọn theme riêng theo từng mã cơ sở (`/co-so/[code]`).
+3. **Hệ thống bài viết giới thiệu chuẩn SEO:**
+   - Viết bài bằng Markdown an toàn (chống XSS HTML/URL nguy hiểm) và nhúng trực tiếp thẻ phòng thật đồng bộ từ LOM vào cuối bài viết.
+
+## Chạy cục bộ
 
 ```bash
+cp .env.example .env.local
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- Trang chủ công khai: `http://localhost:3000`
+- Trang quản trị CMS: `http://localhost:3000/admin` (mật khẩu cục bộ mặc định `lom-cms-dev` khi chưa đặt `CMS_ADMIN_PASSWORD`)
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+> Khi bỏ trống `LOM_API_BASE` ở môi trường phát triển, ứng dụng tự bật chế độ mô phỏng khớp 100% chuẩn API LOM để dùng thử đầy đủ luồng tra lịch, báo giá, mã ưu đãi (`WELCOME10`) và đặt phòng `pending`. Khi triển khai production trên Vercel, đặt `CMS_DEMO_LOM_SNAPSHOT=false` và điền `LOM_API_BASE`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Lưu trữ dữ liệu & Triển khai Production
 
-## Learn More
+- **Tùy chọn A (Nhanh nhất):** Không cần DB riêng nếu chạy trên máy chủ có ổ đĩa cố định — CMS lưu tự động vào `data/cms-store.json`.
+- **Tùy chọn B (Vercel / Production chuẩn):** Chạy `supabase/cms_schema.sql` trên Postgres/Supabase riêng của CMS, sau đó điền `CMS_DATABASE_URL`, `LOM_API_BASE`, `CMS_ADMIN_PASSWORD`, `CMS_SESSION_SECRET`, `CMS_DEMO_LOM_SNAPSHOT=false`.
 
-To learn more about Next.js, take a look at the following resources:
+## Kiểm thử
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run typecheck
+npm run lint
+npm test
+npm run build
+```
