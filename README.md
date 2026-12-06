@@ -69,3 +69,13 @@ npm run lint
 npm test
 npm run build
 ```
+
+---
+
+## 5. Quy trình phối hợp vận hành CMS ↔ LOM
+
+Tài liệu quy trình phối hợp chuẩn giữa đội ngũ **Quản trị CMS / Marketing** và các bộ phận vận hành trên **LOM (`chuotbeo8x/lom-the18thplace`)** được lưu trữ tập trung tại repository `chuotbeo8x/lom-the18thplace`:
+
+- **SOP tổng thể liên bộ phận (`SOP-OPS-001`):** `docs/INTER_DEPARTMENT_WORKFLOW_SOP.md` (xem đặc biệt `QT-01: Mở bán phòng, Thiết lập Giá/Lễ/Voucher & Truyền thông CMS` và `QT-05: Ẩn phòng tự động khi bảo trì Nghiêm trọng`).
+- **Sổ tay thực hành Kế toán & Quản trị CMS:** `docs/sop/PLAYBOOK_FINANCE_CMS.md` (hướng dẫn 4 tab `/admin`, chuẩn tải ảnh ≤ 5 MB, đồng bộ 1 chiều từ LOM và chẩn đoán phòng không hiển thị trên website).
+
