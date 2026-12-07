@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { handleGatewayError, requireAdminOr401 } from '@/lib/api-utils';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
-import { getCmsState, getStorageDiagnostics } from '@/lib/cms-store';
+import { getCmsState, getStorageDiagnostics, getStudioWorkspaceData } from '@/lib/cms-store';
 import { fetchLomCatalog } from '@/lib/lom-client';
 
 export async function GET(req: Request) {
@@ -9,7 +9,11 @@ export async function GET(req: Request) {
   if (denied) return denied;
 
   try {
-    const [catalog, cmsState] = await Promise.all([fetchLomCatalog(), getCmsState()]);
+    const [catalog, cmsState, workspace] = await Promise.all([
+      fetchLomCatalog(),
+      getCmsState(),
+      getStudioWorkspaceData(),
+    ]);
     const merged = mergeLomCatalogWithCms(catalog, cmsState, { includeDraftPosts: true });
     return NextResponse.json(
       {
@@ -18,6 +22,9 @@ export async function GET(req: Request) {
         locationThemes: cmsState.locationThemes,
         roomProfiles: cmsState.roomProfiles,
         posts: cmsState.posts,
+        draft: workspace.draft,
+        savedThemes: workspace.savedThemes,
+        snapshots: workspace.snapshots,
         storage: getStorageDiagnostics(),
       },
       { headers: { 'Cache-Control': 'no-store' } },

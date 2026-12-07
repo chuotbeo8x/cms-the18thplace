@@ -1,5 +1,5 @@
 import { mergeLomCatalogWithCms } from './catalog-merge';
-import { defaultCmsState, getCmsState } from './cms-store';
+import { defaultCmsState, getCmsState, getStudioWorkspaceData } from './cms-store';
 import { fetchLomCatalog } from './lom-client';
 import { resolveEffectiveTheme, sanitizeThemeId } from './themes';
 import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
@@ -8,16 +8,30 @@ export async function loadStorefrontData(options?: {
   locationCode?: string | null;
   themePreview?: string | null;
   includeDraftPosts?: boolean;
+  useDraft?: boolean;
 }): Promise<{
   catalog: MergedCatalogResult;
   cmsState: CmsState;
   theme: ThemeTokens;
   previewThemeId: string | null;
+  isDraftPreview: boolean;
   lomUnavailable: boolean;
 }> {
   let cmsState: CmsState;
+  let isDraftPreview = false;
   try {
     cmsState = await getCmsState();
+    if (options?.useDraft) {
+      const workspace = await getStudioWorkspaceData();
+      if (workspace.draft) {
+        cmsState = {
+          ...cmsState,
+          siteConfig: workspace.draft.siteConfig,
+          locationThemes: workspace.draft.locationThemes,
+        };
+        isDraftPreview = true;
+      }
+    }
   } catch (err) {
     console.error('[cms] Failed to load CMS state, falling back to defaultCmsState:', err);
     cmsState = defaultCmsState();
@@ -51,6 +65,7 @@ export async function loadStorefrontData(options?: {
       cmsState,
       theme,
       previewThemeId: previewId,
+      isDraftPreview,
       lomUnavailable: false,
     };
   } catch {
@@ -67,6 +82,7 @@ export async function loadStorefrontData(options?: {
       cmsState,
       theme,
       previewThemeId: previewId,
+      isDraftPreview,
       lomUnavailable: true,
     };
   }

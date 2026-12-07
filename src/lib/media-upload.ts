@@ -4,7 +4,7 @@ import path from 'node:path';
 import { getStorageBucket } from './firebase-admin';
 
 export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-export type MediaFolder = 'hero' | 'rooms' | 'posts';
+export type MediaFolder = 'hero' | 'rooms' | 'posts' | 'blocks';
 
 export interface ValidatedImageInfo {
   ext: 'jpg' | 'png' | 'webp' | 'gif';
@@ -12,7 +12,7 @@ export interface ValidatedImageInfo {
 }
 
 export function sanitizeMediaFolder(raw: unknown): MediaFolder {
-  if (raw === 'hero' || raw === 'rooms' || raw === 'posts') return raw;
+  if (raw === 'hero' || raw === 'rooms' || raw === 'posts' || raw === 'blocks') return raw;
   return 'posts';
 }
 

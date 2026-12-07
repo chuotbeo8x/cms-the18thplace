@@ -92,7 +92,11 @@ export default async function ArticlesListPage({
         </div>
       </main>
 
-      <SiteFooter siteConfig={cmsState.siteConfig} locations={catalog.locations} />
+      <SiteFooter
+        siteConfig={cmsState.siteConfig}
+        locations={catalog.locations}
+        footerStyle={theme.footerStyle}
+      />
     </ThemeShell>
   );
 }

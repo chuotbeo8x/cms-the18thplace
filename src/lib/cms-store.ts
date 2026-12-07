@@ -1,6 +1,8 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import type { Firestore } from 'firebase-admin/firestore';
+import { blocksToLegacySections, sanitizePageBlocks } from './blocks/schema';
 import {
   getFirebaseBackendLabel,
   getFirebaseProjectId,
@@ -16,7 +18,10 @@ import type {
   CmsState,
   LocationThemeOverride,
   RoomEditorialProfile,
+  SavedThemePreset,
   SiteConfig,
+  StudioDraftPayload,
+  StudioSnapshot,
 } from './types';
 
 export const FIRESTORE_COLLECTIONS = {
@@ -25,6 +30,176 @@ export const FIRESTORE_COLLECTIONS = {
   roomProfiles: 'cms_room_profiles',
   posts: 'cms_posts',
 } as const;
+
+const STUDIO_DOC_IDS = {
+  default: 'default',
+  draft: 'studio_draft',
+  presets: 'theme_presets',
+  snapshots: 'studio_snapshots',
+} as const;
+
+export const MAX_STUDIO_SNAPSHOTS = 10;
+export const MAX_SAVED_THEME_PRESETS = 30;
+
+function stripUndefined<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value)) as T;
+}
+
+function mergeDefinedSitePatch(base: SiteConfig, patch?: Partial<SiteConfig>): SiteConfig {
+  if (!patch) return base;
+  const cleanPatch: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(patch)) {
+    if (v !== undefined) {
+      cleanPatch[k] = v;
+    }
+  }
+  const merged = { ...base, ...cleanPatch } as SiteConfig;
+  const hasBlocks = Array.isArray(patch.blocks) || Array.isArray(base.blocks);
+  const blocks = Array.isArray(patch.blocks)
+    ? sanitizePageBlocks(patch.blocks)
+    : Array.isArray(base.blocks)
+      ? sanitizePageBlocks(base.blocks)
+      : undefined;
+
+  const sections =
+    Array.isArray(patch.sections) && patch.sections.length > 0
+      ? patch.sections
+      : Array.isArray(patch.blocks)
+        ? blocksToLegacySections(blocks ?? [])
+        : Array.isArray(base.sections) && base.sections.length > 0
+          ? base.sections
+          : DEFAULT_HOMEPAGE_SECTIONS;
+
+  const out: SiteConfig = {
+    ...merged,
+    heroImageUrl:
+      patch.heroImageUrl !== undefined
+        ? sanitizeUrl(patch.heroImageUrl) || base.heroImageUrl
+        : sanitizeUrl(base.heroImageUrl) || '/images/hero-courtyard.jpg',
+    themeId: sanitizeThemeId(patch.themeId ?? merged.themeId, base.themeId),
+    customTheme:
+      patch.customTheme !== undefined
+        ? sanitizeThemeOverrides(patch.customTheme)
+        : sanitizeThemeOverrides(base.customTheme),
+    sections,
+    updatedAt: typeof cleanPatch.updatedAt === 'string' ? cleanPatch.updatedAt : base.updatedAt,
+  };
+
+  if (hasBlocks && blocks) {
+    out.blocks = blocks;
+  } else {
+    delete out.blocks;
+  }
+
+  return out;
+}
+
+function sanitizeLocationThemesMap(
+  raw: Record<string, LocationThemeOverride> | undefined | null,
+  fallbackThemeId: SiteConfig['themeId'],
+): Record<string, LocationThemeOverride> {
+  const out: Record<string, LocationThemeOverride> = {};
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+
+  for (const [rawCode, entry] of Object.entries(raw)) {
+    const code = rawCode.trim().toUpperCase();
+    if (!code || !entry || typeof entry !== 'object') continue;
+    const nextEntry: LocationThemeOverride = {
+      locationCode: code,
+      themeId: sanitizeThemeId(entry.themeId, fallbackThemeId),
+      custom: sanitizeThemeOverrides(entry.custom),
+    };
+    if (Array.isArray(entry.blocks)) {
+      nextEntry.blocks = sanitizePageBlocks(entry.blocks);
+    }
+    out[code] = nextEntry;
+  }
+  return out;
+}
+
+export function sanitizeSavedThemePresets(raw: unknown): SavedThemePreset[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: SavedThemePreset[] = [];
+  for (const item of raw) {
+    if (out.length >= MAX_SAVED_THEME_PRESETS) break;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const obj = item as Record<string, unknown>;
+    const name = typeof obj.name === 'string' ? obj.name.trim().slice(0, 80) : '';
+    if (!name) continue;
+    let id =
+      typeof obj.id === 'string'
+        ? obj.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+        : '';
+    if (!id) id = `preset_${out.length + 1}`;
+    while (seen.has(id)) {
+      id = `${id}_${out.length + 1}`;
+    }
+    seen.add(id);
+
+    out.push({
+      id,
+      name,
+      description: typeof obj.description === 'string' ? obj.description.trim().slice(0, 240) : '',
+      baseThemeId: sanitizeThemeId(obj.baseThemeId, 'boutique'),
+      overrides: sanitizeThemeOverrides(obj.overrides),
+      updatedAt:
+        typeof obj.updatedAt === 'string' && obj.updatedAt.trim()
+          ? obj.updatedAt.trim().slice(0, 64)
+          : new Date().toISOString(),
+    });
+  }
+  return out;
+}
+
+function sanitizeDraftPayload(raw: unknown, fallbackSite: SiteConfig): StudioDraftPayload | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  if (!obj.siteConfig || typeof obj.siteConfig !== 'object') return null;
+  const siteConfig = mergeDefinedSitePatch(fallbackSite, obj.siteConfig as Partial<SiteConfig>);
+  const locationThemes = sanitizeLocationThemesMap(
+    obj.locationThemes as Record<string, LocationThemeOverride> | undefined,
+    siteConfig.themeId,
+  );
+  return {
+    siteConfig,
+    locationThemes,
+    updatedAt:
+      typeof obj.updatedAt === 'string' && obj.updatedAt.trim()
+        ? obj.updatedAt.trim().slice(0, 64)
+        : new Date().toISOString(),
+  };
+}
+
+function sanitizeSnapshots(raw: unknown, fallbackSite: SiteConfig): StudioSnapshot[] {
+  if (!Array.isArray(raw)) return [];
+  const out: StudioSnapshot[] = [];
+  for (const item of raw) {
+    if (out.length >= MAX_STUDIO_SNAPSHOTS) break;
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const obj = item as Record<string, unknown>;
+    if (!obj.siteConfig || typeof obj.siteConfig !== 'object') continue;
+    const id =
+      typeof obj.id === 'string' && obj.id.trim()
+        ? obj.id.trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 64)
+        : `snap_${out.length + 1}`;
+    const label =
+      typeof obj.label === 'string' && obj.label.trim()
+        ? obj.label.trim().slice(0, 120)
+        : 'Bản xuất bản';
+    const createdAt =
+      typeof obj.createdAt === 'string' && obj.createdAt.trim()
+        ? obj.createdAt.trim().slice(0, 64)
+        : new Date().toISOString();
+    const siteConfig = mergeDefinedSitePatch(fallbackSite, obj.siteConfig as Partial<SiteConfig>);
+    const locationThemes = sanitizeLocationThemesMap(
+      obj.locationThemes as Record<string, LocationThemeOverride> | undefined,
+      siteConfig.themeId,
+    );
+    out.push({ id, label, createdAt, siteConfig, locationThemes });
+  }
+  return out;
+}
 
 export function defaultCmsState(): CmsState {
   const now = '2026-12-05T09:00:00.000Z';
@@ -103,26 +278,26 @@ function getDataFilePath(): string {
 
 function normalizeState(raw: Partial<CmsState> | null | undefined): CmsState {
   const defaults = defaultCmsState();
-  const siteConfig: SiteConfig = {
-    ...defaults.siteConfig,
-    ...(raw?.siteConfig ?? {}),
-    heroImageUrl:
-      raw?.siteConfig?.heroImageUrl !== undefined
-        ? sanitizeUrl(raw.siteConfig.heroImageUrl) || defaults.siteConfig.heroImageUrl
-        : defaults.siteConfig.heroImageUrl,
-    themeId: sanitizeThemeId(raw?.siteConfig?.themeId, defaults.siteConfig.themeId),
-    customTheme: sanitizeThemeOverrides(raw?.siteConfig?.customTheme),
-    sections:
-      Array.isArray(raw?.siteConfig?.sections) && raw.siteConfig.sections.length > 0
-        ? raw.siteConfig.sections
-        : defaults.siteConfig.sections,
-  };
-  return {
+  const siteConfig = mergeDefinedSitePatch(defaults.siteConfig, raw?.siteConfig);
+  const locationThemes = sanitizeLocationThemesMap(raw?.locationThemes, siteConfig.themeId);
+  const out: CmsState = {
     siteConfig,
-    locationThemes: raw?.locationThemes ?? {},
+    locationThemes,
     roomProfiles: raw?.roomProfiles ?? {},
     posts: Array.isArray(raw?.posts) ? raw.posts : defaults.posts,
   };
+
+  if (Array.isArray(raw?.savedThemes)) {
+    out.savedThemes = sanitizeSavedThemePresets(raw.savedThemes);
+  }
+  if (raw?.draft !== undefined) {
+    out.draft = sanitizeDraftPayload(raw.draft, siteConfig);
+  }
+  if (Array.isArray(raw?.snapshots)) {
+    out.snapshots = sanitizeSnapshots(raw.snapshots, siteConfig);
+  }
+
+  return out;
 }
 
 async function readFileStore(): Promise<CmsState> {
@@ -139,7 +314,7 @@ async function writeFileStore(state: CmsState): Promise<void> {
   const filePath = getDataFilePath();
   await fs.mkdir(path.dirname(filePath), { recursive: true });
   const tempPath = `${filePath}.${crypto.randomUUID()}.tmp`;
-  await fs.writeFile(tempPath, JSON.stringify(state, null, 2), 'utf8');
+  await fs.writeFile(tempPath, JSON.stringify(stripUndefined(state), null, 2), 'utf8');
   await fs.rename(tempPath, filePath);
 }
 
@@ -181,10 +356,14 @@ function parseFirestoreRoomProfile(lomSpaceId: string, data: Record<string, unkn
   };
 }
 
+/**
+ * BẤT BIẾN: Chỉ đọc 4 collection hiện có (`cms_site_config/default`, `cms_location_themes`, `cms_room_profiles`, `cms_posts`).
+ * Không đọc thêm collection/doc phụ trong hàm này để đảm bảo tương thích với invariant tests.
+ */
 export async function readStateFromFirestore(db: Firestore): Promise<CmsState> {
   const defaults = defaultCmsState();
   const [siteSnap, locSnap, roomSnap, postSnap] = await Promise.all([
-    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc('default').get(),
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.default).get(),
     db.collection(FIRESTORE_COLLECTIONS.locationThemes).get(),
     db.collection(FIRESTORE_COLLECTIONS.roomProfiles).get(),
     db.collection(FIRESTORE_COLLECTIONS.posts).get(),
@@ -196,11 +375,15 @@ export async function readStateFromFirestore(db: Firestore): Promise<CmsState> {
     const code = doc.id.trim().toUpperCase();
     const d = doc.data() as Record<string, unknown>;
     if (!code) continue;
-    locationThemes[code] = {
+    const entry: LocationThemeOverride = {
       locationCode: code,
       themeId: sanitizeThemeId(d.themeId, rawSite?.themeId ?? 'boutique'),
       custom: sanitizeThemeOverrides(d.custom),
     };
+    if (Array.isArray(d.blocks)) {
+      entry.blocks = sanitizePageBlocks(d.blocks);
+    }
+    locationThemes[code] = entry;
   }
 
   const roomProfiles: Record<string, RoomEditorialProfile> = {};
@@ -224,17 +407,17 @@ export async function readStateFromFirestore(db: Firestore): Promise<CmsState> {
 }
 
 export async function seedFirestoreDefaultsIfFresh(db: Firestore): Promise<void> {
-  const siteRef = db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc('default');
+  const siteRef = db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.default);
   const siteSnap = await siteRef.get();
   if (siteSnap.exists) return;
 
   const defaults = defaultCmsState();
   const existingPosts = await db.collection(FIRESTORE_COLLECTIONS.posts).limit(1).get();
   const batch = db.batch();
-  batch.set(siteRef, defaults.siteConfig);
+  batch.set(siteRef, stripUndefined(defaults.siteConfig));
   if (existingPosts.empty) {
     for (const post of defaults.posts) {
-      batch.set(db.collection(FIRESTORE_COLLECTIONS.posts).doc(post.id), post);
+      batch.set(db.collection(FIRESTORE_COLLECTIONS.posts).doc(post.id), stripUndefined(post));
     }
   }
   await batch.commit();
@@ -263,35 +446,14 @@ export async function saveSiteConfigAndThemes(input: {
 }): Promise<CmsState> {
   const current = await getCmsState();
   const nextSite: SiteConfig = {
-    ...current.siteConfig,
-    ...input.siteConfig,
-    heroImageUrl:
-      input.siteConfig.heroImageUrl !== undefined
-        ? sanitizeUrl(input.siteConfig.heroImageUrl) || current.siteConfig.heroImageUrl
-        : current.siteConfig.heroImageUrl,
-    themeId: sanitizeThemeId(input.siteConfig.themeId, current.siteConfig.themeId),
-    customTheme:
-      input.siteConfig.customTheme !== undefined
-        ? sanitizeThemeOverrides(input.siteConfig.customTheme)
-        : current.siteConfig.customTheme,
-    sections:
-      Array.isArray(input.siteConfig.sections) && input.siteConfig.sections.length > 0
-        ? input.siteConfig.sections
-        : current.siteConfig.sections,
+    ...mergeDefinedSitePatch(current.siteConfig, input.siteConfig),
     updatedAt: new Date().toISOString(),
   };
 
-  const nextLocationThemes: Record<string, LocationThemeOverride> = {};
-  const sourceOverrides = input.locationThemes ?? current.locationThemes;
-  for (const [rawCode, entry] of Object.entries(sourceOverrides)) {
-    const code = rawCode.trim().toUpperCase();
-    if (!code || !entry) continue;
-    nextLocationThemes[code] = {
-      locationCode: code,
-      themeId: sanitizeThemeId(entry.themeId, nextSite.themeId),
-      custom: sanitizeThemeOverrides(entry.custom),
-    };
-  }
+  const nextLocationThemes = sanitizeLocationThemesMap(
+    input.locationThemes ?? current.locationThemes,
+    nextSite.themeId,
+  );
 
   const db = await getFirestoreDb();
   if (!db) {
@@ -306,7 +468,10 @@ export async function saveSiteConfigAndThemes(input: {
 
   await seedFirestoreDefaultsIfFresh(db);
   const batch = db.batch();
-  batch.set(db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc('default'), nextSite);
+  batch.set(
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.default),
+    stripUndefined(nextSite),
+  );
 
   if (input.locationThemes) {
     const existingLocDocs = await db.collection(FIRESTORE_COLLECTIONS.locationThemes).get();
@@ -318,13 +483,226 @@ export async function saveSiteConfigAndThemes(input: {
     for (const entry of Object.values(nextLocationThemes)) {
       batch.set(
         db.collection(FIRESTORE_COLLECTIONS.locationThemes).doc(entry.locationCode),
-        entry,
+        stripUndefined(entry),
       );
     }
   }
 
   await batch.commit();
   return readStateFromFirestore(db);
+}
+
+export interface StudioWorkspaceData {
+  siteConfig: SiteConfig;
+  locationThemes: Record<string, LocationThemeOverride>;
+  savedThemes: SavedThemePreset[];
+  draft: StudioDraftPayload | null;
+  snapshots: StudioSnapshot[];
+}
+
+export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
+  const db = await getFirestoreDb();
+  if (!db) {
+    const state = await readFileStore();
+    return {
+      siteConfig: state.siteConfig,
+      locationThemes: state.locationThemes,
+      savedThemes: state.savedThemes ?? [],
+      draft: state.draft ?? null,
+      snapshots: state.snapshots ?? [],
+    };
+  }
+
+  const [state, draftSnap, presetsSnap, snapshotsSnap] = await Promise.all([
+    readStateFromFirestore(db),
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.draft).get(),
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.presets).get(),
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.snapshots).get(),
+  ]);
+
+  const draft = draftSnap.exists
+    ? sanitizeDraftPayload(draftSnap.data(), state.siteConfig)
+    : null;
+  const savedThemes = presetsSnap.exists
+    ? sanitizeSavedThemePresets((presetsSnap.data() as { items?: unknown }).items)
+    : [];
+  const snapshots = snapshotsSnap.exists
+    ? sanitizeSnapshots((snapshotsSnap.data() as { items?: unknown }).items, state.siteConfig)
+    : [];
+
+  return {
+    siteConfig: state.siteConfig,
+    locationThemes: state.locationThemes,
+    savedThemes,
+    draft,
+    snapshots,
+  };
+}
+
+export async function saveStudioDraft(input: {
+  siteConfig?: Partial<SiteConfig>;
+  locationThemes?: Record<string, LocationThemeOverride>;
+}): Promise<StudioDraftPayload> {
+  const workspace = await getStudioWorkspaceData();
+  const baseSite = workspace.draft?.siteConfig ?? workspace.siteConfig;
+  const baseLocThemes = workspace.draft?.locationThemes ?? workspace.locationThemes;
+  const now = new Date().toISOString();
+
+  const nextSite: SiteConfig = {
+    ...mergeDefinedSitePatch(baseSite, input.siteConfig),
+    updatedAt: now,
+  };
+  const nextLocationThemes = sanitizeLocationThemesMap(
+    input.locationThemes ?? baseLocThemes,
+    nextSite.themeId,
+  );
+
+  const draft: StudioDraftPayload = {
+    siteConfig: nextSite,
+    locationThemes: nextLocationThemes,
+    updatedAt: now,
+  };
+
+  const db = await getFirestoreDb();
+  if (!db) {
+    const current = await readFileStore();
+    await writeFileStore({
+      ...current,
+      draft,
+    });
+    return draft;
+  }
+
+  await seedFirestoreDefaultsIfFresh(db);
+  await db
+    .collection(FIRESTORE_COLLECTIONS.siteConfig)
+    .doc(STUDIO_DOC_IDS.draft)
+    .set(stripUndefined(draft));
+  return draft;
+}
+
+export async function discardStudioDraft(): Promise<void> {
+  const db = await getFirestoreDb();
+  if (!db) {
+    const current = await readFileStore();
+    await writeFileStore({
+      ...current,
+      draft: null,
+    });
+    return;
+  }
+
+  await db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.draft).delete();
+}
+
+export async function publishStudioConfig(input: {
+  siteConfig?: Partial<SiteConfig>;
+  locationThemes?: Record<string, LocationThemeOverride>;
+  snapshotLabel?: string;
+}): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {
+  const workspace = await getStudioWorkspaceData();
+  const sourceSite = input.siteConfig
+    ? mergeDefinedSitePatch(workspace.draft?.siteConfig ?? workspace.siteConfig, input.siteConfig)
+    : workspace.draft?.siteConfig ?? workspace.siteConfig;
+
+  const sourceLocThemes =
+    input.locationThemes ?? workspace.draft?.locationThemes ?? workspace.locationThemes;
+
+  const publishedState = await saveSiteConfigAndThemes({
+    siteConfig: sourceSite,
+    locationThemes: sourceLocThemes,
+  });
+
+  const now = new Date().toISOString();
+  const cleanLabel =
+    typeof input.snapshotLabel === 'string' && input.snapshotLabel.trim()
+      ? input.snapshotLabel.trim().slice(0, 120)
+      : `Xuất bản ${new Intl.DateTimeFormat('vi-VN', {
+          dateStyle: 'short',
+          timeStyle: 'short',
+        }).format(new Date())}`;
+
+  const snapshot: StudioSnapshot = {
+    id: `snap_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
+    label: cleanLabel,
+    createdAt: now,
+    siteConfig: publishedState.siteConfig,
+    locationThemes: publishedState.locationThemes,
+  };
+
+  const nextSnapshots = [snapshot, ...workspace.snapshots].slice(0, MAX_STUDIO_SNAPSHOTS);
+
+  const db = await getFirestoreDb();
+  if (!db) {
+    const current = await readFileStore();
+    await writeFileStore({
+      ...current,
+      siteConfig: publishedState.siteConfig,
+      locationThemes: publishedState.locationThemes,
+      draft: null,
+      snapshots: nextSnapshots,
+    });
+    return { state: publishedState, snapshot };
+  }
+
+  const batch = db.batch();
+  batch.delete(db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.draft));
+  batch.set(
+    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.snapshots),
+    stripUndefined({ items: nextSnapshots, updatedAt: now }),
+  );
+  await batch.commit();
+
+  return { state: publishedState, snapshot };
+}
+
+export async function saveThemePresets(presets: SavedThemePreset[]): Promise<SavedThemePreset[]> {
+  const sanitized = sanitizeSavedThemePresets(presets);
+  const now = new Date().toISOString();
+  const db = await getFirestoreDb();
+  if (!db) {
+    const current = await readFileStore();
+    await writeFileStore({
+      ...current,
+      savedThemes: sanitized,
+    });
+    return sanitized;
+  }
+
+  await seedFirestoreDefaultsIfFresh(db);
+  await db
+    .collection(FIRESTORE_COLLECTIONS.siteConfig)
+    .doc(STUDIO_DOC_IDS.presets)
+    .set(stripUndefined({ items: sanitized, updatedAt: now }));
+  return sanitized;
+}
+
+export async function restoreStudioSnapshot(
+  snapshotId: string,
+  mode: 'draft' | 'publish' = 'draft',
+): Promise<
+  | { mode: 'draft'; draft: StudioDraftPayload; snapshot: StudioSnapshot }
+  | { mode: 'publish'; state: CmsState; snapshot: StudioSnapshot; restoredFrom: StudioSnapshot }
+  | null
+> {
+  const workspace = await getStudioWorkspaceData();
+  const target = workspace.snapshots.find((s) => s.id === snapshotId);
+  if (!target) return null;
+
+  if (mode === 'publish') {
+    const { state, snapshot } = await publishStudioConfig({
+      siteConfig: target.siteConfig,
+      locationThemes: target.locationThemes,
+      snapshotLabel: `Khôi phục: ${target.label}`,
+    });
+    return { mode: 'publish', state, snapshot, restoredFrom: target };
+  }
+
+  const draft = await saveStudioDraft({
+    siteConfig: target.siteConfig,
+    locationThemes: target.locationThemes,
+  });
+  return { mode: 'draft', draft, snapshot: target };
 }
 
 /**
@@ -366,7 +744,7 @@ export async function upsertRoomEditorialProfile(
     return next;
   }
 
-  await db.collection(FIRESTORE_COLLECTIONS.roomProfiles).doc(lomSpaceId).set(next);
+  await db.collection(FIRESTORE_COLLECTIONS.roomProfiles).doc(lomSpaceId).set(stripUndefined(next));
   return next;
 }
 
@@ -411,7 +789,7 @@ export async function upsertCmsPost(
   }
 
   await seedFirestoreDefaultsIfFresh(db);
-  await db.collection(FIRESTORE_COLLECTIONS.posts).doc(next.id).set(next);
+  await db.collection(FIRESTORE_COLLECTIONS.posts).doc(next.id).set(stripUndefined(next));
   return next;
 }
 

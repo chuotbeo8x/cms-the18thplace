@@ -160,9 +160,19 @@ export interface LomBookingConfirmation {
 }
 
 export type ThemeId = 'boutique' | 'homestay' | 'minimal';
-export type FontPairingId = 'editorial_serif' | 'warm_humanist' | 'modern_sans';
-export type RadiusPreset = 'sharp' | 'soft' | 'rounded';
+export type FontPairingId =
+  | 'editorial_serif'
+  | 'luxury_cormorant'
+  | 'warm_humanist'
+  | 'modern_sans'
+  | 'geometric_jakarta';
+export type FontScaleId = 'compact' | 'balanced' | 'editorial_large';
+export type RadiusPreset = 'sharp' | 'soft' | 'rounded' | 'pill';
+export type ShadowStyle = 'flat' | 'subtle' | 'elevated';
+export type SectionDensity = 'cozy' | 'balanced' | 'airy';
 export type HeaderStyle = 'overlay' | 'solid';
+export type FooterStyle = 'editorial_giant' | 'compact';
+
 export type HomepageSectionId =
   | 'hero'
   | 'booking_bar'
@@ -179,6 +189,44 @@ export interface HomepageSectionConfig {
   subtitle?: string;
 }
 
+export type BlockType =
+  | 'hero'
+  | 'booking_bar'
+  | 'rooms'
+  | 'promotions'
+  | 'articles'
+  | 'story'
+  | 'gallery'
+  | 'features'
+  | 'testimonials'
+  | 'faq'
+  | 'rich_text'
+  | 'map_embed'
+  | 'video_showcase'
+  | 'promo_countdown'
+  | 'contact'
+  | 'spacer_divider';
+
+export type BlockTone = 'inherit' | 'paper' | 'surface' | 'surface_alt' | 'accent_dark';
+export type BlockPadding = 'none' | 'sm' | 'md' | 'lg';
+export type BlockWidth = 'narrow' | 'normal' | 'wide' | 'full';
+
+export interface BlockStyleTokens {
+  tone?: BlockTone;
+  paddingY?: BlockPadding;
+  containerWidth?: BlockWidth;
+  customBg?: string;
+}
+
+export interface PageBlock {
+  instanceId: string;
+  type: BlockType;
+  enabled: boolean;
+  variant: string;
+  style?: BlockStyleTokens;
+  props: Record<string, unknown>;
+}
+
 export interface ThemeTokens {
   id: ThemeId;
   name: string;
@@ -193,8 +241,12 @@ export interface ThemeTokens {
   accent: string;
   border: string;
   fontPairing: FontPairingId;
+  fontScale: FontScaleId;
   radius: RadiusPreset;
+  shadowStyle: ShadowStyle;
+  sectionDensity: SectionDensity;
   headerStyle: HeaderStyle;
+  footerStyle: FooterStyle;
 }
 
 export type ThemeOverrides = Partial<
@@ -210,15 +262,29 @@ export type ThemeOverrides = Partial<
     | 'accent'
     | 'border'
     | 'fontPairing'
+    | 'fontScale'
     | 'radius'
+    | 'shadowStyle'
+    | 'sectionDensity'
     | 'headerStyle'
+    | 'footerStyle'
   >
 >;
+
+export interface SavedThemePreset {
+  id: string;
+  name: string;
+  description: string;
+  baseThemeId: ThemeId;
+  overrides: ThemeOverrides;
+  updatedAt: string;
+}
 
 export interface LocationThemeOverride {
   locationCode: string;
   themeId: ThemeId;
   custom?: ThemeOverrides;
+  blocks?: PageBlock[];
 }
 
 export interface SiteConfig {
@@ -237,7 +303,22 @@ export interface SiteConfig {
   themeId: ThemeId;
   customTheme: ThemeOverrides;
   sections: HomepageSectionConfig[];
+  blocks?: PageBlock[];
   updatedAt: string;
+}
+
+export interface StudioDraftPayload {
+  siteConfig: SiteConfig;
+  locationThemes: Record<string, LocationThemeOverride>;
+  updatedAt: string;
+}
+
+export interface StudioSnapshot {
+  id: string;
+  label: string;
+  createdAt: string;
+  siteConfig: SiteConfig;
+  locationThemes: Record<string, LocationThemeOverride>;
 }
 
 export interface RoomEditorialProfile {
@@ -279,6 +360,9 @@ export interface CmsState {
   locationThemes: Record<string, LocationThemeOverride>;
   roomProfiles: Record<string, RoomEditorialProfile>;
   posts: CmsPost[];
+  savedThemes?: SavedThemePreset[];
+  draft?: StudioDraftPayload | null;
+  snapshots?: StudioSnapshot[];
 }
 
 export interface MergedSpace extends LomCatalogSpace {
