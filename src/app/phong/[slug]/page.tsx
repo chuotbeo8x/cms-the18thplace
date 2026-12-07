@@ -62,9 +62,8 @@ export default async function RoomDetailPage({
   const space =
     locationScoped.catalog.spaces.find((s) => s.id === foundSpace.id) ?? foundSpace;
   const theme = sp.theme ? initialLoad.theme : locationScoped.theme;
-  const locOverride = sp.theme
-    ? null
-    : locationScoped.cmsState.locationThemes[foundSpace.locationCode.toUpperCase()] ?? null;
+  const locOverride =
+    locationScoped.cmsState.locationThemes[foundSpace.locationCode.toUpperCase()] ?? null;
   const headerConfig = resolveEffectiveHeaderConfig(initialLoad.cmsState.siteConfig, locOverride);
   const footerConfig = resolveEffectiveFooterConfig(
     initialLoad.cmsState.siteConfig,

@@ -1450,4 +1450,128 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     expect(restoredLive.siteConfig.footerConfig?.layout).toBe('editorial_giant');
     expect(restoredLive.locationThemes.HN.headerConfig?.layout).toBe('minimal_glass');
   });
+
+  it('chống hồi quy Major-2/4 & Minor-1/3: seed WCAG AA khắc nghiệt, khôi phục snapshot về Header/Footer mặc định, DTCG radius.preset string & parseOklchCss grad', async () => {
+    // 1. Major-2: Kiểm tra seed khắc nghiệt & vô sắc (#FACC15, #39FF14, #FFFFFF, #000000, #808080) ở cả Light & Dark
+    const harshSeeds = ['#FACC15', '#39FF14', '#FFFFFF', '#000000', '#808080'];
+    for (const seed of harshSeeds) {
+      for (const mode of ['light', 'dark'] as const) {
+        const pal = generateShadcnPaletteFromSeed(seed, mode);
+        expect(isWcagAaPass(pal.ink!, pal.bg!)).toBe(true);
+        expect(isWcagAaPass(pal.ink!, pal.surface!)).toBe(true);
+        expect(isWcagAaPass(pal.ink!, pal.surfaceAlt!)).toBe(true);
+        expect(isWcagAaPass(pal.muted!, pal.bg!)).toBe(true);
+        expect(isWcagAaPass(pal.muted!, pal.surface!)).toBe(true);
+        expect(isWcagAaPass(pal.muted!, pal.surfaceAlt!)).toBe(true);
+        expect(isWcagAaPass(pal.primaryInk!, pal.primary!)).toBe(true);
+        expect(isWcagAaPass(pal.primary!, pal.bg!)).toBe(true);
+        expect(isWcagAaPass(pal.primary!, pal.surface!)).toBe(true);
+        expect(isWcagAaPass(pal.primary!, pal.surfaceAlt!)).toBe(true);
+        expect(isWcagAaPass(pal.accentInk!, pal.accent!)).toBe(true);
+        expect(isWcagAaPass(pal.accent!, pal.bg!)).toBe(true);
+        expect(isWcagAaPass(pal.accent!, pal.surface!)).toBe(true);
+        expect(isWcagAaPass(pal.accent!, pal.surfaceAlt!)).toBe(true);
+
+        if (seed === '#000000' || seed === '#808080' || seed === '#FFFFFF') {
+          expect(hexToOklch(pal.primary!).c).toBeLessThanOrEqual(0.01);
+          expect(hexToOklch(pal.bg!).c).toBeLessThanOrEqual(0.01);
+          expect(hexToOklch(pal.accent!).c).toBeLessThanOrEqual(0.01);
+        }
+      }
+    }
+
+    // 2. Minor-1 & Minor-3: Warning light presets >= 4.5:1, DTCG radius.preset = 'string', parseOklchCss chặt + grad
+    for (const lightId of ['boutique', 'homestay', 'minimal'] as const) {
+      const preset = THEME_PRESETS[lightId];
+      expect(isWcagAaPass(preset.warning, preset.surface)).toBe(true);
+      expect(isWcagAaPass(preset.warning, preset.bg)).toBe(true);
+    }
+    const dtcg = exportThemeToDtcgJson(THEME_PRESETS.boutique);
+    expect(dtcg.dimension.radius.preset.$type).toBe('string');
+    expect(dtcg.dimension.radius.sm.$type).toBe('dimension');
+    expect(dtcg.dimension.radius.md.$type).toBe('dimension');
+    expect(dtcg.dimension.radius.lg.$type).toBe('dimension');
+
+    expect(parseOklchCss('oklch(% % deg)')).toBeNull();
+    expect(parseOklchCss('oklch(0.5 % 120deg)')).toBeNull();
+    expect(parseOklchCss('oklch(0.5 0.1 deg)')).toBeNull();
+    const gradParsed = parseOklchCss('oklch(70% 25% 200grad)');
+    expect(gradParsed).not.toBeNull();
+    expect(gradParsed!.l).toBeCloseTo(0.7, 5);
+    expect(gradParsed!.c).toBeCloseTo(0.1, 5);
+    expect(gradParsed!.h).toBeCloseTo(180, 5);
+
+    // 3. Major-4: Snapshot V1 có Header/Footer mặc định (undefined) -> sửa & publish V2 -> khôi phục V1 không rò rỉ V2
+    const pubDefaultV1 = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'publish',
+          snapshotLabel: 'Chrome Mac Dinh V1',
+          siteConfig: {
+            themeId: 'boutique',
+            headerConfig: null,
+            footerConfig: null,
+          },
+        }),
+      }),
+    );
+    expect(pubDefaultV1.status).toBe(200);
+    const v1Json = await pubDefaultV1.json();
+    expect(v1Json.siteConfig.headerConfig).toBeUndefined();
+    expect(v1Json.siteConfig.footerConfig).toBeUndefined();
+    const defaultSnapId = v1Json.snapshot.id as string;
+
+    const pubCustomV2 = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'publish',
+          snapshotLabel: 'Chrome Tuy Chinh V2',
+          siteConfig: {
+            themeId: 'nocturne',
+            headerConfig: { layout: 'two_tier_announcement', surfaceMode: 'dark_primary' },
+            footerConfig: { layout: 'cta_split', tone: 'accent_dark' },
+          },
+        }),
+      }),
+    );
+    expect(pubCustomV2.status).toBe(200);
+    expect((await getCmsState()).siteConfig.headerConfig?.layout).toBe('two_tier_announcement');
+
+    // Khi đọc danh sách snapshots, V1 KHÔNG bị rò rỉ headerConfig/footerConfig từ V2 đang live
+    const wsBeforeRestore = await getStudioWorkspaceData();
+    const readV1 = wsBeforeRestore.snapshots.find((s) => s.id === defaultSnapId);
+    expect(readV1).toBeDefined();
+    expect(readV1?.siteConfig.headerConfig).toBeUndefined();
+    expect(readV1?.siteConfig.footerConfig).toBeUndefined();
+
+    // Khôi phục V1 vào Nháp -> Nháp phải quay về undefined
+    const restoreDraftRes = await postAdminThemeSnapshots(
+      new Request('http://localhost/api/admin/theme/snapshots', {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ snapshotId: defaultSnapId, mode: 'draft' }),
+      }),
+    );
+    expect(restoreDraftRes.status).toBe(200);
+    const restoreDraftJson = await restoreDraftRes.json();
+    expect(restoreDraftJson.draft.siteConfig.headerConfig).toBeUndefined();
+    expect(restoreDraftJson.draft.siteConfig.footerConfig).toBeUndefined();
+
+    // Khôi phục V1 & Xuất bản -> Bản live phải quay về undefined
+    const restorePubRes = await postAdminThemeSnapshots(
+      new Request('http://localhost/api/admin/theme/snapshots', {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ snapshotId: defaultSnapId, mode: 'publish' }),
+      }),
+    );
+    expect(restorePubRes.status).toBe(200);
+    const liveAfterRestore = await getCmsState();
+    expect(liveAfterRestore.siteConfig.headerConfig).toBeUndefined();
+    expect(liveAfterRestore.siteConfig.footerConfig).toBeUndefined();
+  });
 });

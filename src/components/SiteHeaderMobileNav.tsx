@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useId, useState, useSyncExternalStore } from 'react';
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Menu, Phone, Settings, X } from 'lucide-react';
 import { resolveChromeHref, type SiteHeaderConfig } from '@/lib/chrome-config';
@@ -40,11 +40,28 @@ export function SiteHeaderMobileNav({
 }: SiteHeaderMobileNavProps) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const wasOpenRef = useRef(false);
   const isClient = useSyncExternalStore(
     emptySubscribe,
     () => true,
     () => false,
   );
+
+  useEffect(() => {
+    if (open) {
+      wasOpenRef.current = true;
+      const rafId = window.requestAnimationFrame(() => {
+        closeBtnRef.current?.focus();
+      });
+      return () => window.cancelAnimationFrame(rafId);
+    }
+    if (wasOpenRef.current) {
+      wasOpenRef.current = false;
+      triggerRef.current?.focus();
+    }
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -116,6 +133,7 @@ export function SiteHeaderMobileNav({
                   )}
                 </div>
                 <button
+                  ref={closeBtnRef}
                   type="button"
                   className="mobile-nav-close"
                   aria-label="Đóng menu điều hướng"
@@ -324,6 +342,7 @@ export function SiteHeaderMobileNav({
   return (
     <>
       <button
+        ref={triggerRef}
         type="button"
         className={`site-header-mobile-trigger${isOverlay ? ' is-overlay' : ''}`}
         aria-expanded={open}

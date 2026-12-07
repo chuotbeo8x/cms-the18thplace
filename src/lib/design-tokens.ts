@@ -239,6 +239,15 @@ export function formatOklchCss(oklch: OklchColor): string {
   return `oklch(${safeL.toFixed(3)} ${safeC.toFixed(3)} ${hFormatted})`;
 }
 
+const CSS_NUMBER_RE = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?$/;
+const ACHROMATIC_CHROMA_THRESHOLD = 0.015;
+
+function parseCssNumber(raw: string): number {
+  const trimmed = raw.trim();
+  if (!CSS_NUMBER_RE.test(trimmed)) return Number.NaN;
+  return Number(trimmed);
+}
+
 export function parseOklchCss(input: string): OklchColor | null {
   if (typeof input !== 'string') return null;
   const trimmed = input.trim();
@@ -251,28 +260,30 @@ export function parseOklchCss(input: string): OklchColor | null {
 
   let lVal: number;
   if (rawL.endsWith('%')) {
-    lVal = Number(rawL.slice(0, -1)) / 100;
+    lVal = parseCssNumber(rawL.slice(0, -1)) / 100;
   } else {
-    lVal = Number(rawL);
+    lVal = parseCssNumber(rawL);
   }
 
   let cVal: number;
   if (rawC.endsWith('%')) {
-    cVal = (Number(rawC.slice(0, -1)) / 100) * 0.4;
+    cVal = (parseCssNumber(rawC.slice(0, -1)) / 100) * 0.4;
   } else {
-    cVal = Number(rawC);
+    cVal = parseCssNumber(rawC);
   }
 
   let hVal: number;
   const lowerH = rawH.toLowerCase();
   if (lowerH.endsWith('deg')) {
-    hVal = Number(lowerH.slice(0, -3));
+    hVal = parseCssNumber(lowerH.slice(0, -3));
+  } else if (lowerH.endsWith('grad')) {
+    hVal = parseCssNumber(lowerH.slice(0, -4)) * 0.9;
   } else if (lowerH.endsWith('rad')) {
-    hVal = (Number(lowerH.slice(0, -3)) * 180) / Math.PI;
+    hVal = (parseCssNumber(lowerH.slice(0, -3)) * 180) / Math.PI;
   } else if (lowerH.endsWith('turn')) {
-    hVal = Number(lowerH.slice(0, -4)) * 360;
+    hVal = parseCssNumber(lowerH.slice(0, -4)) * 360;
   } else {
-    hVal = Number(lowerH);
+    hVal = parseCssNumber(lowerH);
   }
 
   if (!Number.isFinite(lVal) || !Number.isFinite(cVal) || !Number.isFinite(hVal) || cVal < 0) {
@@ -299,57 +310,76 @@ function resolveColorInputToHex(raw: unknown): string | null {
   return null;
 }
 
-function ensureAccessibleFillAndInk(
-  seedHex: string,
-  preferDarkModeFill: boolean,
-): { fill: string; ink: string } {
-  const oklch = hexToOklch(seedHex);
-  let candidateFill = sanitizeHexColor(seedHex, '#234232');
+function pickBestInkForFill(bgHex: string): string {
+  const candidates = ['#FFFFFF', '#111827', '#0B0F0D'];
+  let best = candidates[0];
+  let bestRatio = computeContrastRatio(bgHex, best);
+  for (const c of candidates.slice(1)) {
+    const r = computeContrastRatio(bgHex, c);
+    if (r > bestRatio) {
+      bestRatio = r;
+      best = c;
+    }
+  }
+  return best;
+}
 
-  if (preferDarkModeFill && oklch.l < 0.62) {
-    candidateFill = oklchToHex(0.7, Math.max(0.06, Math.min(0.18, oklch.c)), oklch.h);
+function tuneSemanticColorForMode(
+  seedHex: string,
+  mode: ColorMode,
+  surfaces: string[],
+): { fill: string; ink: string } {
+  const cleanSeed = sanitizeHexColor(seedHex, '#234232');
+  const oklch = hexToOklch(cleanSeed);
+  const isAchromatic = oklch.c < ACHROMATIC_CHROMA_THRESHOLD;
+  const targetC = isAchromatic ? 0 : oklch.c;
+  const targetH = isAchromatic ? 0 : oklch.h;
+  const normalizedSeed = isAchromatic ? oklchToHex(oklch.l, 0, 0) : cleanSeed;
+
+  const passesAll = (fillHex: string, inkHex: string): boolean =>
+    computeContrastRatio(fillHex, inkHex) >= 4.55 &&
+    surfaces.every((s) => computeContrastRatio(fillHex, s) >= 4.55);
+
+  const seedInk = pickBestInkForFill(normalizedSeed);
+  if (passesAll(normalizedSeed, seedInk)) {
+    return { fill: normalizedSeed, ink: seedInk };
   }
 
-  const pickBestInk = (bg: string): string => {
-    const candidates = ['#FFFFFF', '#111827', '#0B0F0D'];
-    let best = candidates[0];
-    let bestRatio = computeContrastRatio(bg, best);
-    for (const c of candidates.slice(1)) {
-      const r = computeContrastRatio(bg, c);
-      if (r > bestRatio) {
-        bestRatio = r;
-        best = c;
+  if (mode === 'light') {
+    for (let l = Math.min(0.75, oklch.l); l >= 0.14; l -= 0.015) {
+      const candidate = oklchToHex(l, targetC, targetH);
+      const ink = pickBestInkForFill(candidate);
+      if (passesAll(candidate, ink)) {
+        return { fill: candidate, ink };
       }
     }
-    return best;
-  };
-
-  const ink = pickBestInk(candidateFill);
-  if (computeContrastRatio(candidateFill, ink) >= 4.55) {
-    return { fill: candidateFill, ink };
+    for (let l = 0.48; l >= 0.14; l -= 0.015) {
+      const candidate = oklchToHex(l, targetC * 0.65, targetH);
+      const ink = pickBestInkForFill(candidate);
+      if (passesAll(candidate, ink)) {
+        return { fill: candidate, ink };
+      }
+    }
+    const safe = isAchromatic ? '#3F3F3F' : oklchToHex(0.28, targetC * 0.45, targetH);
+    return { fill: safe, ink: pickReadableInk(safe) };
   }
 
-  // Trường hợp màu trung tính có độ sáng ~0.5 không đạt 4.5:1 với cả trắng và đen,
-  // dịch nhẹ lightness trong OKLCH nhưng vẫn giữ nguyên hue & chroma.
-  const base = hexToOklch(candidateFill);
-  for (let step = 1; step <= 14; step++) {
-    const shift = step * 0.03;
-    const darker = oklchToHex(Math.max(0.14, base.l - shift), base.c, base.h);
-    const darkerInk = pickBestInk(darker);
-    if (computeContrastRatio(darker, darkerInk) >= 4.6) {
-      return { fill: darker, ink: darkerInk };
-    }
-    const lighter = oklchToHex(Math.min(0.92, base.l + shift), base.c, base.h);
-    const lighterInk = pickBestInk(lighter);
-    if (computeContrastRatio(lighter, lighterInk) >= 4.6) {
-      return { fill: lighter, ink: lighterInk };
+  for (let l = Math.max(0.55, oklch.l); l <= 0.94; l += 0.015) {
+    const candidate = oklchToHex(l, targetC, targetH);
+    const ink = pickBestInkForFill(candidate);
+    if (passesAll(candidate, ink)) {
+      return { fill: candidate, ink };
     }
   }
-
-  return {
-    fill: candidateFill,
-    ink: pickReadableInk(candidateFill),
-  };
+  for (let l = 0.65; l <= 0.95; l += 0.015) {
+    const candidate = oklchToHex(l, targetC * 0.75, targetH);
+    const ink = pickBestInkForFill(candidate);
+    if (passesAll(candidate, ink)) {
+      return { fill: candidate, ink };
+    }
+  }
+  const safe = isAchromatic ? '#B8B8B8' : oklchToHex(0.76, targetC * 0.55, targetH);
+  return { fill: safe, ink: pickBestInkForFill(safe) };
 }
 
 function tuneMutedContrast(
@@ -371,7 +401,8 @@ function tuneMutedContrast(
 
 /**
  * Từ 1 màu thương hiệu (+ màu nhấn tùy chọn) và chế độ sáng/tối,
- * sinh trọn bộ 14 token màu semantic chuẩn shadcn/ui đạt tương phản WCAG AA (>= 4.5:1).
+ * sinh trọn bộ 14 token màu semantic chuẩn shadcn/ui đạt tương phản WCAG AA (>= 4.5:1)
+ * cho cả cặp chữ/nền lẫn chữ thương hiệu/nền trang.
  */
 export function generateShadcnPaletteFromSeed(
   brandHex: string,
@@ -380,20 +411,22 @@ export function generateShadcnPaletteFromSeed(
 ): ThemeOverrides {
   const cleanBrand = sanitizeHexColor(brandHex, '#234232');
   const brandOklch = hexToOklch(cleanBrand);
-  const hue = brandOklch.h;
-  const tintChroma = Math.min(0.015, Math.max(0.003, brandOklch.c * 0.22));
+  const brandIsAchromatic = brandOklch.c < ACHROMATIC_CHROMA_THRESHOLD;
+  const hue = brandIsAchromatic ? 0 : brandOklch.h;
+  const tintChroma = brandIsAchromatic
+    ? 0
+    : Math.min(0.015, Math.max(0.003, brandOklch.c * 0.22));
 
   const cleanAccentInput = accentHex ? sanitizeHexColor(accentHex, '') : '';
   const rawAccentHex = cleanAccentInput
     ? cleanAccentInput
-    : oklchToHex(
-        mode === 'dark' ? 0.68 : 0.58,
-        Math.max(0.08, Math.min(0.15, brandOklch.c || 0.11)),
-        normalizeHue(hue + (brandOklch.c < 0.02 ? 145 : 36)),
-      );
-
-  const primaryPair = ensureAccessibleFillAndInk(cleanBrand, mode === 'dark');
-  const accentPair = ensureAccessibleFillAndInk(rawAccentHex, mode === 'dark');
+    : brandIsAchromatic
+      ? oklchToHex(mode === 'dark' ? 0.72 : 0.4, 0, 0)
+      : oklchToHex(
+          mode === 'dark' ? 0.7 : 0.42,
+          Math.min(0.15, Math.max(0.05, brandOklch.c)),
+          normalizeHue(hue + 36),
+        );
 
   if (mode === 'dark') {
     const bg = oklchToHex(0.155, tintChroma, hue);
@@ -406,6 +439,9 @@ export function generateShadcnPaletteFromSeed(
       surfaceAlt,
     ]);
     const border = oklchToHex(0.32, Math.min(0.022, tintChroma * 1.3), hue);
+
+    const primaryPair = tuneSemanticColorForMode(cleanBrand, 'dark', [bg, surface, surfaceAlt]);
+    const accentPair = tuneSemanticColorForMode(rawAccentHex, 'dark', [bg, surface, surfaceAlt]);
 
     return {
       colorMode: 'dark',
@@ -437,6 +473,9 @@ export function generateShadcnPaletteFromSeed(
   ]);
   const border = oklchToHex(0.86, Math.min(0.024, tintChroma * 1.5), hue);
 
+  const primaryPair = tuneSemanticColorForMode(cleanBrand, 'light', [bg, surface, surfaceAlt]);
+  const accentPair = tuneSemanticColorForMode(rawAccentHex, 'light', [bg, surface, surfaceAlt]);
+
   return {
     colorMode: 'light',
     bg,
@@ -452,7 +491,7 @@ export function generateShadcnPaletteFromSeed(
     ring: primaryPair.fill,
     destructive: '#DC2626',
     success: '#15803D',
-    warning: '#D97706',
+    warning: '#B45309',
   };
 }
 
@@ -556,7 +595,7 @@ export function exportThemeToDtcgJson(
     dimension: {
       radius: {
         preset: {
-          $type: 'dimension',
+          $type: 'string',
           $value: theme.radius,
           $description: 'Bộ bo góc chuẩn (sharp | soft | rounded | pill)',
         },

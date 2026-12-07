@@ -344,10 +344,10 @@ function normalizeState(raw: Partial<CmsState> | null | undefined): CmsState {
     out.savedThemes = sanitizeSavedThemePresets(raw.savedThemes);
   }
   if (raw?.draft !== undefined) {
-    out.draft = sanitizeDraftPayload(raw.draft, siteConfig);
+    out.draft = sanitizeDraftPayload(raw.draft, defaults.siteConfig);
   }
   if (Array.isArray(raw?.snapshots)) {
-    out.snapshots = sanitizeSnapshots(raw.snapshots, siteConfig);
+    out.snapshots = sanitizeSnapshots(raw.snapshots, defaults.siteConfig);
   }
 
   return out;
@@ -580,14 +580,15 @@ export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
     db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.snapshots).get(),
   ]);
 
+  const defaultSite = defaultCmsState().siteConfig;
   const draft = draftSnap.exists
-    ? sanitizeDraftPayload(draftSnap.data(), state.siteConfig)
+    ? sanitizeDraftPayload(draftSnap.data(), defaultSite)
     : null;
   const savedThemes = presetsSnap.exists
     ? sanitizeSavedThemePresets((presetsSnap.data() as { items?: unknown }).items)
     : [];
   const snapshots = snapshotsSnap.exists
-    ? sanitizeSnapshots((snapshotsSnap.data() as { items?: unknown }).items, state.siteConfig)
+    ? sanitizeSnapshots((snapshotsSnap.data() as { items?: unknown }).items, defaultSite)
     : [];
 
   return {
@@ -669,7 +670,11 @@ export async function publishStudioConfig(input: {
     input.locationThemes ?? workspace.draft?.locationThemes ?? workspace.locationThemes;
 
   const publishedState = await saveSiteConfigAndThemes({
-    siteConfig: sourceSite,
+    siteConfig: {
+      ...sourceSite,
+      headerConfig: sourceSite.headerConfig ?? null,
+      footerConfig: sourceSite.footerConfig ?? null,
+    },
     locationThemes: sourceLocThemes,
   });
 
@@ -749,9 +754,15 @@ export async function restoreStudioSnapshot(
   const target = workspace.snapshots.find((s) => s.id === snapshotId);
   if (!target) return null;
 
+  const restoredSitePatch: SiteConfigPatch = {
+    ...target.siteConfig,
+    headerConfig: target.siteConfig.headerConfig ?? null,
+    footerConfig: target.siteConfig.footerConfig ?? null,
+  };
+
   if (mode === 'publish') {
     const { state, snapshot } = await publishStudioConfig({
-      siteConfig: target.siteConfig,
+      siteConfig: restoredSitePatch,
       locationThemes: target.locationThemes,
       snapshotLabel: `Khôi phục: ${target.label}`,
     });
@@ -759,7 +770,7 @@ export async function restoreStudioSnapshot(
   }
 
   const draft = await saveStudioDraft({
-    siteConfig: target.siteConfig,
+    siteConfig: restoredSitePatch,
     locationThemes: target.locationThemes,
   });
   return { mode: 'draft', draft, snapshot: target };

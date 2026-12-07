@@ -138,6 +138,21 @@ export function StudioPreviewClient({
   }, []);
 
   useEffect(() => {
+    function handleGlobalClickCapture(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-studio-toolbar="true"]')) return;
+      if (target?.closest('a')) {
+        event.preventDefault();
+      }
+    }
+
+    window.addEventListener('click', handleGlobalClickCapture, true);
+    return () => {
+      window.removeEventListener('click', handleGlobalClickCapture, true);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!selectedInstanceId || selectedInstanceId === lastScrolledIdRef.current) return;
     lastScrolledIdRef.current = selectedInstanceId;
     const escaped =

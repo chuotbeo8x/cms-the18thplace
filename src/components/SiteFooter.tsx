@@ -8,7 +8,7 @@ import {
   type SiteFooterConfig,
 } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
-import { pickReadableInk, sanitizeHexColor } from '@/lib/themes';
+import { computeContrastRatio, pickReadableInk, sanitizeHexColor } from '@/lib/themes';
 import type { FooterStyle, MergedLocation, SiteConfig, ThemeTokens } from '@/lib/types';
 
 interface SiteFooterProps {
@@ -107,12 +107,17 @@ export function SiteFooter({
   if (safeCustomBg) {
     const fg = pickReadableInk(safeCustomBg);
     const isLightFg = fg === '#FFFFFF';
+    const highContrastBg = computeContrastRatio(safeCustomBg, fg) >= 6.2;
     footerToneStyle = {
       backgroundColor: safeCustomBg,
       color: fg,
       '--theme-ink': fg,
-      '--theme-muted': isLightFg ? 'rgba(255, 255, 255, 0.78)' : 'rgba(17, 24, 39, 0.72)',
-      '--theme-border': isLightFg ? 'rgba(255, 255, 255, 0.22)' : 'rgba(17, 24, 39, 0.16)',
+      '--theme-muted': highContrastBg
+        ? isLightFg
+          ? 'rgba(255, 255, 255, 0.86)'
+          : 'rgba(17, 24, 39, 0.84)'
+        : fg,
+      '--theme-border': isLightFg ? 'rgba(255, 255, 255, 0.28)' : 'rgba(17, 24, 39, 0.22)',
       '--theme-primary': fg,
       '--theme-primary-ink': safeCustomBg,
     } as React.CSSProperties;

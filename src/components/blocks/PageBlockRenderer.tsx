@@ -147,6 +147,7 @@ export function PageBlockRenderer({
               isFirst={index === 0}
               isLast={index === renderList.length - 1}
               allowDuplicate={meta?.allowMultiple ?? true}
+              hasOverlayHeader={attachOverlayHere}
               controls={studioPreview}
             >
               {renderedBlock}
