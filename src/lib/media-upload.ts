@@ -66,7 +66,7 @@ export async function storeCmsMediaBuffer(
 
   const fileName = `${crypto.randomUUID()}.${info.ext}`;
   const objectPath = `cms-media/${folder}/${fileName}`;
-  const bucket = getStorageBucket();
+  const bucket = await getStorageBucket();
 
   if (bucket) {
     const downloadToken = crypto.randomUUID();

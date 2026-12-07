@@ -1,5 +1,5 @@
 import { mergeLomCatalogWithCms } from './catalog-merge';
-import { getCmsState } from './cms-store';
+import { defaultCmsState, getCmsState } from './cms-store';
 import { fetchLomCatalog } from './lom-client';
 import { resolveEffectiveTheme, sanitizeThemeId } from './themes';
 import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
@@ -15,7 +15,13 @@ export async function loadStorefrontData(options?: {
   previewThemeId: string | null;
   lomUnavailable: boolean;
 }> {
-  const cmsState = await getCmsState();
+  let cmsState: CmsState;
+  try {
+    cmsState = await getCmsState();
+  } catch (err) {
+    console.error('[cms] Failed to load CMS state, falling back to defaultCmsState:', err);
+    cmsState = defaultCmsState();
+  }
   const requestedLoc = options?.locationCode?.trim().toUpperCase() || null;
   const locationOverride = requestedLoc ? cmsState.locationThemes[requestedLoc] ?? null : null;
 
