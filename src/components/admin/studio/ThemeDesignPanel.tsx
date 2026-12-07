@@ -18,7 +18,6 @@ import {
   isWcagAaPass,
   pickReadableInk,
   resolveEffectiveTheme,
-  sanitizeHexColor,
   sanitizeThemeId,
   sanitizeThemeOverrides,
   THEME_PRESETS,
@@ -37,6 +36,7 @@ import type {
   ThemeId,
   ThemeOverrides,
 } from '@/lib/types';
+import { HexColorInput } from './HexColorInput';
 import type { StudioScope } from './protocol';
 
 interface ThemeDesignPanelProps {
@@ -98,7 +98,11 @@ export function ThemeDesignPanel({
   const isLocationScope = scope !== 'home';
   const locCode = isLocationScope ? scope.toUpperCase() : '';
   const locOverride = isLocationScope ? locationThemes[locCode] ?? null : null;
-  const hasLocationThemeOverride = Boolean(locOverride);
+  const hasLocationThemeOverride = Boolean(
+    locOverride &&
+      (locOverride.themeId !== siteConfig.themeId ||
+        (locOverride.custom && Object.keys(locOverride.custom).length > 0)),
+  );
 
   const effectiveTheme = resolveEffectiveTheme(
     siteConfig,
@@ -221,17 +225,37 @@ export function ThemeDesignPanel({
 
   async function handleApplyImportedJson(rawText: string, alsoSaveToLibrary: boolean) {
     try {
-      const parsed = JSON.parse(rawText) as Record<string, unknown>;
-      const baseThemeId = sanitizeThemeId(parsed.baseThemeId ?? parsed.themeId, 'boutique');
-      const overrides = sanitizeThemeOverrides(parsed.overrides ?? parsed.customTheme ?? parsed);
+      const parsed: unknown = JSON.parse(rawText);
+      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+        onNotice({
+          tone: 'err',
+          text: 'Dữ liệu JSON phải là một đối tượng (object) cấu hình Theme hợp lệ.',
+        });
+        return;
+      }
+      const obj = parsed as Record<string, unknown>;
+      const rawBase = obj.baseThemeId ?? obj.themeId;
+      const hasValidBase =
+        rawBase === 'boutique' || rawBase === 'homestay' || rawBase === 'minimal';
+      const overrides = sanitizeThemeOverrides(obj.overrides ?? obj.customTheme ?? obj);
+
+      if (!hasValidBase && Object.keys(overrides).length === 0) {
+        onNotice({
+          tone: 'err',
+          text: 'JSON không chứa trường theme hợp lệ (baseThemeId/themeId hoặc overrides màu/font).',
+        });
+        return;
+      }
+
+      const baseThemeId = sanitizeThemeId(rawBase, activeThemeId);
       commitTheme(baseThemeId, overrides);
 
       if (alsoSaveToLibrary) {
         const name =
-          typeof parsed.name === 'string' && parsed.name.trim()
-            ? parsed.name.trim().slice(0, 80)
+          typeof obj.name === 'string' && obj.name.trim()
+            ? obj.name.trim().slice(0, 80)
             : `Theme nhập JSON (${new Date().toLocaleDateString('vi-VN')})`;
-        const desc = typeof parsed.description === 'string' ? parsed.description.trim().slice(0, 240) : '';
+        const desc = typeof obj.description === 'string' ? obj.description.trim().slice(0, 240) : '';
         const newPreset: SavedThemePreset = {
           id: makePresetId(),
           name,
@@ -375,29 +399,13 @@ export function ThemeDesignPanel({
                 <label htmlFor={`studio-color-${key}`} className="studio-color-label">
                   {label}
                 </label>
-                <div className="studio-color-inputs">
-                  <input
-                    id={`studio-color-${key}`}
-                    type="color"
-                    className="studio-color-picker"
-                    value={val}
-                    onChange={(e) => updateOverride(key, e.target.value.toUpperCase())}
-                  />
-                  <input
-                    type="text"
-                    className="studio-input-sm tabular-nums"
-                    value={val}
-                    maxLength={7}
-                    aria-label={`${label} (mã Hex)`}
-                    onChange={(e) => {
-                      const next = e.target.value.trim().toUpperCase();
-                      const safe = sanitizeHexColor(next, '');
-                      if (safe) {
-                        updateOverride(key, safe);
-                      }
-                    }}
-                  />
-                </div>
+                <HexColorInput
+                  id={`studio-color-${key}`}
+                  value={val}
+                  pickerFallback={val}
+                  ariaLabel={`${label} (mã Hex)`}
+                  onCommit={(hex) => updateOverride(key, hex)}
+                />
               </div>
             );
           })}

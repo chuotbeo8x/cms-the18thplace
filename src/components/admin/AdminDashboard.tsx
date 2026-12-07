@@ -3,7 +3,10 @@
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { ExternalLink, Lock, LogOut, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
-import { ThemeBlockStudio } from '@/components/admin/studio/ThemeBlockStudio';
+import {
+  ThemeBlockStudio,
+  type StudioWorkspacePatch,
+} from '@/components/admin/studio/ThemeBlockStudio';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { formatCurrency } from '@/lib/format';
 import type {
@@ -114,12 +117,10 @@ export function AdminDashboard({
   const [previewPostMd, setPreviewPostMd] = useState(false);
 
   const [siteDraft, setSiteDraft] = useState<SiteConfig | null>(null);
-  const [locationThemesDraft, setLocationThemesDraft] = useState<Record<string, LocationThemeOverride>>({});
 
   function applyLoadedPayload(data: AdminStatePayload) {
     setState(data);
     setSiteDraft(data.siteConfig);
-    setLocationThemesDraft(data.locationThemes);
 
     const firstSpace = data.catalog.spaces[0];
     if (firstSpace) {
@@ -444,6 +445,23 @@ export function AdminDashboard({
     }
   }
 
+  function handleWorkspaceUpdated(patch: StudioWorkspacePatch) {
+    setState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        ...(patch.siteConfig !== undefined ? { siteConfig: patch.siteConfig } : {}),
+        ...(patch.locationThemes !== undefined ? { locationThemes: patch.locationThemes } : {}),
+        ...(patch.draft !== undefined ? { draft: patch.draft } : {}),
+        ...(patch.savedThemes !== undefined ? { savedThemes: patch.savedThemes } : {}),
+        ...(patch.snapshots !== undefined ? { snapshots: patch.snapshots } : {}),
+      };
+    });
+    if (patch.siteConfig) {
+      setSiteDraft(patch.siteConfig);
+    }
+  }
+
   async function handleSaveThemeAndBrand(e: React.FormEvent) {
     e.preventDefault();
     if (!siteDraft) return;
@@ -454,15 +472,28 @@ export function AdminDashboard({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          siteConfig: siteDraft,
-          locationThemes: locationThemesDraft,
+          mode: 'brand',
+          siteConfig: {
+            brandName: siteDraft.brandName,
+            tagline: siteDraft.tagline,
+            heroTitle: siteDraft.heroTitle,
+            heroImageUrl: siteDraft.heroImageUrl,
+            storyMarkdown: siteDraft.storyMarkdown,
+            contactPhone: siteDraft.contactPhone,
+            contactEmail: siteDraft.contactEmail,
+            contactAddress: siteDraft.contactAddress,
+            footerNote: siteDraft.footerNote,
+          },
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setNotice({ tone: 'err', text: json.message || 'Không lưu được giao diện.' });
+        setNotice({ tone: 'err', text: json.message || 'Không lưu được thông tin thương hiệu.' });
       } else {
-        setNotice({ tone: 'ok', text: 'Đã cập nhật giao diện & thông tin thương hiệu cho website.' });
+        setNotice({
+          tone: 'ok',
+          text: 'Đã cập nhật thông tin thương hiệu cho website (bản nháp Studio không bị ảnh hưởng).',
+        });
         await reloadState();
       }
     } finally {
@@ -1129,6 +1160,7 @@ export function AdminDashboard({
             initialDraft={state.draft ?? null}
             initialSavedThemes={state.savedThemes ?? []}
             initialSnapshots={state.snapshots ?? []}
+            onWorkspaceUpdated={handleWorkspaceUpdated}
             onStateChanged={reloadState}
             onNotice={setNotice}
           />
@@ -1137,6 +1169,18 @@ export function AdminDashboard({
         {/* TAB 4: THUONG HIEU & KET NOI LOM */}
         {state && siteDraft && activeTab === 'brand' && (
           <form onSubmit={handleSaveThemeAndBrand} className="admin-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div
+              style={{
+                padding: '0.7rem 0.9rem',
+                borderRadius: '8px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: '0.82rem',
+                color: '#475569',
+              }}
+            >
+              Lưu thông tin tại đây sẽ cập nhật trực tiếp thông tin thương hiệu &amp; liên hệ của website mà <strong>không làm xuất bản hay ghi đè bản nháp Studio</strong>. Riêng tiêu đề/ảnh Hero và nội dung Câu chuyện thương hiệu trên các trang đã tùy biến khối có thể chỉnh trực tiếp trong <strong>Tab 3 — Visual Theme &amp; Block Studio</strong>.
+            </div>
             <div className="readonly-spec-grid">
               <div>
                 <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Chế độ nguồn LOM</div>

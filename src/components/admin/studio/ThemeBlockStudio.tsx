@@ -38,6 +38,14 @@ import { BlockInspectorPanel } from './BlockInspectorPanel';
 import { BlockOutlinePanel, type LeftStudioTab } from './BlockOutlinePanel';
 import { isStudioPreviewMessage, type StudioScope } from './protocol';
 
+export interface StudioWorkspacePatch {
+  siteConfig?: SiteConfig;
+  locationThemes?: Record<string, LocationThemeOverride>;
+  draft?: StudioDraftPayload | null;
+  savedThemes?: SavedThemePreset[];
+  snapshots?: StudioSnapshot[];
+}
+
 interface ThemeBlockStudioProps {
   catalog: MergedCatalogResult;
   publishedSiteConfig: SiteConfig;
@@ -45,6 +53,7 @@ interface ThemeBlockStudioProps {
   initialDraft: StudioDraftPayload | null;
   initialSavedThemes: SavedThemePreset[];
   initialSnapshots: StudioSnapshot[];
+  onWorkspaceUpdated: (patch: StudioWorkspacePatch) => void;
   onStateChanged: () => Promise<void>;
   onNotice: (notice: { tone: 'ok' | 'err'; text: string } | null) => void;
 }
@@ -54,14 +63,21 @@ interface StudioDoc {
   locationThemes: Record<string, LocationThemeOverride>;
 }
 
+interface HistoryState {
+  past: StudioDoc[];
+  present: StudioDoc;
+  future: StudioDoc[];
+  isDirty: boolean;
+}
+
 type ViewportMode = 'desktop' | 'tablet' | 'mobile';
 
 const MAX_UNDO_STEPS = 40;
 
-const VIEWPORT_WIDTHS: Record<ViewportMode, string> = {
-  desktop: '1280px',
-  tablet: '768px',
-  mobile: '390px',
+const VIEWPORT_WIDTH_PX: Record<ViewportMode, number> = {
+  desktop: 1280,
+  tablet: 768,
+  mobile: 390,
 };
 
 function ensureHomeBlocks(site: SiteConfig): SiteConfig {
@@ -100,17 +116,21 @@ export function ThemeBlockStudio({
   initialDraft,
   initialSavedThemes,
   initialSnapshots,
+  onWorkspaceUpdated,
   onStateChanged,
   onNotice,
 }: ThemeBlockStudioProps) {
-  const [doc, setDoc] = useState<StudioDoc>(() =>
-    buildInitialDoc(publishedSiteConfig, publishedLocationThemes, initialDraft),
-  );
-  const [past, setPast] = useState<StudioDoc[]>([]);
-  const [future, setFuture] = useState<StudioDoc[]>([]);
-  const [hasServerDraft, setHasServerDraft] = useState(Boolean(initialDraft));
-  const [isDirty, setIsDirty] = useState(false);
+  const [history, setHistory] = useState<HistoryState>(() => ({
+    past: [],
+    present: buildInitialDoc(publishedSiteConfig, publishedLocationThemes, initialDraft),
+    future: [],
+    isDirty: false,
+  }));
 
+  const doc = history.present;
+  const isDirty = history.isDirty;
+
+  const [hasServerDraft, setHasServerDraft] = useState(Boolean(initialDraft));
   const [savedThemes, setSavedThemes] = useState<SavedThemePreset[]>(initialSavedThemes);
   const [snapshots, setSnapshots] = useState<StudioSnapshot[]>(initialSnapshots);
 
@@ -128,7 +148,35 @@ export function ThemeBlockStudio({
   const [snapshotLabel, setSnapshotLabel] = useState('');
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
+  const stageRef = useRef<HTMLDivElement | null>(null);
   const [previewReady, setPreviewReady] = useState(false);
+  const [stageBox, setStageBox] = useState<{ width: number; height: number }>({
+    width: 900,
+    height: 640,
+  });
+
+  // Measure actual preview stage width/height via ResizeObserver for true viewport scaling
+  useEffect(() => {
+    const el = stageRef.current;
+    if (!el) return;
+
+    const updateSize = () => {
+      const rect = el.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        setStageBox({ width: Math.floor(rect.width), height: Math.floor(rect.height) });
+      }
+    };
+
+    updateSize();
+    if (typeof ResizeObserver === 'undefined') {
+      window.addEventListener('resize', updateSize);
+      return () => window.removeEventListener('resize', updateSize);
+    }
+
+    const observer = new ResizeObserver(updateSize);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [isFullscreen]);
 
   const activeLocation = useMemo(() => {
     if (scope === 'home') return null;
@@ -157,39 +205,43 @@ export function ThemeBlockStudio({
     [activeBlocks, selectedInstanceId],
   );
 
+  // Unified pure History updater (StrictMode-safe: zero nested setState calls)
   const commitDoc = useCallback((updater: (prev: StudioDoc) => StudioDoc) => {
-    setDoc((prev) => {
-      const next = updater(prev);
-      setPast((p) => [...p.slice(-(MAX_UNDO_STEPS - 1)), prev]);
-      setFuture([]);
-      return next;
+    setHistory((prev) => {
+      const next = updater(prev.present);
+      if (next === prev.present) return prev;
+      return {
+        past: [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present],
+        present: next,
+        future: [],
+        isDirty: true,
+      };
     });
-    setIsDirty(true);
   }, []);
 
   const handleUndo = useCallback(() => {
-    setPast((prevPast) => {
-      if (prevPast.length === 0) return prevPast;
-      const previous = prevPast[prevPast.length - 1];
-      setDoc((currentDoc) => {
-        setFuture((f) => [currentDoc, ...f.slice(0, MAX_UNDO_STEPS - 1)]);
-        return previous;
-      });
-      setIsDirty(true);
-      return prevPast.slice(0, -1);
+    setHistory((prev) => {
+      if (prev.past.length === 0) return prev;
+      const previous = prev.past[prev.past.length - 1];
+      return {
+        past: prev.past.slice(0, -1),
+        present: previous,
+        future: [prev.present, ...prev.future.slice(0, MAX_UNDO_STEPS - 1)],
+        isDirty: true,
+      };
     });
   }, []);
 
   const handleRedo = useCallback(() => {
-    setFuture((prevFuture) => {
-      if (prevFuture.length === 0) return prevFuture;
-      const next = prevFuture[0];
-      setDoc((currentDoc) => {
-        setPast((p) => [...p.slice(-(MAX_UNDO_STEPS - 1)), currentDoc]);
-        return next;
-      });
-      setIsDirty(true);
-      return prevFuture.slice(1);
+    setHistory((prev) => {
+      if (prev.future.length === 0) return prev;
+      const next = prev.future[0];
+      return {
+        past: [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present],
+        present: next,
+        future: prev.future.slice(1),
+        isDirty: true,
+      };
     });
   }, []);
 
@@ -220,6 +272,7 @@ export function ThemeBlockStudio({
         if (scope === 'home') {
           const current = prev.siteConfig.blocks ?? buildDefaultHomeBlocks(prev.siteConfig);
           const nextBlocks = updater(current);
+          if (nextBlocks === current) return prev;
           return {
             ...prev,
             siteConfig: {
@@ -240,6 +293,7 @@ export function ThemeBlockStudio({
               ? buildDefaultLocationBlocks(loc, prev.siteConfig)
               : [];
         const nextBlocks = updater(current);
+        if (nextBlocks === current) return prev;
 
         return {
           ...prev,
@@ -423,7 +477,10 @@ export function ThemeBlockStudio({
 
   const handleDeleteBlock = useCallback(
     (instanceId: string) => {
-      setActiveBlocks((curr) => curr.filter((b) => b.instanceId !== instanceId));
+      setActiveBlocks((curr) => {
+        if (!curr.some((b) => b.instanceId === instanceId)) return curr;
+        return curr.filter((b) => b.instanceId !== instanceId);
+      });
       setSelectedInstanceId((prev) => (prev === instanceId ? null : prev));
     },
     [setActiveBlocks],
@@ -509,10 +566,11 @@ export function ThemeBlockStudio({
     syncPreviewNow();
   }, [previewReady, syncPreviewNow]);
 
-  // Listen for actions from /admin/preview iframe
+  // Listen for actions from /admin/preview iframe (origin + source verified)
   useEffect(() => {
     function handleIframeMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
+      if (event.source !== iframeRef.current?.contentWindow) return;
       if (!isStudioPreviewMessage(event.data)) return;
 
       if (event.data.type === 'CMS_STUDIO_PREVIEW_READY') {
@@ -555,7 +613,8 @@ export function ThemeBlockStudio({
         onNotice({ tone: 'err', text: json.message || 'Không lưu được bản nháp.' });
       } else {
         setHasServerDraft(true);
-        setIsDirty(false);
+        setHistory((prev) => ({ ...prev, isDirty: false }));
+        onWorkspaceUpdated({ draft: json.draft as StudioDraftPayload });
         onNotice({
           tone: 'ok',
           text: 'Đã lưu bản nháp Studio. Website công khai chưa thay đổi cho tới khi bạn bấm Xuất bản.',
@@ -576,12 +635,15 @@ export function ThemeBlockStudio({
         onNotice({ tone: 'err', text: json.message || 'Không hủy được bản nháp.' });
       } else {
         const cleanDoc = buildInitialDoc(publishedSiteConfig, publishedLocationThemes, null);
-        setDoc(cleanDoc);
-        setPast([]);
-        setFuture([]);
+        setHistory({
+          past: [],
+          present: cleanDoc,
+          future: [],
+          isDirty: false,
+        });
         setHasServerDraft(false);
-        setIsDirty(false);
         setSelectedInstanceId(cleanDoc.siteConfig.blocks?.[0]?.instanceId ?? null);
+        onWorkspaceUpdated({ draft: null });
         onNotice({ tone: 'ok', text: 'Đã hủy bản nháp và khôi phục về cấu hình đang xuất bản.' });
       }
     } finally {
@@ -607,13 +669,20 @@ export function ThemeBlockStudio({
       if (!res.ok) {
         onNotice({ tone: 'err', text: json.message || 'Không xuất bản được giao diện.' });
       } else {
+        const nextSnapshots = json.snapshot
+          ? [json.snapshot as StudioSnapshot, ...snapshots].slice(0, 10)
+          : snapshots;
         setHasServerDraft(false);
-        setIsDirty(false);
+        setHistory((prev) => ({ ...prev, isDirty: false }));
         setPublishBarOpen(false);
         setSnapshotLabel('');
-        if (json.snapshot) {
-          setSnapshots((prev) => [json.snapshot as StudioSnapshot, ...prev].slice(0, 10));
-        }
+        setSnapshots(nextSnapshots);
+        onWorkspaceUpdated({
+          siteConfig: json.siteConfig as SiteConfig,
+          locationThemes: json.locationThemes as Record<string, LocationThemeOverride>,
+          draft: null,
+          snapshots: nextSnapshots,
+        });
         onNotice({ tone: 'ok', text: 'Đã xuất bản giao diện & bố cục mới lên website công khai!' });
         await onStateChanged();
       }
@@ -635,7 +704,9 @@ export function ThemeBlockStudio({
       if (!res.ok) {
         onNotice({ tone: 'err', text: json.message || 'Không lưu được thư viện Custom Theme.' });
       } else {
-        setSavedThemes(json.presets as SavedThemePreset[]);
+        const saved = json.presets as SavedThemePreset[];
+        setSavedThemes(saved);
+        onWorkspaceUpdated({ savedThemes: saved });
         onNotice({ tone: 'ok', text: 'Đã cập nhật thư viện Custom Theme.' });
       }
     } finally {
@@ -662,20 +733,30 @@ export function ThemeBlockStudio({
         siteConfig: ensureHomeBlocks(json.siteConfig as SiteConfig),
         locationThemes: (json.locationThemes ?? {}) as Record<string, LocationThemeOverride>,
       };
-      setPast((p) => [...p.slice(-(MAX_UNDO_STEPS - 1)), doc]);
-      setFuture([]);
-      setDoc(restoredDoc);
-      setIsDirty(false);
+      setHistory((prev) => ({
+        past: [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present],
+        present: restoredDoc,
+        future: [],
+        isDirty: false,
+      }));
 
       if (mode === 'publish') {
+        const nextSnapshots = json.snapshot
+          ? [json.snapshot as StudioSnapshot, ...snapshots].slice(0, 10)
+          : snapshots;
         setHasServerDraft(false);
-        if (json.snapshot) {
-          setSnapshots((prev) => [json.snapshot as StudioSnapshot, ...prev].slice(0, 10));
-        }
+        setSnapshots(nextSnapshots);
+        onWorkspaceUpdated({
+          siteConfig: json.siteConfig as SiteConfig,
+          locationThemes: json.locationThemes as Record<string, LocationThemeOverride>,
+          draft: null,
+          snapshots: nextSnapshots,
+        });
         onNotice({ tone: 'ok', text: 'Đã khôi phục và xuất bản ngay ra website!' });
         await onStateChanged();
       } else {
         setHasServerDraft(true);
+        onWorkspaceUpdated({ draft: json.draft as StudioDraftPayload });
         onNotice({
           tone: 'ok',
           text: 'Đã khôi phục bản lưu vào bản nháp Studio. Kiểm tra xong hãy bấm Xuất bản.',
@@ -690,6 +771,18 @@ export function ThemeBlockStudio({
     scope === 'home'
       ? '/?preview=draft'
       : `/co-so/${encodeURIComponent(scope.toLowerCase())}?preview=draft`;
+
+  const previewRouteLabel =
+    scope === 'home' ? '/' : `/co-so/${scope.toLowerCase()}`;
+
+  // True-viewport scale computation
+  const targetWidth = VIEWPORT_WIDTH_PX[viewport];
+  const availableWidth = Math.max(280, stageBox.width - 28);
+  const availableHeight = Math.max(520, stageBox.height - 28);
+  const scale = availableWidth < targetWidth ? Math.max(0.25, availableWidth / targetWidth) : 1;
+  const zoomPercent = Math.round(scale * 100);
+  const outerWidth = Math.round(targetWidth * scale);
+  const innerHeight = Math.round(availableHeight / scale);
 
   return (
     <div className={`studio-shell${isFullscreen ? ' is-fullscreen' : ''}`}>
@@ -762,7 +855,7 @@ export function ThemeBlockStudio({
             <button
               type="button"
               className="studio-seg-btn"
-              disabled={past.length === 0}
+              disabled={history.past.length === 0}
               onClick={handleUndo}
               title="Hoàn tác (Ctrl/Cmd+Z)"
               aria-label="Hoàn tác"
@@ -772,7 +865,7 @@ export function ThemeBlockStudio({
             <button
               type="button"
               className="studio-seg-btn"
-              disabled={future.length === 0}
+              disabled={history.future.length === 0}
               onClick={handleRedo}
               title="Làm lại (Ctrl/Cmd+Shift+Z)"
               aria-label="Làm lại"
@@ -905,23 +998,39 @@ export function ThemeBlockStudio({
           onNotice={onNotice}
         />
 
-        {/* CENTER COLUMN: LIVE PREVIEW IFRAME */}
+        {/* CENTER COLUMN: TRUE-VIEWPORT SCALED LIVE PREVIEW IFRAME */}
         <section className="studio-col studio-col-center" aria-label="Khung xem trước trực tiếp">
-          <div className="studio-preview-stage">
+          <div className="studio-preview-bar">
+            <span className="studio-preview-url">{previewRouteLabel}</span>
+            <span className="studio-preview-zoom-pill tabular-nums">
+              {targetWidth}px · {zoomPercent}%
+            </span>
+          </div>
+
+          <div ref={stageRef} className="studio-preview-stage">
             <div
               className={`studio-viewport-frame is-${viewport}`}
-              style={{ width: VIEWPORT_WIDTHS[viewport] }}
+              style={{ width: `${outerWidth}px`, height: `${availableHeight}px` }}
             >
-              <iframe
-                ref={iframeRef}
-                src="/admin/preview"
-                title="Xem trước trực tiếp giao diện website"
-                className="studio-preview-iframe"
-                onLoad={() => {
-                  setPreviewReady(true);
-                  syncPreviewNow();
+              <div
+                className="studio-viewport-scaled"
+                style={{
+                  width: `${targetWidth}px`,
+                  height: `${innerHeight}px`,
+                  transform: scale < 1 ? `scale(${scale})` : undefined,
                 }}
-              />
+              >
+                <iframe
+                  ref={iframeRef}
+                  src="/admin/preview"
+                  title="Xem trước trực tiếp giao diện website"
+                  className="studio-preview-iframe"
+                  onLoad={() => {
+                    setPreviewReady(true);
+                    syncPreviewNow();
+                  }}
+                />
+              </div>
             </div>
           </div>
         </section>

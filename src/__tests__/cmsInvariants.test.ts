@@ -19,6 +19,7 @@ import { GET as getPublicCatalog } from '@/app/api/lom/catalog/route';
 import { GET as getPublicCalendar } from '@/app/api/lom/calendar/route';
 import { POST as postPublicQuote } from '@/app/api/lom/quote/route';
 import { POST as postPublicBooking } from '@/app/api/lom/bookings/route';
+import { isStudioPreviewMessage } from '@/components/admin/studio/protocol';
 import { ADMIN_SESSION_COOKIE, createSessionToken, verifySessionToken } from '@/lib/auth';
 import {
   blocksToLegacySections,
@@ -29,7 +30,12 @@ import {
   sanitizeVideoEmbedUrl,
 } from '@/lib/blocks/schema';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
-import { getCmsState, readStateFromFirestore } from '@/lib/cms-store';
+import {
+  getCmsState,
+  getStudioWorkspaceData,
+  MAX_LOCATION_THEMES,
+  readStateFromFirestore,
+} from '@/lib/cms-store';
 import {
   DEMO_LOCATION_HN_ID,
   DEMO_SPACE_HN_101_ID,
@@ -875,5 +881,160 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(getPresetsRes.status).toBe(200);
     const getPresetsJson = await getPresetsRes.json();
     expect(getPresetsJson.presets[0].id).toBe('preset_tet_2027');
+  });
+
+  it('bảo vệ chống hồi quy: lưu Tab 4 / legacy PUT không làm xuất bản nháp Studio, lọc locationCode chặt & kiểm tra delta postMessage', async () => {
+    // 1. Thiết lập bản published rõ ràng
+    const pubBase = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'publish',
+          snapshotLabel: 'Baseline Live',
+          siteConfig: {
+            themeId: 'boutique',
+            heroTitle: 'LIVE_PUBLISHED_HERO',
+            contactPhone: '024 1111 1111',
+            blocks: [
+              {
+                instanceId: 'blk_live_hero',
+                type: 'hero',
+                enabled: true,
+                variant: 'full_bleed',
+                props: { title: 'LIVE_PUBLISHED_HERO' },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(pubBase.status).toBe(200);
+
+    // 2. Lưu bản nháp Studio chưa xuất bản
+    const draftSave = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'draft',
+          siteConfig: {
+            themeId: 'minimal',
+            heroTitle: 'UNPUBLISHED_DRAFT',
+            blocks: [
+              {
+                instanceId: 'blk_draft_hero',
+                type: 'hero',
+                enabled: true,
+                variant: 'minimal_compact',
+                props: { title: 'UNPUBLISHED_DRAFT' },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(draftSave.status).toBe(200);
+
+    // 3. Gọi legacy PUT /api/admin/theme (không truyền mode) chỉ sửa contactPhone
+    const legacyPut = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          siteConfig: { contactPhone: '024 2222 2222' },
+        }),
+      }),
+    );
+    expect(legacyPut.status).toBe(200);
+
+    // Xác nhận bản published KHÔNG dính 'UNPUBLISHED_DRAFT' và draft vẫn còn nguyên
+    const liveAfterLegacy = await getCmsState();
+    expect(liveAfterLegacy.siteConfig.contactPhone).toBe('024 2222 2222');
+    expect(liveAfterLegacy.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
+    expect(liveAfterLegacy.siteConfig.themeId).toBe('boutique');
+    expect(liveAfterLegacy.siteConfig.blocks?.[0]?.props.title).toBe('LIVE_PUBLISHED_HERO');
+
+    const wsAfterLegacy = await getStudioWorkspaceData();
+    expect(wsAfterLegacy.draft).not.toBeNull();
+    expect(wsAfterLegacy.draft?.siteConfig.heroTitle).toBe('UNPUBLISHED_DRAFT');
+
+    // 4. Gọi mode: 'brand' (từ Tab 4) -> cũng không được đụng hay xuất bản draft
+    const brandPut = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'brand',
+          siteConfig: { contactPhone: '024 3333 3333' },
+        }),
+      }),
+    );
+    expect(brandPut.status).toBe(200);
+    const liveAfterBrand = await getCmsState();
+    expect(liveAfterBrand.siteConfig.contactPhone).toBe('024 3333 3333');
+    expect(liveAfterBrand.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
+    expect((await getStudioWorkspaceData()).draft?.siteConfig.heroTitle).toBe('UNPUBLISHED_DRAFT');
+
+    // 5. Lọc chặt locationCode (/^[A-Z0-9_-]{1,24}$/) và giới hạn tối đa 50 cơ sở
+    const locPayload: Record<string, { themeId: string }> = {
+      '../HN': { themeId: 'minimal' },
+      'HN/EVIL': { themeId: 'minimal' },
+      'BAD CODE': { themeId: 'minimal' },
+      ['A'.repeat(30)]: { themeId: 'minimal' },
+    };
+    for (let i = 1; i <= 60; i++) {
+      locPayload[`LOC_${i}`] = { themeId: 'homestay' };
+    }
+
+    const locSave = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          siteConfig: {},
+          locationThemes: locPayload,
+        }),
+      }),
+    );
+    expect(locSave.status).toBe(200);
+    const locJson = await locSave.json();
+    const keys = Object.keys(locJson.locationThemes as Record<string, unknown>);
+    expect(keys).toHaveLength(MAX_LOCATION_THEMES);
+    expect(keys.some((k) => k.includes('/') || k.includes(' ') || k.includes('.'))).toBe(false);
+    expect(locJson.locationThemes.LOC_1.themeId).toBe('homestay');
+
+    // 6. Kiểm tra protocol guard delta === -1 | 1 cho postMessage move
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+        delta: -1,
+      }),
+    ).toBe(true);
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+        delta: 1,
+      }),
+    ).toBe(true);
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+        delta: 2,
+      }),
+    ).toBe(false);
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+      }),
+    ).toBe(false);
   });
 });

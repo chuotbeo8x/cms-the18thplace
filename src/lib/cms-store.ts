@@ -94,6 +94,9 @@ function mergeDefinedSitePatch(base: SiteConfig, patch?: Partial<SiteConfig>): S
   return out;
 }
 
+export const VALID_LOCATION_CODE_RE = /^[A-Z0-9_-]{1,24}$/;
+export const MAX_LOCATION_THEMES = 50;
+
 function sanitizeLocationThemesMap(
   raw: Record<string, LocationThemeOverride> | undefined | null,
   fallbackThemeId: SiteConfig['themeId'],
@@ -101,9 +104,11 @@ function sanitizeLocationThemesMap(
   const out: Record<string, LocationThemeOverride> = {};
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
 
+  let count = 0;
   for (const [rawCode, entry] of Object.entries(raw)) {
+    if (count >= MAX_LOCATION_THEMES) break;
     const code = rawCode.trim().toUpperCase();
-    if (!code || !entry || typeof entry !== 'object') continue;
+    if (!VALID_LOCATION_CODE_RE.test(code) || !entry || typeof entry !== 'object') continue;
     const nextEntry: LocationThemeOverride = {
       locationCode: code,
       themeId: sanitizeThemeId(entry.themeId, fallbackThemeId),
@@ -113,6 +118,7 @@ function sanitizeLocationThemesMap(
       nextEntry.blocks = sanitizePageBlocks(entry.blocks);
     }
     out[code] = nextEntry;
+    count++;
   }
   return out;
 }
@@ -372,9 +378,10 @@ export async function readStateFromFirestore(db: Firestore): Promise<CmsState> {
   const rawSite = siteSnap.exists ? (siteSnap.data() as Partial<SiteConfig>) : undefined;
   const locationThemes: Record<string, LocationThemeOverride> = {};
   for (const doc of locSnap.docs) {
+    if (Object.keys(locationThemes).length >= MAX_LOCATION_THEMES) break;
     const code = doc.id.trim().toUpperCase();
     const d = doc.data() as Record<string, unknown>;
-    if (!code) continue;
+    if (!VALID_LOCATION_CODE_RE.test(code)) continue;
     const entry: LocationThemeOverride = {
       locationCode: code,
       themeId: sanitizeThemeId(d.themeId, rawSite?.themeId ?? 'boutique'),

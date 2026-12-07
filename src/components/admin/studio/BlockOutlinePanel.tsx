@@ -209,8 +209,12 @@ function OutlineBlockRow({
       }),
       dropTargetForElements({
         element: el,
-        canDrop: ({ source }) =>
-          source.data.kind === 'outline-block' || source.data.kind === 'palette-block',
+        canDrop: ({ source }) => {
+          if (source.data.kind === 'outline-block') {
+            return source.data.instanceId !== block.instanceId;
+          }
+          return source.data.kind === 'palette-block';
+        },
         getData: ({ input, element }) =>
           attachClosestEdge(
             {
@@ -318,6 +322,32 @@ function OutlineBlockRow({
   );
 }
 
+function EmptyOutlineDropZone() {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [over, setOver] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    return dropTargetForElements({
+      element: el,
+      canDrop: ({ source }) => source.data.kind === 'palette-block',
+      getData: () => ({ kind: 'outline-empty-target' }),
+      onDragEnter: () => setOver(true),
+      onDragLeave: () => setOver(false),
+      onDrop: () => setOver(false),
+    });
+  }, []);
+
+  return (
+    <div ref={ref} className={`studio-empty-dropzone${over ? ' is-drag-over' : ''}`}>
+      {over
+        ? 'Thả khối vào đây để thêm làm khối đầu tiên'
+        : 'Chưa có khối nào. Bấm "+ Thêm khối" hoặc kéo thả khối từ Thư viện vào đây.'}
+    </div>
+  );
+}
+
 export function BlockOutlinePanel({
   activeTab,
   onChangeTab,
@@ -356,6 +386,16 @@ export function BlockOutlinePanel({
         const target = location.current.dropTargets[0];
         if (!target) return;
         const targetData = target.data;
+
+        if (
+          targetData.kind === 'outline-empty-target' &&
+          source.data.kind === 'palette-block' &&
+          typeof source.data.blockType === 'string'
+        ) {
+          onInsertBlock(source.data.blockType as BlockType, 0);
+          return;
+        }
+
         if (targetData.kind !== 'outline-target' || typeof targetData.index !== 'number') {
           return;
         }
@@ -541,11 +581,7 @@ export function BlockOutlinePanel({
                   onDelete={() => onDeleteBlock(block.instanceId)}
                 />
               ))}
-              {blocks.length === 0 && (
-                <div className="studio-empty-panel">
-                  Chưa có khối nào. Bấm <strong>+ Thêm khối</strong> để chèn nội dung vào trang.
-                </div>
-              )}
+              {blocks.length === 0 && <EmptyOutlineDropZone />}
             </div>
           </div>
         )}

@@ -1,7 +1,14 @@
 import { NextResponse } from 'next/server';
 import { handleGatewayError, jsonError, requireAdminOr401 } from '@/lib/api-utils';
 import { sanitizePageBlocks } from '@/lib/blocks/schema';
-import { discardStudioDraft, publishStudioConfig, saveStudioDraft } from '@/lib/cms-store';
+import {
+  discardStudioDraft,
+  MAX_LOCATION_THEMES,
+  publishStudioConfig,
+  saveSiteConfigAndThemes,
+  saveStudioDraft,
+  VALID_LOCATION_CODE_RE,
+} from '@/lib/cms-store';
 import { sanitizeThemeId, sanitizeThemeOverrides } from '@/lib/themes';
 import type {
   HomepageSectionConfig,
@@ -19,6 +26,8 @@ const ALLOWED_SECTIONS = new Set<HomepageSectionId>([
   'articles',
   'contact',
 ]);
+
+type ThemeUpdateMode = 'draft' | 'publish' | 'brand' | 'update';
 
 function parseThemeRequestBody(body: Record<string, unknown>) {
   const rawSite = (body.siteConfig ?? {}) as Record<string, unknown>;
@@ -43,9 +52,11 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
   let locationThemes: Record<string, LocationThemeOverride> | undefined;
   if (body.locationThemes && typeof body.locationThemes === 'object' && !Array.isArray(body.locationThemes)) {
     locationThemes = {};
+    let count = 0;
     for (const [rawCode, entry] of Object.entries(body.locationThemes as Record<string, unknown>)) {
+      if (count >= MAX_LOCATION_THEMES) break;
       const code = rawCode.trim().toUpperCase();
-      if (!code || !entry || typeof entry !== 'object') continue;
+      if (!VALID_LOCATION_CODE_RE.test(code) || !entry || typeof entry !== 'object') continue;
       const entryObj = entry as Record<string, unknown>;
       const locEntry: LocationThemeOverride = {
         locationCode: code,
@@ -56,6 +67,7 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
         locEntry.blocks = sanitizePageBlocks(entryObj.blocks);
       }
       locationThemes[code] = locEntry;
+      count++;
     }
   }
 
@@ -78,8 +90,13 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     blocks,
   };
 
+  let mode: ThemeUpdateMode = 'update';
+  if (body.mode === 'draft') mode = 'draft';
+  else if (body.mode === 'publish') mode = 'publish';
+  else if (body.mode === 'brand') mode = 'brand';
+
   return {
-    mode: body.mode === 'draft' ? ('draft' as const) : ('publish' as const),
+    mode,
     snapshotLabel: typeof body.snapshotLabel === 'string' ? body.snapshotLabel.trim().slice(0, 120) : undefined,
     sitePatch,
     locationThemes,
@@ -116,19 +133,36 @@ export async function PUT(req: Request) {
       );
     }
 
-    const { state, snapshot } = await publishStudioConfig({
+    if (parsed.mode === 'publish') {
+      const { state, snapshot } = await publishStudioConfig({
+        siteConfig: parsed.sitePatch,
+        locationThemes: parsed.locationThemes,
+        snapshotLabel: parsed.snapshotLabel,
+      });
+
+      return NextResponse.json(
+        {
+          mode: 'publish',
+          siteConfig: state.siteConfig,
+          locationThemes: state.locationThemes,
+          snapshot,
+          draft: null,
+        },
+        { headers: { 'Cache-Control': 'no-store' } },
+      );
+    }
+
+    // Legacy PUT without mode or Tab 4 ('brand'): merge ONLY onto published state and NEVER touch studio_draft
+    const state = await saveSiteConfigAndThemes({
       siteConfig: parsed.sitePatch,
-      locationThemes: parsed.locationThemes,
-      snapshotLabel: parsed.snapshotLabel,
+      locationThemes: parsed.mode === 'brand' ? undefined : parsed.locationThemes,
     });
 
     return NextResponse.json(
       {
-        mode: 'publish',
+        mode: parsed.mode,
         siteConfig: state.siteConfig,
         locationThemes: state.locationThemes,
-        snapshot,
-        draft: null,
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

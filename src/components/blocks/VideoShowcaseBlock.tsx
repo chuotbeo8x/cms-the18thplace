@@ -8,6 +8,7 @@ export function VideoShowcaseBlock({
   block,
   siteConfig,
   previewThemeId,
+  isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
   const eyebrow = strProp(props, 'eyebrow');
@@ -56,14 +57,16 @@ export function VideoShowcaseBlock({
       ) : (
         <div className="blk-video-poster">
           <img src={posterUrl} alt={title} />
-          <div className="blk-video-poster-overlay">
-            <span className="blk-video-play-badge" aria-hidden="true">
-              <Play size={22} fill="currentColor" />
-            </span>
-            <span className="blk-video-poster-hint">
-              Dán đường dẫn YouTube hoặc Vimeo trong Studio để phát video nhúng
-            </span>
-          </div>
+          {isStudioPreview && (
+            <div className="blk-video-poster-overlay">
+              <span className="blk-video-play-badge" aria-hidden="true">
+                <Play size={22} fill="currentColor" />
+              </span>
+              <span className="blk-video-poster-hint">
+                Dán đường dẫn YouTube hoặc Vimeo trong Studio để phát video nhúng
+              </span>
+            </div>
+          )}
         </div>
       )}
     </div>

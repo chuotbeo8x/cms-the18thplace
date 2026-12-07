@@ -25,6 +25,7 @@ export interface BlockRenderProps {
   locationScope?: MergedLocation | null;
   previewThemeId?: string | null;
   isFirstVisible?: boolean;
+  isFirstOfType?: boolean;
   prevVisibleBlock?: PageBlock | null;
   overlayHeader?: React.ReactNode;
   isStudioPreview?: boolean;

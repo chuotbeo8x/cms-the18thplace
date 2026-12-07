@@ -17,7 +17,7 @@ import {
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { BLOCK_REGISTRY, FEATURE_ICON_OPTIONS } from '@/lib/blocks/registry';
 import { sanitizeMapEmbedUrl, sanitizeVideoEmbedUrl } from '@/lib/blocks/schema';
-import { sanitizeHexColor } from '@/lib/themes';
+import { sanitizeUrl } from '@/lib/format';
 import type {
   BlockPadding,
   BlockStyleTokens,
@@ -26,6 +26,7 @@ import type {
   MergedLocation,
   PageBlock,
 } from '@/lib/types';
+import { HexColorInput } from './HexColorInput';
 import { SortableNestedList } from './SortableNestedList';
 
 interface BlockInspectorPanelProps {
@@ -203,11 +204,14 @@ export function BlockInspectorPanel({
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
-        {value && (
-          <div className="studio-img-preview">
-            <img src={value} alt={label} />
-          </div>
-        )}
+        {(() => {
+          const safeSrc = sanitizeUrl(value);
+          return safeSrc ? (
+            <div className="studio-img-preview">
+              <img src={safeSrc} alt={label} />
+            </div>
+          ) : null;
+        })()}
       </div>
     );
   }
@@ -409,13 +413,22 @@ export function BlockInspectorPanel({
                 />
               </div>
             </div>
-            <label className="studio-checkbox">
+            <label
+              className="studio-checkbox"
+              style={block.variant !== 'properties_and_grid' ? { opacity: 0.6 } : undefined}
+            >
               <input
                 type="checkbox"
                 checked={getBool(props, 'showProperties', true)}
+                disabled={block.variant !== 'properties_and_grid'}
                 onChange={(e) => setProp('showProperties', e.target.checked)}
               />
-              <span>Hiển thị thẻ ảnh cơ sở phía trên lưới phòng</span>
+              <span>
+                Hiển thị thẻ ảnh cơ sở phía trên lưới phòng
+                {block.variant !== 'properties_and_grid'
+                  ? ' (chỉ áp dụng ở biến thể "Thẻ cơ sở + Lưới phòng")'
+                  : ''}
+              </span>
             </label>
             <label className="studio-checkbox">
               <input
@@ -1423,30 +1436,15 @@ export function BlockInspectorPanel({
                   </button>
                 )}
               </div>
-              <div className="studio-color-inputs">
-                <input
-                  id="insp-custom-bg"
-                  type="color"
-                  className="studio-color-picker"
-                  value={style.customBg || '#F8F5EF'}
-                  onChange={(e) => setStyleField('customBg', e.target.value.toUpperCase())}
-                />
-                <input
-                  type="text"
-                  className="studio-input-sm tabular-nums"
-                  placeholder="Để trống để theo Tone"
-                  value={style.customBg ?? ''}
-                  onChange={(e) => {
-                    const val = e.target.value.trim().toUpperCase();
-                    if (!val) {
-                      setStyleField('customBg', undefined);
-                    } else {
-                      const clean = sanitizeHexColor(val, '');
-                      if (clean) setStyleField('customBg', clean);
-                    }
-                  }}
-                />
-              </div>
+              <HexColorInput
+                id="insp-custom-bg"
+                value={style.customBg ?? ''}
+                pickerFallback="#F8F5EF"
+                allowEmpty
+                placeholder="Để trống để theo Tone"
+                ariaLabel="Màu nền Hex riêng cho khối"
+                onCommit={(hex) => setStyleField('customBg', hex || undefined)}
+              />
             </div>
 
             <div className="studio-grid-2">

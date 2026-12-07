@@ -96,6 +96,10 @@ export function PageBlockRenderer({
           }
         }
 
+        const isFirstOfType =
+          renderList.findIndex((b) => b.type === block.type && (isStudioMode || b.enabled)) ===
+          index;
+
         const safeCustomBg = sanitizeHexColor(block.style?.customBg, '');
         const tone = block.style?.tone && block.style.tone !== 'inherit' ? block.style.tone : undefined;
         const pad = block.style?.paddingY;
@@ -122,6 +126,7 @@ export function PageBlockRenderer({
               locationScope={locationScope}
               previewThemeId={previewThemeId}
               isFirstVisible={isFirstVisible}
+              isFirstOfType={isFirstOfType}
               prevVisibleBlock={prevForThisBlock}
               overlayHeader={attachOverlayHere ? overlayHeader : undefined}
               isStudioPreview={isStudioMode}

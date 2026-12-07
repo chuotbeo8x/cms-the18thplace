@@ -7,6 +7,7 @@ export function BookingBarBlock({
   locationScope,
   previewThemeId,
   prevVisibleBlock,
+  isFirstOfType = true,
   isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
@@ -24,7 +25,11 @@ export function BookingBarBlock({
   if (catalog.locations.length === 0) {
     if (!isStudioPreview) return null;
     return (
-      <section id="tim-phong" className="section-block" aria-label="Thanh tìm phòng LOM">
+      <section
+        id={isFirstOfType ? 'tim-phong' : undefined}
+        className="section-block"
+        aria-label="Thanh tìm phòng LOM"
+      >
         <div className="container">
           <div className="blk-empty-studio-note">
             Thanh tìm phòng LOM sẽ tự hiển thị khi có cơ sở đang mở bán trên hệ thống LOM.
@@ -36,7 +41,7 @@ export function BookingBarBlock({
 
   return (
     <section
-      id="tim-phong"
+      id={isFirstOfType ? 'tim-phong' : undefined}
       className={
         overlapsHero
           ? 'editorial-booking-section'

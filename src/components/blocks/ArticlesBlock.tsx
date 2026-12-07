@@ -8,6 +8,7 @@ export function ArticlesBlock({
   siteConfig,
   locationScope,
   previewThemeId,
+  isFirstOfType = true,
   isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
@@ -30,7 +31,7 @@ export function ArticlesBlock({
   if (visiblePosts.length === 0) {
     if (!isStudioPreview) return null;
     return (
-      <section id="tap-chi" className="editorial-journal-section">
+      <section id={isFirstOfType ? 'tap-chi' : undefined} className="editorial-journal-section">
         <div className="container">
           <h2 className="editorial-section-heading">{title}</h2>
           <div className="blk-empty-studio-note" style={{ marginTop: '1rem' }}>
@@ -42,7 +43,7 @@ export function ArticlesBlock({
   }
 
   return (
-    <section id="tap-chi" className="editorial-journal-section">
+    <section id={isFirstOfType ? 'tap-chi' : undefined} className="editorial-journal-section">
       <div className="container">
         <div className="section-header">
           <div>

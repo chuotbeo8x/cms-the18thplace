@@ -10,6 +10,7 @@ export function RoomsBlock({
   siteConfig,
   locationScope,
   previewThemeId,
+  isFirstOfType = true,
 }: BlockRenderProps) {
   const { props, variant } = block;
   const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
@@ -46,7 +47,7 @@ export function RoomsBlock({
   const gridSpaces = variant === 'featured_spotlight' ? visibleSpaces.slice(1) : visibleSpaces;
 
   return (
-    <section id="phong-nghi" className="editorial-rooms-section">
+    <section id={isFirstOfType ? 'phong-nghi' : undefined} className="editorial-rooms-section">
       <div className="container">
         <div className="section-header">
           <div>

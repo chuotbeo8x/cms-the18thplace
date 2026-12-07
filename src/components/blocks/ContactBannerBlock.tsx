@@ -9,6 +9,7 @@ export function ContactBannerBlock({
   siteConfig,
   locationScope,
   previewThemeId,
+  isFirstOfType = true,
 }: BlockRenderProps) {
   const { props, variant } = block;
 
@@ -60,7 +61,7 @@ export function ContactBannerBlock({
 
   if (variant === 'warm_card') {
     return (
-      <section id="lien-he" className="section-block">
+      <section id={isFirstOfType ? 'lien-he' : undefined} className="section-block">
         <div className="container">
           <div className="blk-contact-warm">
             <div className="blk-contact-warm-copy">
@@ -125,7 +126,7 @@ export function ContactBannerBlock({
 
   // Default: photo_banner
   return (
-    <section id="lien-he" className="editorial-banner-section">
+    <section id={isFirstOfType ? 'lien-he' : undefined} className="editorial-banner-section">
       <div className="container">
         <div className="editorial-banner-box reveal-on-scroll">
           <img src={imageUrl} alt={title} className="editorial-banner-bg" />

@@ -36,9 +36,11 @@ export function isStudioPreviewMessage(data: unknown): data is StudioPreviewToPa
   const obj = data as Record<string, unknown>;
   if (obj.type === 'CMS_STUDIO_PREVIEW_READY') return true;
   if (obj.type === 'CMS_STUDIO_ACTION' && typeof obj.instanceId === 'string') {
+    if (obj.action === 'move') {
+      return obj.delta === -1 || obj.delta === 1;
+    }
     return (
       obj.action === 'select' ||
-      obj.action === 'move' ||
       obj.action === 'duplicate' ||
       obj.action === 'delete'
     );

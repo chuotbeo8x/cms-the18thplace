@@ -2272,9 +2272,43 @@ textarea {
 .cms-block-wrapper[data-tone="accent_dark"] {
   background-color: var(--theme-primary);
   color: var(--theme-primary-ink);
+  --theme-bg: var(--theme-primary);
+  --theme-surface: color-mix(in srgb, var(--theme-primary-ink) 11%, var(--theme-primary));
+  --theme-surface-alt: color-mix(in srgb, var(--theme-primary-ink) 18%, var(--theme-primary));
   --theme-ink: var(--theme-primary-ink);
   --theme-muted: color-mix(in srgb, var(--theme-primary-ink) 78%, transparent);
-  --theme-border: color-mix(in srgb, var(--theme-primary-ink) 24%, transparent);
+  --theme-border: color-mix(in srgb, var(--theme-primary-ink) 26%, transparent);
+}
+
+.cms-block-wrapper[data-tone="accent_dark"] .btn-primary,
+.cms-block-wrapper[data-tone="accent_dark"] .editorial-btn-moss,
+.cms-block-wrapper[data-tone="accent_dark"] .editorial-btn-banner {
+  background-color: var(--theme-primary-ink);
+  color: var(--theme-primary);
+}
+
+.cms-block-wrapper[data-tone="accent_dark"] .btn-secondary {
+  background-color: transparent;
+  border-color: color-mix(in srgb, var(--theme-primary-ink) 45%, transparent);
+  color: var(--theme-primary-ink);
+}
+
+.cms-block-wrapper[data-tone="accent_dark"] .btn-secondary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--theme-primary-ink) 14%, transparent);
+}
+
+.cms-block-wrapper[data-tone="accent_dark"] .price-figure,
+.cms-block-wrapper[data-tone="accent_dark"] .editorial-promo-value,
+.cms-block-wrapper[data-tone="accent_dark"] .blk-promo-strip-value,
+.cms-block-wrapper[data-tone="accent_dark"] .blk-article-read-more,
+.cms-block-wrapper[data-tone="accent_dark"] .blk-feature-icon-wrap,
+.cms-block-wrapper[data-tone="accent_dark"] .prose a {
+  color: var(--theme-primary-ink);
+}
+
+.cms-block-wrapper[data-tone="accent_dark"] .editorial-btn-booking {
+  background-color: var(--theme-primary-ink);
+  color: var(--theme-primary);
 }
 
 .cms-block-wrapper.has-custom-bg {
@@ -2346,6 +2380,11 @@ textarea {
   padding-block: calc(3.25rem * var(--theme-space-unit, 1));
   border-bottom: 1px solid var(--theme-border);
   background: var(--theme-surface);
+}
+
+.cms-block-wrapper[data-tone]:not([data-tone="inherit"]) .blk-hero-minimal,
+.cms-block-wrapper.has-custom-bg .blk-hero-minimal {
+  background: transparent;
 }
 
 .blk-hero-minimal-inner {
@@ -4465,35 +4504,87 @@ textarea {
 }
 
 /* Center Preview Stage */
+.studio-preview-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.4rem 0.85rem;
+  background: #f1f5f9;
+  border-bottom: 1px solid #cbd5e1;
+  font-size: 0.72rem;
+  color: #475569;
+}
+
+.studio-preview-url {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 999px;
+  padding: 0.14rem 0.6rem;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.studio-preview-zoom-pill {
+  font-weight: 600;
+  padding: 0.14rem 0.5rem;
+  border-radius: 999px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  color: #143628;
+  white-space: nowrap;
+}
+
 .studio-preview-stage {
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 1rem;
+  padding: 0.85rem;
   display: flex;
   justify-content: center;
-  align-items: stretch;
+  align-items: flex-start;
 }
 
 .studio-viewport-frame {
-  max-width: 100%;
-  height: 100%;
-  min-height: 560px;
+  flex-shrink: 0;
   background: #ffffff;
   border-radius: 10px;
   border: 1px solid #cbd5e1;
   box-shadow: 0 14px 40px rgba(15, 23, 42, 0.12);
   overflow: hidden;
-  transition: width 220ms var(--ease-out-soft);
+  position: relative;
+}
+
+.studio-viewport-scaled {
+  transform-origin: top left;
 }
 
 .studio-preview-iframe {
   width: 100%;
   height: 100%;
-  min-height: 560px;
   border: 0;
   display: block;
   background: #ffffff;
+}
+
+.studio-empty-dropzone {
+  padding: 1.75rem 1rem;
+  border-radius: 10px;
+  border: 2px dashed #cbd5e1;
+  background: #f8fafc;
+  text-align: center;
+  color: #475569;
+  font-size: 0.8rem;
+  transition: border-color 140ms ease, background-color 140ms ease;
+}
+
+.studio-empty-dropzone.is-drag-over {
+  border-color: #234232;
+  background: #ecfdf5;
+  color: #143628;
 }
 
 /* Right Inspector */

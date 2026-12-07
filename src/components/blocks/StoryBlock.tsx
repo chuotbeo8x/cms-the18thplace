@@ -9,6 +9,7 @@ export function StoryBlock({
   siteConfig,
   locationScope,
   previewThemeId,
+  isFirstOfType = true,
 }: BlockRenderProps) {
   const { props, variant } = block;
   const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
@@ -49,7 +50,7 @@ export function StoryBlock({
 
   if (variant === 'centered_editorial') {
     return (
-      <section id="co-so" className="editorial-story-section">
+      <section id={isFirstOfType ? 'co-so' : undefined} className="editorial-story-section">
         <div className="container">
           <div className="blk-story-centered">
             <h2 className="editorial-story-heading">{title}</h2>
@@ -69,7 +70,7 @@ export function StoryBlock({
   const isPhotoLeft = variant === 'photo_left';
 
   return (
-    <section id="co-so" className="editorial-story-section">
+    <section id={isFirstOfType ? 'co-so' : undefined} className="editorial-story-section">
       <div className="container">
         <div className={`editorial-story-grid${isPhotoLeft ? ' is-photo-left' : ''}`}>
           <div className="editorial-story-copy">
@@ -80,12 +81,15 @@ export function StoryBlock({
             {locationsBlock}
           </div>
 
-          <div className="editorial-story-photo-frame" id="storyParallaxFrame">
+          <div
+            className="editorial-story-photo-frame"
+            id={isFirstOfType ? 'storyParallaxFrame' : undefined}
+          >
             <img
               src={photo}
               alt={title}
               className="editorial-story-img"
-              id="storyParallaxImg"
+              id={isFirstOfType ? 'storyParallaxImg' : undefined}
             />
           </div>
         </div>

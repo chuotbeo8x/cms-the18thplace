@@ -50,6 +50,7 @@ export function StudioPreviewClient({
   useEffect(() => {
     function handleMessage(event: MessageEvent) {
       if (event.origin !== window.location.origin) return;
+      if (window.parent !== window && event.source !== window.parent) return;
       if (!isStudioSyncMessage(event.data)) return;
       const { payload } = event.data;
       if (payload.siteConfig) {
@@ -160,8 +161,16 @@ export function StudioPreviewClient({
     />
   ) : undefined;
 
+  function handleCanvasClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('[data-studio-toolbar="true"]')) return;
+    if (target?.closest('a')) {
+      e.preventDefault();
+    }
+  }
+
   return (
-    <div className="studio-preview-canvas">
+    <div className="studio-preview-canvas" onClickCapture={handleCanvasClickCapture}>
       <ThemeShell
         theme={effectiveTheme}
         sourceMode={catalog.sourceMode}
