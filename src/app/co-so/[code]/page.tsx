@@ -12,6 +12,7 @@ import {
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
+import { getLockedLocationCode } from '@/lib/lom-client';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,6 +24,10 @@ export default async function LocationShowcasePage({
   searchParams: Promise<{ theme?: string; preview?: string }>;
 }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
+  const lockedCode = getLockedLocationCode();
+  if (lockedCode && code.trim().toUpperCase() !== lockedCode) {
+    notFound();
+  }
   const allowDraft = sp.preview === 'draft' ? await isAdminSession() : false;
 
   const [allData, scopedData] = await Promise.all([

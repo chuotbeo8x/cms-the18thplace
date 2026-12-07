@@ -99,18 +99,29 @@ export function AvailabilitySearchWidget({
           <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-location">
             Cơ sở
           </label>
-          <select
-            id="search-location"
-            className={floating ? 'editorial-booking-select' : 'field-select'}
-            value={locationId}
-            onChange={(e) => setSelectedLocationId(e.target.value)}
-          >
-            {locations.map((loc) => (
-              <option key={loc.id} value={loc.id}>
-                {loc.name} ({loc.code})
-              </option>
-            ))}
-          </select>
+          {locations.length === 1 ? (
+            <div
+              id="search-location"
+              className={floating ? 'editorial-booking-select' : 'field-select'}
+              style={{ display: 'flex', alignItems: 'center', cursor: 'default' }}
+              aria-readonly="true"
+            >
+              {locations[0].name} ({locations[0].code})
+            </div>
+          ) : (
+            <select
+              id="search-location"
+              className={floating ? 'editorial-booking-select' : 'field-select'}
+              value={locationId}
+              onChange={(e) => setSelectedLocationId(e.target.value)}
+            >
+              {locations.map((loc) => (
+                <option key={loc.id} value={loc.id}>
+                  {loc.name} ({loc.code})
+                </option>
+              ))}
+            </select>
+          )}
         </div>
 
         <div className={floating ? 'editorial-booking-field' : 'field-group'}>

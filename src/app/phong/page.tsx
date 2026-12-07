@@ -55,23 +55,25 @@ export default async function RoomsCatalogPage({
             </div>
           </div>
 
-          <div className="theme-pills" style={{ marginBottom: '1.5rem' }} role="navigation" aria-label="Lọc theo cơ sở">
-            <Link
-              href={`/phong${themeOnlySuffix}`}
-              className={`theme-pill ${!activeLocFilter ? 'is-active' : ''}`}
-            >
-              Tất cả cơ sở ({catalog.spaces.length})
-            </Link>
-            {catalog.locations.map((loc) => (
+          {catalog.locations.length > 1 && (
+            <div className="theme-pills" style={{ marginBottom: '1.5rem' }} role="navigation" aria-label="Lọc theo cơ sở">
               <Link
-                key={loc.id}
-                href={`/phong?location=${encodeURIComponent(loc.code)}${themeSuffix}`}
-                className={`theme-pill ${activeLocFilter === loc.code.toUpperCase() ? 'is-active' : ''}`}
+                href={`/phong${themeOnlySuffix}`}
+                className={`theme-pill ${!activeLocFilter ? 'is-active' : ''}`}
               >
-                {loc.name} ({loc.mergedSpaces.length})
+                Tất cả cơ sở ({catalog.spaces.length})
               </Link>
-            ))}
-          </div>
+              {catalog.locations.map((loc) => (
+                <Link
+                  key={loc.id}
+                  href={`/phong?location=${encodeURIComponent(loc.code)}${themeSuffix}`}
+                  className={`theme-pill ${activeLocFilter === loc.code.toUpperCase() ? 'is-active' : ''}`}
+                >
+                  {loc.name} ({loc.mergedSpaces.length})
+                </Link>
+              ))}
+            </div>
+          )}
 
           {filteredSpaces.length === 0 ? (
             <div className="search-panel">

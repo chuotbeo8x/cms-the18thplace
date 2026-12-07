@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, jsonError } from '@/lib/api-utils';
+import { extractVisitorIp, handleGatewayError, jsonError } from '@/lib/api-utils';
 import { quoteLomBooking } from '@/lib/lom-client';
 
 export async function POST(req: Request) {
@@ -26,14 +26,18 @@ export async function POST(req: Request) {
       return jsonError('invalid_booking_request', 400, 'Vui lòng chọn cơ sở, phòng, ngày nhận/trả và số khách hợp lệ.');
     }
 
-    const data = await quoteLomBooking({
-      locationId,
-      spaceIds,
-      checkIn,
-      checkOut,
-      guestCount,
-      voucherCode,
-    });
+    const clientIp = extractVisitorIp(req);
+    const data = await quoteLomBooking(
+      {
+        locationId,
+        spaceIds,
+        checkIn,
+        checkOut,
+        guestCount,
+        voucherCode,
+      },
+      { clientIp },
+    );
     return NextResponse.json(data, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     return handleGatewayError(err);

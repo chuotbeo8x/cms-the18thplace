@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError } from '@/lib/api-utils';
+import { extractVisitorIp, handleGatewayError } from '@/lib/api-utils';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
 import { getCmsState } from '@/lib/cms-store';
 import { fetchLomCatalog } from '@/lib/lom-client';
@@ -10,9 +10,10 @@ export async function GET(req: Request) {
     const locationCode = url.searchParams.get('locationCode');
     const locationId = url.searchParams.get('locationId');
     const spaceId = url.searchParams.get('spaceId');
+    const clientIp = extractVisitorIp(req);
 
     const [catalog, cmsState] = await Promise.all([
-      fetchLomCatalog({ locationCode, locationId, spaceId }),
+      fetchLomCatalog({ locationCode, locationId, spaceId }, { clientIp }),
       getCmsState(),
     ]);
     const merged = mergeLomCatalogWithCms(catalog, cmsState, { includeDraftPosts: false });

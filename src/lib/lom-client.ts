@@ -1,3 +1,4 @@
+import { isValidIpAddress } from './api-utils';
 import type {
   LomAvailabilityResponse,
   LomBookingConfirmation,
@@ -24,9 +25,13 @@ export interface LomClientOptions {
   apiBase?: string;
   defaultLocationCode?: string;
   allowDemoFallback?: boolean;
+  clientIp?: string | null;
+  proxySecret?: string;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LOCKED_LOCATION_CACHE_TTL_MS = 60_000;
+const lockedLocationIdCache = new Map<string, { locationId: string; expiresAt: number }>();
 
 export const DEMO_LOCATION_HN_ID = '11111111-1111-4111-8111-111111111101';
 export const DEMO_LOCATION_DL_ID = '11111111-1111-4111-8111-111111111102';
@@ -34,14 +39,30 @@ export const DEMO_SPACE_HN_101_ID = '22222222-2222-4222-8222-222222222101';
 export const DEMO_SPACE_HN_102_ID = '22222222-2222-4222-8222-222222222102';
 export const DEMO_SPACE_DL_201_ID = '22222222-2222-4222-8222-222222222201';
 
+export function getLockedLocationCode(options?: LomClientOptions): string | null {
+  const rawLoc = options?.defaultLocationCode ?? process.env.LOM_LOCATION_CODE ?? '';
+  const trimmed = rawLoc.trim().toUpperCase();
+  return trimmed || null;
+}
+
+export function isSingleLocationLocked(options?: LomClientOptions): boolean {
+  return getLockedLocationCode(options) !== null;
+}
+
+export function clearLockedLocationCache(): void {
+  lockedLocationIdCache.clear();
+}
+
 function resolveClientConfig(options?: LomClientOptions) {
   const rawBase = options?.apiBase ?? process.env.LOM_API_BASE ?? '';
   const apiBase = rawBase.trim().replace(/\/+$/, '');
-  const rawLoc = options?.defaultLocationCode ?? process.env.LOM_LOCATION_CODE ?? '';
-  const defaultLocationCode = rawLoc.trim().toUpperCase() || null;
+  const defaultLocationCode = getLockedLocationCode(options);
   const allowDemo =
     options?.allowDemoFallback ?? process.env.CMS_DEMO_LOM_SNAPSHOT !== 'false';
-  return { apiBase, defaultLocationCode, allowDemo };
+  const proxySecret = (options?.proxySecret ?? process.env.LOM_PROXY_SECRET ?? '').trim();
+  const clientIp =
+    options?.clientIp && isValidIpAddress(options.clientIp) ? options.clientIp.trim() : null;
+  return { apiBase, defaultLocationCode, allowDemo, proxySecret, clientIp };
 }
 
 function addDaysIso(baseIso: string, days: number): string {
@@ -386,11 +407,23 @@ function demoQuoteForSpaces(
   };
 }
 
-async function fetchLomJson<T>(url: string, init?: RequestInit): Promise<T> {
+async function fetchLomJson<T>(
+  url: string,
+  init?: RequestInit,
+  options?: LomClientOptions,
+): Promise<T> {
+  const cfg = resolveClientConfig(options);
+  const reqHeaders = new Headers(init?.headers);
+  if (cfg.proxySecret && cfg.clientIp) {
+    reqHeaders.set('x-lom-proxy-secret', cfg.proxySecret);
+    reqHeaders.set('x-lom-client-ip', cfg.clientIp);
+  }
+
   let response: Response;
   try {
     response = await fetch(url, {
       ...init,
+      headers: reqHeaders,
       cache: 'no-store',
     });
   } catch {
@@ -418,12 +451,75 @@ async function fetchLomJson<T>(url: string, init?: RequestInit): Promise<T> {
   return parsed as T;
 }
 
+async function resolveLockedLocationId(
+  options?: LomClientOptions,
+): Promise<string | null> {
+  const cfg = resolveClientConfig(options);
+  const lockedCode = cfg.defaultLocationCode;
+  if (!lockedCode) return null;
+
+  const cacheKey = `${cfg.apiBase}|${lockedCode}|${cfg.allowDemo}`;
+  const now = Date.now();
+  const cached = lockedLocationIdCache.get(cacheKey);
+
+  if (cached && cached.expiresAt > now) {
+    return cached.locationId;
+  }
+
+  const catalog = await fetchLomCatalog(
+    { locationCode: lockedCode },
+    { ...options, defaultLocationCode: lockedCode },
+  );
+  const resolvedId = catalog.locations[0]?.id ?? null;
+  if (resolvedId) {
+    lockedLocationIdCache.set(cacheKey, {
+      locationId: resolvedId,
+      expiresAt: now + LOCKED_LOCATION_CACHE_TTL_MS,
+    });
+  }
+  return resolvedId;
+}
+
+async function assertAllowedLocationId(locationId: string, options?: LomClientOptions): Promise<void> {
+  const lockedCode = getLockedLocationCode(options);
+  if (!lockedCode) return;
+
+  const normalizedIncoming = locationId.trim().toLowerCase();
+  if (!UUID_RE.test(normalizedIncoming)) {
+    throw new LomGatewayError('invalid_location_id', 400, 'Mã cơ sở không hợp lệ.');
+  }
+
+  const allowedLocationId = await resolveLockedLocationId(options);
+  if (!allowedLocationId || allowedLocationId.toLowerCase() !== normalizedIncoming) {
+    throw new LomGatewayError(
+      'location_not_available',
+      403,
+      'Cơ sở yêu cầu không thuộc phạm vi website này.',
+    );
+  }
+}
+
 export async function fetchLomCatalog(
   params: { locationCode?: string | null; locationId?: string | null; spaceId?: string | null } = {},
   options?: LomClientOptions,
 ): Promise<LomCatalogResponse> {
   const cfg = resolveClientConfig(options);
-  const effectiveLocationCode = params.locationCode?.trim().toUpperCase() || cfg.defaultLocationCode;
+  const lockedCode = cfg.defaultLocationCode;
+  const requestedCode = params.locationCode?.trim().toUpperCase() || null;
+
+  if (lockedCode && requestedCode && requestedCode !== lockedCode) {
+    throw new LomGatewayError(
+      'location_not_available',
+      404,
+      'Website này chỉ phục vụ đặt phòng cho cơ sở được cấu hình.',
+    );
+  }
+
+  if (lockedCode && params.locationId) {
+    await assertAllowedLocationId(params.locationId, options);
+  }
+
+  const effectiveLocationCode = lockedCode || requestedCode;
 
   if (cfg.apiBase) {
     const qs = new URLSearchParams();
@@ -433,6 +529,8 @@ export async function fetchLomCatalog(
     const query = qs.toString();
     const res = await fetchLomJson<LomCatalogResponse>(
       `${cfg.apiBase}/catalog${query ? `?${query}` : ''}`,
+      undefined,
+      options,
     );
     return { ...res, sourceMode: 'live' };
   }
@@ -452,10 +550,11 @@ export async function fetchLomSpaceCalendar(
   if (!UUID_RE.test(params.locationId) || !UUID_RE.test(params.spaceId)) {
     throw new LomGatewayError('invalid_space_id', 400, 'Mã cơ sở hoặc mã phòng không hợp lệ.');
   }
+  await assertAllowedLocationId(params.locationId, options);
 
   if (cfg.apiBase) {
     const qs = new URLSearchParams(params);
-    return fetchLomJson<LomSpaceCalendarResponse>(`${cfg.apiBase}/calendar?${qs.toString()}`);
+    return fetchLomJson<LomSpaceCalendarResponse>(`${cfg.apiBase}/calendar?${qs.toString()}`, undefined, options);
   }
 
   if (!cfg.allowDemo) {
@@ -489,6 +588,7 @@ export async function fetchLomAvailability(
   options?: LomClientOptions,
 ): Promise<LomAvailabilityResponse> {
   const cfg = resolveClientConfig(options);
+  await assertAllowedLocationId(params.locationId, options);
 
   if (cfg.apiBase) {
     const qs = new URLSearchParams({
@@ -498,7 +598,7 @@ export async function fetchLomAvailability(
       guests: String(params.guestCount),
     });
     if (params.voucherCode) qs.set('voucherCode', params.voucherCode);
-    return fetchLomJson<LomAvailabilityResponse>(`${cfg.apiBase}/availability?${qs.toString()}`);
+    return fetchLomJson<LomAvailabilityResponse>(`${cfg.apiBase}/availability?${qs.toString()}`, undefined, options);
   }
 
   if (!cfg.allowDemo) {
@@ -565,13 +665,14 @@ export async function quoteLomBooking(
   options?: LomClientOptions,
 ): Promise<{ quote: LomQuoteResult }> {
   const cfg = resolveClientConfig(options);
+  await assertAllowedLocationId(input.locationId, options);
 
   if (cfg.apiBase) {
     return fetchLomJson<{ quote: LomQuoteResult }>(`${cfg.apiBase}/quote`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(input),
-    });
+    }, options);
   }
 
   if (!cfg.allowDemo) {
@@ -608,6 +709,7 @@ export async function createLomBooking(
   options?: LomClientOptions,
 ): Promise<{ booking: LomBookingConfirmation }> {
   const cfg = resolveClientConfig(options);
+  await assertAllowedLocationId(input.locationId, options);
 
   if (cfg.apiBase) {
     return fetchLomJson<{ booking: LomBookingConfirmation }>(`${cfg.apiBase}/bookings`, {
@@ -617,7 +719,7 @@ export async function createLomBooking(
         'Idempotency-Key': idempotencyKey,
       },
       body: JSON.stringify(input),
-    });
+    }, options);
   }
 
   if (!cfg.allowDemo) {
