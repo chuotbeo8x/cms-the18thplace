@@ -159,7 +159,8 @@ export interface LomBookingConfirmation {
   appliedRules: Array<{ id: string; name: string; ruleType: string }>;
 }
 
-export type ThemeId = 'boutique' | 'homestay' | 'minimal';
+export type ThemeId = 'boutique' | 'homestay' | 'minimal' | 'nocturne';
+export type ColorMode = 'light' | 'dark';
 export type FontPairingId =
   | 'editorial_serif'
   | 'luxury_cormorant'
@@ -172,6 +173,100 @@ export type ShadowStyle = 'flat' | 'subtle' | 'elevated';
 export type SectionDensity = 'cozy' | 'balanced' | 'airy';
 export type HeaderStyle = 'overlay' | 'solid';
 export type FooterStyle = 'editorial_giant' | 'compact';
+
+export type HeaderLayoutId =
+  | 'editorial_3col'
+  | 'classic_left'
+  | 'centered_logo'
+  | 'minimal_glass'
+  | 'two_tier_announcement';
+export type HeaderSurfaceMode = 'auto' | 'overlay' | 'solid' | 'tinted' | 'dark_primary';
+export type FooterLayoutId =
+  | 'editorial_giant'
+  | 'multi_column'
+  | 'cta_split'
+  | 'minimal_compact';
+export type FooterTone = 'surface_alt' | 'surface' | 'paper' | 'accent_dark';
+
+export interface HeaderNavItem {
+  id: string;
+  label: string;
+  href: string;
+  openInNewTab?: boolean;
+}
+
+export interface SiteHeaderConfig {
+  layout: HeaderLayoutId;
+  surfaceMode: HeaderSurfaceMode;
+  sticky: boolean;
+  logoUrl: string;
+  logoAlt: string;
+  logoHeightPx: number;
+  showTagline: boolean;
+  announcement: {
+    enabled: boolean;
+    badge: string;
+    text: string;
+    linkLabel: string;
+    linkHref: string;
+  };
+  navItems: HeaderNavItem[];
+  autoIncludeLocations: boolean;
+  cta: {
+    enabled: boolean;
+    label: string;
+    href: string;
+    style: 'primary' | 'outline' | 'accent';
+  };
+  showPhone: boolean;
+  showThemeSwitcher: boolean;
+  showAdminLink: boolean;
+}
+
+export interface FooterLinkItem {
+  id: string;
+  label: string;
+  href: string;
+  openInNewTab?: boolean;
+}
+
+export interface FooterColumn {
+  id: string;
+  heading: string;
+  links: FooterLinkItem[];
+}
+
+export interface FooterSocialLinks {
+  facebook: string;
+  instagram: string;
+  tiktok: string;
+  youtube: string;
+  zalo: string;
+}
+
+export interface SiteFooterConfig {
+  layout: FooterLayoutId;
+  tone: FooterTone;
+  customBg: string;
+  logoUrl: string;
+  description: string;
+  columns: FooterColumn[];
+  autoIncludeLocationsColumn: boolean;
+  socials: FooterSocialLinks;
+  showContactBlock: boolean;
+  supportHours: string;
+  ctaBanner: {
+    enabled: boolean;
+    title: string;
+    subtitle: string;
+    buttonLabel: string;
+    buttonHref: string;
+  };
+  copyrightText: string;
+  showGiantWordmark: boolean;
+  showBackToTop: boolean;
+  showAdminLink: boolean;
+}
 
 export type HomepageSectionId =
   | 'hero'
@@ -231,6 +326,7 @@ export interface ThemeTokens {
   id: ThemeId;
   name: string;
   description: string;
+  colorMode: ColorMode;
   bg: string;
   surface: string;
   surfaceAlt: string;
@@ -239,7 +335,12 @@ export interface ThemeTokens {
   primary: string;
   primaryInk: string;
   accent: string;
+  accentInk: string;
   border: string;
+  ring: string;
+  destructive: string;
+  success: string;
+  warning: string;
   fontPairing: FontPairingId;
   fontScale: FontScaleId;
   radius: RadiusPreset;
@@ -252,6 +353,7 @@ export interface ThemeTokens {
 export type ThemeOverrides = Partial<
   Pick<
     ThemeTokens,
+    | 'colorMode'
     | 'bg'
     | 'surface'
     | 'surfaceAlt'
@@ -260,7 +362,12 @@ export type ThemeOverrides = Partial<
     | 'primary'
     | 'primaryInk'
     | 'accent'
+    | 'accentInk'
     | 'border'
+    | 'ring'
+    | 'destructive'
+    | 'success'
+    | 'warning'
     | 'fontPairing'
     | 'fontScale'
     | 'radius'
@@ -285,6 +392,8 @@ export interface LocationThemeOverride {
   themeId: ThemeId;
   custom?: ThemeOverrides;
   blocks?: PageBlock[];
+  headerConfig?: SiteHeaderConfig;
+  footerConfig?: SiteFooterConfig;
 }
 
 export interface SiteConfig {
@@ -304,6 +413,8 @@ export interface SiteConfig {
   customTheme: ThemeOverrides;
   sections: HomepageSectionConfig[];
   blocks?: PageBlock[];
+  headerConfig?: SiteHeaderConfig;
+  footerConfig?: SiteFooterConfig;
   updatedAt: string;
 }
 

@@ -6,6 +6,10 @@ import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import {
+  resolveEffectiveFooterConfig,
+  resolveEffectiveHeaderConfig,
+} from '@/lib/chrome-config';
 import { formatIsoDateVi } from '@/lib/format';
 import { loadStorefrontData } from '@/lib/page-data';
 
@@ -42,6 +46,8 @@ export default async function ArticleDetailPage({
     notFound();
   }
 
+  const headerConfig = resolveEffectiveHeaderConfig(cmsState.siteConfig);
+  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig, theme);
   const attachedSpaces = catalog.spaces.filter((s) => post.attachedSpaceIds.includes(s.id));
   const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
@@ -51,6 +57,7 @@ export default async function ArticleDetailPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         theme={theme}
+        headerConfig={headerConfig}
         activePath="/bai-viet"
         previewThemeId={previewThemeId}
         basePathForPreview={`/bai-viet/${encodeURIComponent(post.slug)}`}
@@ -117,7 +124,10 @@ export default async function ArticleDetailPage({
       <SiteFooter
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
+        footerConfig={footerConfig}
         footerStyle={theme.footerStyle}
+        theme={theme}
+        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

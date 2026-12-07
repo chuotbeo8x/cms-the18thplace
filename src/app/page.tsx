@@ -6,6 +6,10 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
 import { isAdminSession } from '@/lib/auth';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
+import {
+  resolveEffectiveFooterConfig,
+  resolveEffectiveHeaderConfig,
+} from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
 
 export const dynamic = 'force-dynamic';
@@ -30,13 +34,16 @@ export default async function HomePage({
       ? siteConfig.blocks
       : buildDefaultHomeBlocks(siteConfig);
 
-  const useOverlayHeader = isHeroFullBleedOverlay(blocks, theme);
+  const headerConfig = resolveEffectiveHeaderConfig(siteConfig);
+  const footerConfig = resolveEffectiveFooterConfig(siteConfig, theme);
+  const useOverlayHeader = isHeroFullBleedOverlay(blocks, theme, headerConfig);
 
   const overlayHeaderNode = useOverlayHeader ? (
     <SiteHeader
       siteConfig={siteConfig}
       locations={catalog.locations}
       theme={theme}
+      headerConfig={headerConfig}
       activePath="/"
       previewThemeId={previewThemeId}
       basePathForPreview="/"
@@ -67,6 +74,7 @@ export default async function HomePage({
           siteConfig={siteConfig}
           locations={catalog.locations}
           theme={theme}
+          headerConfig={headerConfig}
           activePath="/"
           previewThemeId={previewThemeId}
           basePathForPreview="/"
@@ -88,7 +96,10 @@ export default async function HomePage({
       <SiteFooter
         siteConfig={siteConfig}
         locations={catalog.locations}
+        footerConfig={footerConfig}
         footerStyle={theme.footerStyle}
+        theme={theme}
+        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

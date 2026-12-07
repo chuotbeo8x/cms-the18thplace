@@ -85,13 +85,21 @@ export function resolveBlockLink(rawHref: unknown, previewThemeId?: string | nul
 export function isHeroFullBleedOverlay(
   blocks: PageBlock[],
   theme: ThemeTokens,
+  headerConfig?: { surfaceMode?: 'auto' | 'overlay' | 'solid' | 'tinted' | 'dark_primary' } | null,
 ): boolean {
   const firstVisible = blocks.find((b) => b.enabled);
-  return (
-    firstVisible?.type === 'hero' &&
-    firstVisible.variant === 'full_bleed' &&
-    theme.headerStyle === 'overlay'
-  );
+  const isFirstHeroFullBleed =
+    firstVisible?.type === 'hero' && firstVisible.variant === 'full_bleed';
+  if (!isFirstHeroFullBleed) return false;
+
+  const surfaceMode = headerConfig?.surfaceMode ?? 'auto';
+  if (surfaceMode === 'solid' || surfaceMode === 'tinted' || surfaceMode === 'dark_primary') {
+    return false;
+  }
+  if (surfaceMode === 'overlay') {
+    return true;
+  }
+  return theme.headerStyle === 'overlay';
 }
 
 export type BlockComponentType = React.ComponentType<BlockRenderProps>;

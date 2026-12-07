@@ -4,6 +4,12 @@ import path from 'node:path';
 import type { Firestore } from 'firebase-admin/firestore';
 import { blocksToLegacySections, sanitizePageBlocks } from './blocks/schema';
 import {
+  defaultFooterConfig,
+  defaultHeaderConfig,
+  sanitizeFooterConfig,
+  sanitizeHeaderConfig,
+} from './chrome-config';
+import {
   getFirebaseBackendLabel,
   getFirebaseProjectId,
   getFirestoreDb,
@@ -20,9 +26,16 @@ import type {
   RoomEditorialProfile,
   SavedThemePreset,
   SiteConfig,
+  SiteFooterConfig,
+  SiteHeaderConfig,
   StudioDraftPayload,
   StudioSnapshot,
 } from './types';
+
+export type SiteConfigPatch = Partial<Omit<SiteConfig, 'headerConfig' | 'footerConfig'>> & {
+  headerConfig?: SiteHeaderConfig | null;
+  footerConfig?: SiteFooterConfig | null;
+};
 
 export const FIRESTORE_COLLECTIONS = {
   siteConfig: 'cms_site_config',
@@ -45,7 +58,7 @@ function stripUndefined<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T;
 }
 
-function mergeDefinedSitePatch(base: SiteConfig, patch?: Partial<SiteConfig>): SiteConfig {
+function mergeDefinedSitePatch(base: SiteConfig, patch?: SiteConfigPatch): SiteConfig {
   if (!patch) return base;
   const cleanPatch: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(patch)) {
@@ -91,6 +104,26 @@ function mergeDefinedSitePatch(base: SiteConfig, patch?: Partial<SiteConfig>): S
     delete out.blocks;
   }
 
+  if (patch.headerConfig === null) {
+    delete out.headerConfig;
+  } else if (patch.headerConfig !== undefined) {
+    out.headerConfig = sanitizeHeaderConfig(patch.headerConfig, defaultHeaderConfig(merged));
+  } else if (base.headerConfig) {
+    out.headerConfig = sanitizeHeaderConfig(base.headerConfig, defaultHeaderConfig(merged));
+  } else {
+    delete out.headerConfig;
+  }
+
+  if (patch.footerConfig === null) {
+    delete out.footerConfig;
+  } else if (patch.footerConfig !== undefined) {
+    out.footerConfig = sanitizeFooterConfig(patch.footerConfig, defaultFooterConfig(merged));
+  } else if (base.footerConfig) {
+    out.footerConfig = sanitizeFooterConfig(base.footerConfig, defaultFooterConfig(merged));
+  } else {
+    delete out.footerConfig;
+  }
+
   return out;
 }
 
@@ -116,6 +149,20 @@ function sanitizeLocationThemesMap(
     };
     if (Array.isArray(entry.blocks)) {
       nextEntry.blocks = sanitizePageBlocks(entry.blocks);
+    }
+    if (
+      entry.headerConfig &&
+      typeof entry.headerConfig === 'object' &&
+      !Array.isArray(entry.headerConfig)
+    ) {
+      nextEntry.headerConfig = sanitizeHeaderConfig(entry.headerConfig);
+    }
+    if (
+      entry.footerConfig &&
+      typeof entry.footerConfig === 'object' &&
+      !Array.isArray(entry.footerConfig)
+    ) {
+      nextEntry.footerConfig = sanitizeFooterConfig(entry.footerConfig);
     }
     out[code] = nextEntry;
     count++;
@@ -390,6 +437,12 @@ export async function readStateFromFirestore(db: Firestore): Promise<CmsState> {
     if (Array.isArray(d.blocks)) {
       entry.blocks = sanitizePageBlocks(d.blocks);
     }
+    if (d.headerConfig && typeof d.headerConfig === 'object' && !Array.isArray(d.headerConfig)) {
+      entry.headerConfig = sanitizeHeaderConfig(d.headerConfig);
+    }
+    if (d.footerConfig && typeof d.footerConfig === 'object' && !Array.isArray(d.footerConfig)) {
+      entry.footerConfig = sanitizeFooterConfig(d.footerConfig);
+    }
     locationThemes[code] = entry;
   }
 
@@ -448,7 +501,7 @@ export async function getCmsState(): Promise<CmsState> {
 }
 
 export async function saveSiteConfigAndThemes(input: {
-  siteConfig: Partial<SiteConfig>;
+  siteConfig: SiteConfigPatch;
   locationThemes?: Record<string, LocationThemeOverride>;
 }): Promise<CmsState> {
   const current = await getCmsState();
@@ -547,7 +600,7 @@ export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
 }
 
 export async function saveStudioDraft(input: {
-  siteConfig?: Partial<SiteConfig>;
+  siteConfig?: SiteConfigPatch;
   locationThemes?: Record<string, LocationThemeOverride>;
 }): Promise<StudioDraftPayload> {
   const workspace = await getStudioWorkspaceData();
@@ -603,7 +656,7 @@ export async function discardStudioDraft(): Promise<void> {
 }
 
 export async function publishStudioConfig(input: {
-  siteConfig?: Partial<SiteConfig>;
+  siteConfig?: SiteConfigPatch;
   locationThemes?: Record<string, LocationThemeOverride>;
   snapshotLabel?: string;
 }): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {

@@ -1,7 +1,7 @@
 import { mergeLomCatalogWithCms } from './catalog-merge';
 import { defaultCmsState, getCmsState, getStudioWorkspaceData } from './cms-store';
 import { fetchLomCatalog } from './lom-client';
-import { resolveEffectiveTheme, sanitizeThemeId } from './themes';
+import { isValidThemeId, resolveEffectiveTheme, sanitizeThemeId } from './themes';
 import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
 
 export async function loadStorefrontData(options?: {
@@ -39,12 +39,9 @@ export async function loadStorefrontData(options?: {
   const requestedLoc = options?.locationCode?.trim().toUpperCase() || null;
   const locationOverride = requestedLoc ? cmsState.locationThemes[requestedLoc] ?? null : null;
 
-  const previewId =
-    options?.themePreview === 'boutique' ||
-    options?.themePreview === 'homestay' ||
-    options?.themePreview === 'minimal'
-      ? sanitizeThemeId(options.themePreview)
-      : null;
+  const previewId = isValidThemeId(options?.themePreview)
+    ? sanitizeThemeId(options.themePreview)
+    : null;
 
   const effectiveSite = previewId
     ? { ...cmsState.siteConfig, themeId: previewId }

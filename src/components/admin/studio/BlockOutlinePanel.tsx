@@ -22,6 +22,8 @@ import {
   History,
   Layers,
   Palette,
+  PanelBottom,
+  PanelTop,
   Plus,
   Trash2,
   X,
@@ -44,7 +46,7 @@ import type {
   ThemeId,
   ThemeOverrides,
 } from '@/lib/types';
-import type { StudioScope } from './protocol';
+import { STUDIO_FOOTER_ID, STUDIO_HEADER_ID, type StudioScope } from './protocol';
 import { SnapshotHistoryPanel } from './SnapshotHistoryPanel';
 import { ThemeDesignPanel } from './ThemeDesignPanel';
 
@@ -57,6 +59,10 @@ interface BlockOutlinePanelProps {
   scopeLocationName?: string;
   hasCustomLocationBlocks: boolean;
   onToggleCustomLocationBlocks: (enable: boolean) => void;
+  headerLayoutLabel: string;
+  footerLayoutLabel: string;
+  hasCustomLocationHeader: boolean;
+  hasCustomLocationFooter: boolean;
   blocks: PageBlock[];
   selectedInstanceId: string | null;
   onSelectBlock: (instanceId: string) => void;
@@ -355,6 +361,10 @@ export function BlockOutlinePanel({
   scopeLocationName,
   hasCustomLocationBlocks,
   onToggleCustomLocationBlocks,
+  headerLayoutLabel,
+  footerLayoutLabel,
+  hasCustomLocationHeader,
+  hasCustomLocationFooter,
   blocks,
   selectedInstanceId,
   onSelectBlock,
@@ -566,6 +576,29 @@ export function BlockOutlinePanel({
               </div>
             )}
 
+            {/* Pinned Header Card */}
+            <button
+              type="button"
+              className={`studio-chrome-outline-card${selectedInstanceId === STUDIO_HEADER_ID ? ' is-selected' : ''}`}
+              onClick={() => onSelectBlock(STUDIO_HEADER_ID)}
+            >
+              <span className="studio-chrome-outline-icon" aria-hidden="true">
+                <PanelTop size={14} />
+              </span>
+              <span className="studio-outline-info" style={{ textAlign: 'left' }}>
+                <span className="studio-outline-name-row">
+                  <span className="studio-outline-name">Đầu trang (Header)</span>
+                  <span className="studio-chrome-pin-tag">Cố định</span>
+                  {scope !== 'home' && hasCustomLocationHeader && (
+                    <span className="studio-lom-badge">Riêng</span>
+                  )}
+                </span>
+                <span className="studio-outline-snippet" style={{ display: 'block' }}>
+                  {headerLayoutLabel}
+                </span>
+              </span>
+            </button>
+
             <div className="studio-outline-list" role="list" aria-label="Danh sách khối trên trang">
               {blocks.map((block, idx) => (
                 <OutlineBlockRow
@@ -583,6 +616,29 @@ export function BlockOutlinePanel({
               ))}
               {blocks.length === 0 && <EmptyOutlineDropZone />}
             </div>
+
+            {/* Pinned Footer Card */}
+            <button
+              type="button"
+              className={`studio-chrome-outline-card${selectedInstanceId === STUDIO_FOOTER_ID ? ' is-selected' : ''}`}
+              onClick={() => onSelectBlock(STUDIO_FOOTER_ID)}
+            >
+              <span className="studio-chrome-outline-icon" aria-hidden="true">
+                <PanelBottom size={14} />
+              </span>
+              <span className="studio-outline-info" style={{ textAlign: 'left' }}>
+                <span className="studio-outline-name-row">
+                  <span className="studio-outline-name">Chân trang (Footer)</span>
+                  <span className="studio-chrome-pin-tag">Cố định</span>
+                  {scope !== 'home' && hasCustomLocationFooter && (
+                    <span className="studio-lom-badge">Riêng</span>
+                  )}
+                </span>
+                <span className="studio-outline-snippet" style={{ display: 'block' }}>
+                  {footerLayoutLabel}
+                </span>
+              </span>
+            </button>
           </div>
         )}
 

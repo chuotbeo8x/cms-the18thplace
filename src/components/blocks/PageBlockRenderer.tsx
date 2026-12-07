@@ -73,7 +73,7 @@ export function PageBlockRenderer({
 
   // Identify first enabled block for Hero overlayHeader matching
   const firstEnabledId = blocks.find((b) => b.enabled)?.instanceId ?? null;
-  const shouldAttachOverlayHeader = Boolean(overlayHeader && theme.headerStyle === 'overlay');
+  const shouldAttachOverlayHeader = Boolean(overlayHeader);
 
   return (
     <>

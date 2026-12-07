@@ -243,12 +243,12 @@ export function AvailabilitySearchWidget({
                         </div>
                       )}
                       {avail.quote.discountAmount > 0 && (
-                        <div className="price-sub tabular-nums" style={{ color: '#047857', fontWeight: 600 }}>
+                        <div className="price-sub tabular-nums" style={{ color: 'var(--success)', fontWeight: 600 }}>
                           Đã giảm: -{formatCurrency(avail.quote.discountAmount, avail.quote.currency)}
                         </div>
                       )}
                       {avail.voucherError && (
-                        <div className="price-sub" style={{ color: '#b45309' }}>
+                        <div className="price-sub" style={{ color: 'var(--warning)' }}>
                           Mã ưu đãi chưa áp dụng được cho phòng này ({avail.voucherError}).
                         </div>
                       )}
