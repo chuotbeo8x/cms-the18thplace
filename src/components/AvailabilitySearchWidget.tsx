@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { Search } from 'lucide-react';
+import { ArrowRight, Calendar, User } from 'lucide-react';
 import { formatCurrency } from '@/lib/format';
 import type { LomAvailabilityResponse, MergedLocation, MergedSpace } from '@/lib/types';
 
@@ -10,6 +10,7 @@ interface AvailabilitySearchWidgetProps {
   locations: MergedLocation[];
   spaces: MergedSpace[];
   previewThemeId?: string | null;
+  floating?: boolean;
 }
 
 function defaultStayDates() {
@@ -24,6 +25,7 @@ export function AvailabilitySearchWidget({
   locations,
   spaces,
   previewThemeId,
+  floating = false,
 }: AvailabilitySearchWidgetProps) {
   const initialDates = defaultStayDates();
   const [locationId, setLocationId] = useState(locations[0]?.id ?? '');
@@ -68,15 +70,15 @@ export function AvailabilitySearchWidget({
   }
 
   return (
-    <div className="search-panel">
-      <form onSubmit={handleSearch} className="search-grid">
-        <div className="field-group">
-          <label className="field-label" htmlFor="search-location">
-            Cơ sở lưu trú
+    <div className={floating ? 'editorial-booking-bar-shell' : 'search-panel'}>
+      <form onSubmit={handleSearch} className={floating ? 'editorial-booking-bar' : 'search-grid'}>
+        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
+          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-location">
+            Cơ sở
           </label>
           <select
             id="search-location"
-            className="field-select"
+            className={floating ? 'editorial-booking-select' : 'field-select'}
             value={locationId}
             onChange={(e) => setLocationId(e.target.value)}
           >
@@ -88,67 +90,76 @@ export function AvailabilitySearchWidget({
           </select>
         </div>
 
-        <div className="field-group">
-          <label className="field-label" htmlFor="search-checkin">
+        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
+          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-checkin">
             Nhận phòng
           </label>
-          <input
-            id="search-checkin"
-            type="date"
-            className="field-input"
-            value={checkIn}
-            onChange={(e) => setCheckIn(e.target.value)}
-            required
-          />
+          <div className={floating ? 'editorial-date-box' : undefined}>
+            {floating && <Calendar size={14} aria-hidden="true" className="editorial-field-icon" />}
+            <input
+              id="search-checkin"
+              type="date"
+              className={floating ? 'editorial-date-input tabular-nums' : 'field-input tabular-nums'}
+              value={checkIn}
+              onChange={(e) => setCheckIn(e.target.value)}
+              required
+            />
+          </div>
         </div>
 
-        <div className="field-group">
-          <label className="field-label" htmlFor="search-checkout">
+        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
+          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-checkout">
             Trả phòng
           </label>
-          <input
-            id="search-checkout"
-            type="date"
-            className="field-input"
-            value={checkOut}
-            onChange={(e) => setCheckOut(e.target.value)}
-            required
-          />
+          <div className={floating ? 'editorial-date-box' : undefined}>
+            {floating && <Calendar size={14} aria-hidden="true" className="editorial-field-icon" />}
+            <input
+              id="search-checkout"
+              type="date"
+              className={floating ? 'editorial-date-input tabular-nums' : 'field-input tabular-nums'}
+              value={checkOut}
+              onChange={(e) => setCheckOut(e.target.value)}
+              required
+            />
+          </div>
         </div>
 
-        <div className="field-group">
-          <label className="field-label" htmlFor="search-guests">
-            Số khách
+        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
+          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-guests">
+            Khách
           </label>
-          <input
-            id="search-guests"
-            type="number"
-            min={1}
-            max={20}
-            className="field-input"
-            value={guests}
-            onChange={(e) => setGuests(e.target.value)}
-            required
-          />
+          <div className={floating ? 'editorial-guests-wrap' : undefined}>
+            <input
+              id="search-guests"
+              type="number"
+              min={1}
+              max={20}
+              className={floating ? 'editorial-guests-input tabular-nums' : 'field-input tabular-nums'}
+              value={guests}
+              onChange={(e) => setGuests(e.target.value)}
+              required
+            />
+            {floating && <User size={14} aria-hidden="true" className="editorial-field-icon" />}
+          </div>
         </div>
 
-        <div className="field-group">
-          <label className="field-label" htmlFor="search-voucher">
-            Mã ưu đãi (nếu có)
+        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
+          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-voucher">
+            Mã ưu đãi (Tùy chọn)
           </label>
           <input
             id="search-voucher"
             type="text"
-            placeholder="VD: WELCOME10"
-            className="field-input"
+            placeholder="Nhập mã"
+            className={floating ? 'editorial-promo-input' : 'field-input'}
             value={voucherCode}
             onChange={(e) => setVoucherCode(e.target.value)}
           />
         </div>
 
-        <button type="submit" className="btn btn-primary" disabled={loading}>
-          <Search size={17} aria-hidden="true" />
-          <span>{loading ? 'Đang kiểm tra...' : 'Tìm phòng trống'}</span>
+        <button type="submit" className={floating ? 'editorial-btn-booking' : 'btn btn-primary'} disabled={loading}>
+          <span>{loading ? 'Đang kiểm tra...' : 'Kiểm tra phòng trống & giá'}</span>
+          <ArrowRight size={15} aria-hidden="true" className="btn-arrow" />
         </button>
       </form>
 

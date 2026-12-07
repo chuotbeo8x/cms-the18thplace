@@ -1,4 +1,5 @@
 import React from 'react';
+import { EditorialMotion } from '@/components/EditorialMotion';
 import { themeToCssVariables } from '@/lib/themes';
 import type { ThemeTokens } from '@/lib/types';
 
@@ -18,7 +19,8 @@ export function ThemeShell({
   const vars = themeToCssVariables(theme) as React.CSSProperties;
 
   return (
-    <div className="theme-shell" data-theme={theme.id} style={vars}>
+    <div id="top" className="theme-shell" data-theme={theme.id} style={vars}>
+      <EditorialMotion />
       {sourceMode === 'demo_snapshot' && !lomUnavailable && (
         <div className="demo-banner" role="status">
           <strong>Chế độ xem thử cục bộ:</strong> Đang sử dụng bộ dữ liệu mô phỏng khớp 100% chuẩn API LOM vì chưa cấu hình{' '}

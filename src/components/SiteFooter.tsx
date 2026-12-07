@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import { MapPin, Phone } from 'lucide-react';
 import type { MergedLocation, SiteConfig } from '@/lib/types';
 
 interface SiteFooterProps {
@@ -8,43 +9,92 @@ interface SiteFooterProps {
 
 export function SiteFooter({ siteConfig, locations }: SiteFooterProps) {
   return (
-    <footer className="site-footer">
-      <div className="container footer-grid">
-        <div>
-          <div className="brand-name">{siteConfig.brandName}</div>
-          <p className="card-excerpt" style={{ marginTop: '0.5rem', maxWidth: '44ch' }}>
-            {siteConfig.footerNote || siteConfig.tagline}
-          </p>
-        </div>
-
-        <div>
-          <div style={{ fontWeight: 700, marginBottom: '0.6rem', fontSize: '0.92rem' }}>
-            Cơ sở đồng bộ từ LOM
+    <footer className="site-footer editorial-footer">
+      <div className="container editorial-footer-inner">
+        <div className="editorial-footer-columns">
+          <div>
+            <div className="editorial-footer-wordmark">{siteConfig.brandName}</div>
+            <div className="editorial-footer-meta">
+              <div>{siteConfig.tagline}</div>
+              {siteConfig.footerNote && <div style={{ marginTop: '0.35rem' }}>{siteConfig.footerNote}</div>}
+              <div style={{ marginTop: '0.55rem' }}>
+                &copy; {new Date().getFullYear()} {siteConfig.brandName}. All rights reserved.
+              </div>
+            </div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.4rem', fontSize: '0.88rem' }}>
-            {locations.map((loc) => (
-              <Link key={loc.id} href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}>
-                {loc.name} ({loc.code}) — {loc.mergedSpaces.length} phòng
+
+          <div>
+            <nav className="editorial-footer-nav-primary" aria-label="Liên kết chính">
+              <Link href="/" className="link-underline">
+                Trang chủ
               </Link>
-            ))}
-            {locations.length === 0 && (
-              <span className="price-sub">Chưa có cơ sở mở bán trực tuyến trên LOM.</span>
+              <Link href="/phong" className="link-underline">
+                Phòng nghỉ
+              </Link>
+              <Link href="/bai-viet" className="link-underline">
+                Tạp chí
+              </Link>
+            </nav>
+
+            <nav className="editorial-footer-nav-secondary" aria-label="Cơ sở và quản trị">
+              {locations.map((loc) => (
+                <Link
+                  key={loc.id}
+                  href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
+                  className="link-underline"
+                >
+                  {loc.name} ({loc.code}) — {loc.mergedSpaces.length} phòng
+                </Link>
+              ))}
+              {locations.length === 0 && (
+                <span>Chưa có cơ sở mở bán trực tuyến trên LOM.</span>
+              )}
+              <Link href="/admin" className="link-underline" style={{ color: 'var(--theme-primary)', fontWeight: 500 }}>
+                Vào trang quản trị CMS &amp; Custom Theme →
+              </Link>
+            </nav>
+          </div>
+
+          <div>
+            <div className="editorial-footer-contact">
+              {siteConfig.contactAddress && (
+                <div className="editorial-footer-address-row">
+                  <MapPin size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+                  <div>
+                    <div>{siteConfig.contactAddress}</div>
+                    {siteConfig.contactEmail && <div>{siteConfig.contactEmail}</div>}
+                  </div>
+                </div>
+              )}
+              {!siteConfig.contactAddress && siteConfig.contactEmail && (
+                <div>{siteConfig.contactEmail}</div>
+              )}
+            </div>
+
+            {siteConfig.contactPhone && (
+              <div className="editorial-footer-phone tabular-nums">
+                <a
+                  href={`tel:${siteConfig.contactPhone.replace(/\s+/g, '')}`}
+                  className="editorial-footer-phone-num link-underline"
+                >
+                  <Phone size={13} aria-hidden="true" style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }} />
+                  {siteConfig.contactPhone}
+                </a>
+                <div>Hỗ trợ đặt phòng trực tiếp (8h – 22h hằng ngày)</div>
+              </div>
             )}
           </div>
         </div>
 
-        <div>
-          <div style={{ fontWeight: 700, marginBottom: '0.6rem', fontSize: '0.92rem' }}>
-            Liên hệ & Quản trị
+        <hr className="editorial-footer-rule" />
+
+        <div className="editorial-footer-bottom reveal-on-scroll">
+          <div className="editorial-giant-wordmark-wrap">
+            <div className="editorial-giant-wordmark">{siteConfig.brandName}</div>
           </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.35rem', fontSize: '0.88rem', color: 'var(--theme-muted)' }}>
-            {siteConfig.contactAddress && <span>{siteConfig.contactAddress}</span>}
-            {siteConfig.contactPhone && <span>Điện thoại: {siteConfig.contactPhone}</span>}
-            {siteConfig.contactEmail && <span>Email: {siteConfig.contactEmail}</span>}
-            <Link href="/admin" style={{ color: 'var(--theme-primary)', fontWeight: 600, marginTop: '0.25rem' }}>
-              Vào trang quản trị CMS & Custom Theme →
-            </Link>
-          </div>
+          <a href="#top" className="editorial-btn-back-top">
+            Trở về đầu trang
+          </a>
         </div>
       </div>
     </footer>
