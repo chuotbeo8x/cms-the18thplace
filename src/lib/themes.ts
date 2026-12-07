@@ -71,7 +71,6 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionConfig[] = [
     title: 'Tìm phòng trống & nhận báo giá chuẩn',
     subtitle: 'Kiểm tra lịch thật và giá theo ngày thường, cuối tuần, Lễ/Khuyến mãi và mã ưu đãi trực tiếp từ LOM.',
   },
-  { id: 'story', enabled: true },
   {
     id: 'rooms',
     enabled: true,
@@ -81,9 +80,10 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionConfig[] = [
   {
     id: 'promotions',
     enabled: true,
-    title: 'Chính sách giá & ưu đãi đang áp dụng',
+    title: 'Chính sách ưu đãi & Đợt Lễ đang áp dụng',
     subtitle: 'Cập nhật minh bạch các đợt Lễ, khuyến mãi theo cơ sở và phụ thu khách thêm.',
   },
+  { id: 'story', enabled: true },
   {
     id: 'articles',
     enabled: true,
@@ -93,7 +93,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionConfig[] = [
   {
     id: 'contact',
     enabled: true,
-    title: 'Hỗ trợ đặt phòng trực tiếp',
+    title: 'Khám phá & Đặt phòng The 18th Place',
     subtitle: 'Đơn đặt gửi từ website ở trạng thái chờ xác nhận để lễ tân cơ sở kiểm tra và phản hồi nhanh nhất.',
   },
 ];
