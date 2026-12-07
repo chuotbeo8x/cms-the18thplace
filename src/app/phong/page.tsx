@@ -3,6 +3,10 @@ import { RoomCard } from '@/components/RoomCard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import {
+  resolveEffectiveFooterConfig,
+  resolveEffectiveHeaderConfig,
+} from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
 
 export const dynamic = 'force-dynamic';
@@ -16,6 +20,8 @@ export default async function RoomsCatalogPage({
   const activeLocFilter = sp.location?.trim().toUpperCase() || '';
   const { catalog, cmsState, theme, previewThemeId, lomUnavailable } =
     await loadStorefrontData({ themePreview: sp.theme });
+  const headerConfig = resolveEffectiveHeaderConfig(cmsState.siteConfig);
+  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig, theme);
   const themeSuffix = previewThemeId ? `&theme=${encodeURIComponent(previewThemeId)}` : '';
   const themeOnlySuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
@@ -29,6 +35,7 @@ export default async function RoomsCatalogPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         theme={theme}
+        headerConfig={headerConfig}
         activePath="/phong"
         previewThemeId={previewThemeId}
         basePathForPreview="/phong"
@@ -83,7 +90,10 @@ export default async function RoomsCatalogPage({
       <SiteFooter
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
+        footerConfig={footerConfig}
         footerStyle={theme.footerStyle}
+        theme={theme}
+        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

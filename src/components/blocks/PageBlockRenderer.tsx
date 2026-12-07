@@ -73,7 +73,7 @@ export function PageBlockRenderer({
 
   // Identify first enabled block for Hero overlayHeader matching
   const firstEnabledId = blocks.find((b) => b.enabled)?.instanceId ?? null;
-  const shouldAttachOverlayHeader = Boolean(overlayHeader && theme.headerStyle === 'overlay');
+  const shouldAttachOverlayHeader = Boolean(overlayHeader);
 
   return (
     <>
@@ -147,6 +147,7 @@ export function PageBlockRenderer({
               isFirst={index === 0}
               isLast={index === renderList.length - 1}
               allowDuplicate={meta?.allowMultiple ?? true}
+              hasOverlayHeader={attachOverlayHere}
               controls={studioPreview}
             >
               {renderedBlock}

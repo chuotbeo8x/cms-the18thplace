@@ -1,5 +1,6 @@
 'use client';
 
+import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { PageBlockRenderer } from '@/components/blocks/PageBlockRenderer';
 import { isHeroFullBleedOverlay, type StudioPreviewControls } from '@/components/blocks/types';
@@ -10,6 +11,12 @@ import {
   buildDefaultHomeBlocks,
   buildDefaultLocationBlocks,
 } from '@/lib/blocks/schema';
+import {
+  FOOTER_LAYOUT_OPTIONS,
+  HEADER_LAYOUT_OPTIONS,
+  resolveEffectiveFooterConfig,
+  resolveEffectiveHeaderConfig,
+} from '@/lib/chrome-config';
 import { resolveEffectiveTheme } from '@/lib/themes';
 import type {
   LocationThemeOverride,
@@ -18,6 +25,8 @@ import type {
 } from '@/lib/types';
 import {
   isStudioSyncMessage,
+  STUDIO_FOOTER_ID,
+  STUDIO_HEADER_ID,
   type StudioPreviewToParentMessage,
   type StudioScope,
 } from './studio/protocol';
@@ -27,6 +36,59 @@ interface StudioPreviewClientProps {
   initialLocationThemes: Record<string, LocationThemeOverride>;
   catalog: MergedCatalogResult;
   lomUnavailable?: boolean;
+}
+
+function StudioChromeOverlay({
+  instanceId,
+  label,
+  variantLabel,
+  isSelected,
+  isOverlaySlot = false,
+  onSelect,
+  children,
+}: {
+  instanceId: string;
+  label: string;
+  variantLabel: string;
+  isSelected: boolean;
+  isOverlaySlot?: boolean;
+  onSelect: () => void;
+  children: React.ReactNode;
+}) {
+  function handleClickCapture(e: React.MouseEvent<HTMLDivElement>) {
+    const target = e.target as HTMLElement | null;
+    if (target?.closest('[data-studio-toolbar="true"]')) return;
+    if (target?.closest('a')) {
+      e.preventDefault();
+    }
+    if (target?.closest('button[type="submit"]')) {
+      e.preventDefault();
+    }
+    onSelect();
+  }
+
+  return (
+    <div
+      data-block-instance={instanceId}
+      className={`studio-preview-block studio-preview-chrome-target${isOverlaySlot ? ' is-overlay-header-slot' : ''}${isSelected ? ' is-selected' : ''}`}
+      onClickCapture={handleClickCapture}
+    >
+      <div className="studio-preview-chrome" data-studio-toolbar="true">
+        <button
+          type="button"
+          className="studio-preview-label"
+          onClick={(e) => {
+            e.stopPropagation();
+            onSelect();
+          }}
+        >
+          <span className="studio-preview-label-title">{label}</span>
+          {variantLabel && <span className="studio-preview-label-variant">· {variantLabel}</span>}
+        </button>
+      </div>
+      <div className="studio-preview-body">{children}</div>
+    </div>
+  );
 }
 
 export function StudioPreviewClient({
@@ -76,6 +138,21 @@ export function StudioPreviewClient({
   }, []);
 
   useEffect(() => {
+    function handleGlobalClickCapture(event: MouseEvent) {
+      const target = event.target as HTMLElement | null;
+      if (target?.closest('[data-studio-toolbar="true"]')) return;
+      if (target?.closest('a')) {
+        event.preventDefault();
+      }
+    }
+
+    window.addEventListener('click', handleGlobalClickCapture, true);
+    return () => {
+      window.removeEventListener('click', handleGlobalClickCapture, true);
+    };
+  }, []);
+
+  useEffect(() => {
     if (!selectedInstanceId || selectedInstanceId === lastScrolledIdRef.current) return;
     lastScrolledIdRef.current = selectedInstanceId;
     const escaped =
@@ -105,6 +182,16 @@ export function StudioPreviewClient({
     [siteConfig, locationOverride],
   );
 
+  const effectiveHeaderConfig = useMemo(
+    () => resolveEffectiveHeaderConfig(siteConfig, locationOverride),
+    [siteConfig, locationOverride],
+  );
+
+  const effectiveFooterConfig = useMemo(
+    () => resolveEffectiveFooterConfig(siteConfig, effectiveTheme, locationOverride),
+    [siteConfig, effectiveTheme, locationOverride],
+  );
+
   const effectiveBlocks = useMemo(() => {
     if (locationScope) {
       if (Array.isArray(locationOverride?.blocks) && locationOverride.blocks.length > 0) {
@@ -127,18 +214,24 @@ export function StudioPreviewClient({
     };
   }, [catalog, locationScope]);
 
-  const useOverlayHeader = isHeroFullBleedOverlay(effectiveBlocks, effectiveTheme);
+  const useOverlayHeader = isHeroFullBleedOverlay(
+    effectiveBlocks,
+    effectiveTheme,
+    effectiveHeaderConfig,
+  );
   const activePath = locationScope
     ? `/co-so/${locationScope.code.toLowerCase()}`
     : '/';
 
+  function selectInstance(instanceId: string) {
+    lastScrolledIdRef.current = instanceId;
+    setSelectedInstanceId(instanceId);
+    postToParent({ type: 'CMS_STUDIO_ACTION', action: 'select', instanceId });
+  }
+
   const studioPreviewControls: StudioPreviewControls = {
     selectedInstanceId,
-    onSelectBlock: (instanceId) => {
-      lastScrolledIdRef.current = instanceId;
-      setSelectedInstanceId(instanceId);
-      postToParent({ type: 'CMS_STUDIO_ACTION', action: 'select', instanceId });
-    },
+    onSelectBlock: selectInstance,
     onMoveBlock: (instanceId, delta) => {
       postToParent({ type: 'CMS_STUDIO_ACTION', action: 'move', instanceId, delta });
     },
@@ -150,14 +243,36 @@ export function StudioPreviewClient({
     },
   };
 
+  const headerLayoutLabel =
+    HEADER_LAYOUT_OPTIONS.find((o) => o.id === effectiveHeaderConfig.layout)?.label ??
+    effectiveHeaderConfig.layout;
+  const footerLayoutLabel =
+    FOOTER_LAYOUT_OPTIONS.find((o) => o.id === effectiveFooterConfig.layout)?.label ??
+    effectiveFooterConfig.layout;
+
+  const wrapHeaderForStudio = (node: React.ReactNode) => (
+    <StudioChromeOverlay
+      instanceId={STUDIO_HEADER_ID}
+      label="Đầu trang (Header)"
+      variantLabel={headerLayoutLabel}
+      isSelected={selectedInstanceId === STUDIO_HEADER_ID}
+      isOverlaySlot={useOverlayHeader}
+      onSelect={() => selectInstance(STUDIO_HEADER_ID)}
+    >
+      {node}
+    </StudioChromeOverlay>
+  );
+
   const overlayHeaderNode = useOverlayHeader ? (
     <SiteHeader
       siteConfig={siteConfig}
       locations={catalog.locations}
       theme={effectiveTheme}
+      headerConfig={effectiveHeaderConfig}
       activePath={activePath}
       basePathForPreview={activePath}
       variant="overlay"
+      studioWrapper={wrapHeaderForStudio}
     />
   ) : undefined;
 
@@ -181,9 +296,11 @@ export function StudioPreviewClient({
             siteConfig={siteConfig}
             locations={catalog.locations}
             theme={effectiveTheme}
+            headerConfig={effectiveHeaderConfig}
             activePath={activePath}
             basePathForPreview={activePath}
             variant="solid"
+            studioWrapper={wrapHeaderForStudio}
           />
         )}
 
@@ -210,7 +327,20 @@ export function StudioPreviewClient({
         <SiteFooter
           siteConfig={siteConfig}
           locations={catalog.locations}
+          footerConfig={effectiveFooterConfig}
           footerStyle={effectiveTheme.footerStyle}
+          theme={effectiveTheme}
+          studioWrapper={(footerNode) => (
+            <StudioChromeOverlay
+              instanceId={STUDIO_FOOTER_ID}
+              label="Chân trang (Footer)"
+              variantLabel={footerLayoutLabel}
+              isSelected={selectedInstanceId === STUDIO_FOOTER_ID}
+              onSelect={() => selectInstance(STUDIO_FOOTER_ID)}
+            >
+              {footerNode}
+            </StudioChromeOverlay>
+          )}
         />
       </ThemeShell>
     </div>

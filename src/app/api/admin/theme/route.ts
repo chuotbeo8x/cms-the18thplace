@@ -1,12 +1,14 @@
 import { NextResponse } from 'next/server';
 import { handleGatewayError, jsonError, requireAdminOr401 } from '@/lib/api-utils';
 import { sanitizePageBlocks } from '@/lib/blocks/schema';
+import { sanitizeFooterConfig, sanitizeHeaderConfig } from '@/lib/chrome-config';
 import {
   discardStudioDraft,
   MAX_LOCATION_THEMES,
   publishStudioConfig,
   saveSiteConfigAndThemes,
   saveStudioDraft,
+  type SiteConfigPatch,
   VALID_LOCATION_CODE_RE,
 } from '@/lib/cms-store';
 import { sanitizeThemeId, sanitizeThemeOverrides } from '@/lib/themes';
@@ -14,7 +16,6 @@ import type {
   HomepageSectionConfig,
   HomepageSectionId,
   LocationThemeOverride,
-  SiteConfig,
 } from '@/lib/types';
 
 const ALLOWED_SECTIONS = new Set<HomepageSectionId>([
@@ -66,12 +67,48 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
       if (Array.isArray(entryObj.blocks)) {
         locEntry.blocks = sanitizePageBlocks(entryObj.blocks);
       }
+      if (
+        entryObj.headerConfig &&
+        typeof entryObj.headerConfig === 'object' &&
+        !Array.isArray(entryObj.headerConfig)
+      ) {
+        locEntry.headerConfig = sanitizeHeaderConfig(entryObj.headerConfig);
+      }
+      if (
+        entryObj.footerConfig &&
+        typeof entryObj.footerConfig === 'object' &&
+        !Array.isArray(entryObj.footerConfig)
+      ) {
+        locEntry.footerConfig = sanitizeFooterConfig(entryObj.footerConfig);
+      }
       locationThemes[code] = locEntry;
       count++;
     }
   }
 
-  const sitePatch: Partial<SiteConfig> = {
+  let headerConfig: SiteConfigPatch['headerConfig'];
+  if (rawSite.headerConfig === null) {
+    headerConfig = null;
+  } else if (
+    rawSite.headerConfig &&
+    typeof rawSite.headerConfig === 'object' &&
+    !Array.isArray(rawSite.headerConfig)
+  ) {
+    headerConfig = sanitizeHeaderConfig(rawSite.headerConfig);
+  }
+
+  let footerConfig: SiteConfigPatch['footerConfig'];
+  if (rawSite.footerConfig === null) {
+    footerConfig = null;
+  } else if (
+    rawSite.footerConfig &&
+    typeof rawSite.footerConfig === 'object' &&
+    !Array.isArray(rawSite.footerConfig)
+  ) {
+    footerConfig = sanitizeFooterConfig(rawSite.footerConfig);
+  }
+
+  const sitePatch: SiteConfigPatch = {
     brandName: typeof rawSite.brandName === 'string' ? rawSite.brandName.trim().slice(0, 100) : undefined,
     tagline: typeof rawSite.tagline === 'string' ? rawSite.tagline.trim().slice(0, 160) : undefined,
     heroBadge: typeof rawSite.heroBadge === 'string' ? rawSite.heroBadge.trim().slice(0, 120) : undefined,
@@ -88,6 +125,8 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     customTheme: rawSite.customTheme !== undefined ? sanitizeThemeOverrides(rawSite.customTheme) : undefined,
     sections: sections && sections.length > 0 ? sections : undefined,
     blocks,
+    headerConfig,
+    footerConfig,
   };
 
   let mode: ThemeUpdateMode = 'update';

@@ -1,4 +1,5 @@
 import type {
+  ColorMode,
   FontPairingId,
   FontScaleId,
   FooterStyle,
@@ -18,6 +19,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     id: 'boutique',
     name: 'Indochine Boutique',
     description: 'Sang trọng cổ điển với nền kem ấm, chữ có chân thanh lịch và điểm nhấn vàng đồng.',
+    colorMode: 'light',
     bg: '#F8F5EF',
     surface: '#FFFFFF',
     surfaceAlt: '#EFE8DA',
@@ -26,7 +28,12 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     primary: '#234232',
     primaryInk: '#FFFFFF',
     accent: '#B57B3C',
+    accentInk: '#141814',
     border: '#DDD4C3',
+    ring: '#234232',
+    destructive: '#DC2626',
+    success: '#15803D',
+    warning: '#B45309',
     fontPairing: 'editorial_serif',
     fontScale: 'balanced',
     radius: 'soft',
@@ -39,6 +46,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     id: 'homestay',
     name: 'Nhiệt Đới Mộc Mạc',
     description: 'Ấm áp, gần gũi cho villa gia đình và homestay nhiều cây xanh với sắc đất nung và xanh lá đậm.',
+    colorMode: 'light',
     bg: '#FBF7F2',
     surface: '#FFFFFF',
     surfaceAlt: '#F2E7DC',
@@ -47,7 +55,12 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     primary: '#A84B32',
     primaryInk: '#FFFFFF',
     accent: '#3E6B48',
+    accentInk: '#FFFFFF',
     border: '#E4D3C3',
+    ring: '#A84B32',
+    destructive: '#DC2626',
+    success: '#15803D',
+    warning: '#B45309',
     fontPairing: 'warm_humanist',
     fontScale: 'balanced',
     radius: 'rounded',
@@ -60,6 +73,7 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     id: 'minimal',
     name: 'Tối Giản Hiện Đại',
     description: 'Sắc nét, tập trung tốc độ tìm phòng và chuyển đổi đặt phòng trực tiếp trên di động.',
+    colorMode: 'light',
     bg: '#F6F7F9',
     surface: '#FFFFFF',
     surfaceAlt: '#EAECEF',
@@ -68,7 +82,12 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     primary: '#0F172A',
     primaryInk: '#FFFFFF',
     accent: '#0E7490',
+    accentInk: '#FFFFFF',
     border: '#D1D5DB',
+    ring: '#0F172A',
+    destructive: '#DC2626',
+    success: '#15803D',
+    warning: '#B45309',
     fontPairing: 'modern_sans',
     fontScale: 'compact',
     radius: 'sharp',
@@ -76,6 +95,33 @@ export const THEME_PRESETS: Record<ThemeId, ThemeTokens> = {
     sectionDensity: 'cozy',
     headerStyle: 'solid',
     footerStyle: 'compact',
+  },
+  nocturne: {
+    id: 'nocturne',
+    name: 'Indochine Đêm (Dark)',
+    description: 'Sắc xanh rêu đêm thẫm, vàng đồng ấm và chữ ngà sáng dịu mắt cho trải nghiệm nghỉ dưỡng sang trọng về đêm.',
+    colorMode: 'dark',
+    bg: '#121613',
+    surface: '#1A201C',
+    surfaceAlt: '#222A24',
+    ink: '#F4F0E8',
+    muted: '#B2B8AE',
+    primary: '#C99352',
+    primaryInk: '#141814',
+    accent: '#5E9B76',
+    accentInk: '#0E1712',
+    border: '#2E3831',
+    ring: '#C99352',
+    destructive: '#EF4444',
+    success: '#22C55E',
+    warning: '#F59E0B',
+    fontPairing: 'luxury_cormorant',
+    fontScale: 'balanced',
+    radius: 'soft',
+    shadowStyle: 'elevated',
+    sectionDensity: 'airy',
+    headerStyle: 'overlay',
+    footerStyle: 'editorial_giant',
   },
 };
 
@@ -115,6 +161,7 @@ export const DEFAULT_HOMEPAGE_SECTIONS: HomepageSectionConfig[] = [
 ];
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{6}$/;
+const COLOR_MODES = new Set<ColorMode>(['light', 'dark']);
 const FONT_PAIRINGS = new Set<FontPairingId>([
   'editorial_serif',
   'luxury_cormorant',
@@ -135,11 +182,17 @@ export function sanitizeHexColor(value: unknown, fallback: string): string {
   return HEX_COLOR_RE.test(trimmed) ? trimmed.toUpperCase() : fallback;
 }
 
+export function isValidThemeId(value: unknown): value is ThemeId {
+  return (
+    value === 'boutique' ||
+    value === 'homestay' ||
+    value === 'minimal' ||
+    value === 'nocturne'
+  );
+}
+
 export function sanitizeThemeId(value: unknown, fallback: ThemeId = 'boutique'): ThemeId {
-  if (value === 'boutique' || value === 'homestay' || value === 'minimal') {
-    return value;
-  }
-  return fallback;
+  return isValidThemeId(value) ? value : fallback;
 }
 
 export function sanitizeThemeOverrides(input: unknown): ThemeOverrides {
@@ -155,13 +208,21 @@ export function sanitizeThemeOverrides(input: unknown): ThemeOverrides {
     'primary',
     'primaryInk',
     'accent',
+    'accentInk',
     'border',
+    'ring',
+    'destructive',
+    'success',
+    'warning',
   ] as const;
   for (const field of colorFields) {
     const val = obj[field];
     if (typeof val === 'string' && HEX_COLOR_RE.test(val.trim())) {
       out[field] = val.trim().toUpperCase();
     }
+  }
+  if (COLOR_MODES.has(obj.colorMode as ColorMode)) {
+    out.colorMode = obj.colorMode as ColorMode;
   }
   if (FONT_PAIRINGS.has(obj.fontPairing as FontPairingId)) {
     out.fontPairing = obj.fontPairing as FontPairingId;
@@ -196,20 +257,27 @@ export function resolveEffectiveTheme(
   const globalCustom = sanitizeThemeOverrides(siteConfig.customTheme);
   const localCustom = sanitizeThemeOverrides(locationOverride?.custom);
   const merged = locationOverride ? { ...globalCustom, ...localCustom } : globalCustom;
+  const primary = sanitizeHexColor(merged.primary, base.primary);
 
   return {
     id: chosenId,
     name: base.name,
     description: base.description,
+    colorMode: merged.colorMode ?? base.colorMode,
     bg: sanitizeHexColor(merged.bg, base.bg),
     surface: sanitizeHexColor(merged.surface, base.surface),
     surfaceAlt: sanitizeHexColor(merged.surfaceAlt, base.surfaceAlt),
     ink: sanitizeHexColor(merged.ink, base.ink),
     muted: sanitizeHexColor(merged.muted, base.muted),
-    primary: sanitizeHexColor(merged.primary, base.primary),
+    primary,
     primaryInk: sanitizeHexColor(merged.primaryInk, base.primaryInk),
     accent: sanitizeHexColor(merged.accent, base.accent),
+    accentInk: sanitizeHexColor(merged.accentInk, base.accentInk),
     border: sanitizeHexColor(merged.border, base.border),
+    ring: sanitizeHexColor(merged.ring, merged.primary ? primary : base.ring),
+    destructive: sanitizeHexColor(merged.destructive, base.destructive),
+    success: sanitizeHexColor(merged.success, base.success),
+    warning: sanitizeHexColor(merged.warning, base.warning),
     fontPairing: merged.fontPairing ?? base.fontPairing,
     fontScale: merged.fontScale ?? base.fontScale,
     radius: merged.radius ?? base.radius,
@@ -220,41 +288,47 @@ export function resolveEffectiveTheme(
   };
 }
 
-export function themeToCssVariables(theme: ThemeTokens): Record<string, string> {
-  const radii =
-    theme.radius === 'sharp'
-      ? { sm: '4px', md: '6px', lg: '10px' }
-      : theme.radius === 'rounded'
-        ? { sm: '12px', md: '18px', lg: '28px' }
-        : theme.radius === 'pill'
-          ? { sm: '16px', md: '24px', lg: '32px' }
-          : { sm: '6px', md: '10px', lg: '16px' };
+export function getRadiusTokens(radius: RadiusPreset): { sm: string; md: string; lg: string } {
+  if (radius === 'sharp') return { sm: '4px', md: '6px', lg: '10px' };
+  if (radius === 'rounded') return { sm: '12px', md: '18px', lg: '28px' };
+  if (radius === 'pill') return { sm: '16px', md: '24px', lg: '32px' };
+  return { sm: '6px', md: '10px', lg: '16px' };
+}
 
-  const fonts =
-    theme.fontPairing === 'editorial_serif'
-      ? {
-          display: 'var(--font-display), Georgia, "Times New Roman", serif',
-          body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
-        }
-      : theme.fontPairing === 'luxury_cormorant'
-        ? {
-            display: 'var(--font-cormorant), Georgia, "Times New Roman", serif',
-            body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
-          }
-        : theme.fontPairing === 'warm_humanist'
-          ? {
-              display: 'var(--font-warm), var(--font-sans), system-ui, sans-serif',
-              body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
-            }
-          : theme.fontPairing === 'geometric_jakarta'
-            ? {
-                display: 'var(--font-jakarta), var(--font-sans), system-ui, sans-serif',
-                body: 'var(--font-jakarta), var(--font-sans), system-ui, sans-serif',
-              }
-            : {
-                display: 'var(--font-sans), system-ui, -apple-system, sans-serif',
-                body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
-              };
+export function getFontTokens(fontPairing: FontPairingId): { display: string; body: string } {
+  if (fontPairing === 'editorial_serif') {
+    return {
+      display: 'var(--font-display), Georgia, "Times New Roman", serif',
+      body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
+    };
+  }
+  if (fontPairing === 'luxury_cormorant') {
+    return {
+      display: 'var(--font-cormorant), Georgia, "Times New Roman", serif',
+      body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
+    };
+  }
+  if (fontPairing === 'warm_humanist') {
+    return {
+      display: 'var(--font-warm), var(--font-sans), system-ui, sans-serif',
+      body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
+    };
+  }
+  if (fontPairing === 'geometric_jakarta') {
+    return {
+      display: 'var(--font-jakarta), var(--font-sans), system-ui, sans-serif',
+      body: 'var(--font-jakarta), var(--font-sans), system-ui, sans-serif',
+    };
+  }
+  return {
+    display: 'var(--font-sans), system-ui, -apple-system, sans-serif',
+    body: 'var(--font-sans), system-ui, -apple-system, sans-serif',
+  };
+}
+
+export function themeToCssVariables(theme: ThemeTokens): Record<string, string> {
+  const radii = getRadiusTokens(theme.radius);
+  const fonts = getFontTokens(theme.fontPairing);
 
   const fontScale =
     theme.fontScale === 'compact' ? '0.94' : theme.fontScale === 'editorial_large' ? '1.08' : '1';
@@ -262,23 +336,38 @@ export function themeToCssVariables(theme: ThemeTokens): Record<string, string> 
   const spaceUnit =
     theme.sectionDensity === 'cozy' ? '0.82' : theme.sectionDensity === 'airy' ? '1.22' : '1';
 
+  const isDark = theme.colorMode === 'dark';
   const shadows =
     theme.shadowStyle === 'flat'
       ? {
           subtle: 'none',
           card: '0 1px 0 var(--theme-border)',
-          booking: '0 8px 24px rgba(17, 24, 39, 0.08)',
+          booking: isDark
+            ? '0 12px 32px rgba(0, 0, 0, 0.45)'
+            : '0 8px 24px rgba(17, 24, 39, 0.08)',
         }
       : theme.shadowStyle === 'elevated'
         ? {
-            subtle: '0 6px 18px rgba(17, 24, 39, 0.08)',
-            card: '0 20px 48px rgba(17, 24, 39, 0.12)',
-            booking: '0 28px 64px rgba(17, 24, 39, 0.18), 0 4px 12px rgba(17, 24, 39, 0.08)',
+            subtle: isDark
+              ? '0 8px 22px rgba(0, 0, 0, 0.38)'
+              : '0 6px 18px rgba(17, 24, 39, 0.08)',
+            card: isDark
+              ? '0 22px 48px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.04)'
+              : '0 20px 48px rgba(17, 24, 39, 0.12)',
+            booking: isDark
+              ? '0 28px 64px rgba(0, 0, 0, 0.62), 0 4px 12px rgba(0, 0, 0, 0.35)'
+              : '0 28px 64px rgba(17, 24, 39, 0.18), 0 4px 12px rgba(17, 24, 39, 0.08)',
           }
         : {
-            subtle: '0 2px 10px rgba(17, 24, 39, 0.04)',
-            card: '0 12px 32px rgba(17, 24, 39, 0.07)',
-            booking: '0 20px 48px rgba(30, 36, 30, 0.12), 0 2px 8px rgba(30, 36, 30, 0.06)',
+            subtle: isDark
+              ? '0 4px 14px rgba(0, 0, 0, 0.28)'
+              : '0 2px 10px rgba(17, 24, 39, 0.04)',
+            card: isDark
+              ? '0 14px 36px rgba(0, 0, 0, 0.42)'
+              : '0 12px 32px rgba(17, 24, 39, 0.07)',
+            booking: isDark
+              ? '0 20px 48px rgba(0, 0, 0, 0.52), 0 2px 8px rgba(0, 0, 0, 0.3)'
+              : '0 20px 48px rgba(30, 36, 30, 0.12), 0 2px 8px rgba(30, 36, 30, 0.06)',
           };
 
   return {
@@ -290,7 +379,12 @@ export function themeToCssVariables(theme: ThemeTokens): Record<string, string> 
     '--theme-primary': theme.primary,
     '--theme-primary-ink': theme.primaryInk,
     '--theme-accent': theme.accent,
+    '--theme-accent-ink': theme.accentInk,
     '--theme-border': theme.border,
+    '--theme-ring': theme.ring,
+    '--theme-destructive': theme.destructive,
+    '--theme-success': theme.success,
+    '--theme-warning': theme.warning,
     '--theme-radius-sm': radii.sm,
     '--theme-radius-md': radii.md,
     '--theme-radius-lg': radii.lg,
@@ -301,6 +395,29 @@ export function themeToCssVariables(theme: ThemeTokens): Record<string, string> 
     '--shadow-subtle': shadows.subtle,
     '--shadow-card': shadows.card,
     '--shadow-booking': shadows.booking,
+
+    // Chuẩn shadcn/ui semantic CSS variables
+    '--background': theme.bg,
+    '--foreground': theme.ink,
+    '--card': theme.surface,
+    '--card-foreground': theme.ink,
+    '--popover': theme.surface,
+    '--popover-foreground': theme.ink,
+    '--primary': theme.primary,
+    '--primary-foreground': theme.primaryInk,
+    '--secondary': theme.surfaceAlt,
+    '--secondary-foreground': theme.ink,
+    '--muted': theme.surfaceAlt,
+    '--muted-foreground': theme.muted,
+    '--accent': theme.accent,
+    '--accent-foreground': theme.accentInk,
+    '--destructive': theme.destructive,
+    '--success': theme.success,
+    '--warning': theme.warning,
+    '--border': theme.border,
+    '--input': theme.border,
+    '--ring': theme.ring,
+    '--radius': radii.md,
   };
 }
 

@@ -2,27 +2,37 @@
 
 import { useState } from 'react';
 import {
+  AlertTriangle,
   CheckCircle2,
   Copy,
   Download,
+  Moon,
   Palette,
   RotateCcw,
   Save,
   Sparkles,
+  Sun,
   Trash2,
   Upload,
-  AlertTriangle,
+  Wand2,
 } from 'lucide-react';
+import {
+  exportThemeToDtcgJson,
+  formatOklchCss,
+  generateShadcnPaletteFromSeed,
+  hexToOklch,
+  importThemeFromDtcgJson,
+} from '@/lib/design-tokens';
 import {
   computeContrastRatio,
   isWcagAaPass,
   pickReadableInk,
   resolveEffectiveTheme,
-  sanitizeThemeId,
   sanitizeThemeOverrides,
   THEME_PRESETS,
 } from '@/lib/themes';
 import type {
+  ColorMode,
   FontPairingId,
   FontScaleId,
   FooterStyle,
@@ -55,28 +65,55 @@ interface ThemeDesignPanelProps {
   onNotice: (notice: { tone: 'ok' | 'err'; text: string }) => void;
 }
 
-const COLOR_FIELDS: Array<{
-  key:
-    | 'primary'
-    | 'primaryInk'
-    | 'accent'
-    | 'bg'
-    | 'surface'
-    | 'surfaceAlt'
-    | 'ink'
-    | 'muted'
-    | 'border';
-  label: string;
+type SemanticColorKey =
+  | 'bg'
+  | 'surface'
+  | 'surfaceAlt'
+  | 'ink'
+  | 'muted'
+  | 'border'
+  | 'primary'
+  | 'primaryInk'
+  | 'accent'
+  | 'accentInk'
+  | 'ring'
+  | 'destructive'
+  | 'success'
+  | 'warning';
+
+const COLOR_GROUPS: Array<{
+  title: string;
+  fields: Array<{ key: SemanticColorKey; label: string }>;
 }> = [
-  { key: 'primary', label: 'Màu chủ đạo (Primary)' },
-  { key: 'primaryInk', label: 'Chữ trên nút chính (Primary Ink)' },
-  { key: 'accent', label: 'Màu điểm nhấn phụ (Accent)' },
-  { key: 'bg', label: 'Màu nền trang (Background)' },
-  { key: 'surface', label: 'Màu thẻ nổi (Surface)' },
-  { key: 'surfaceAlt', label: 'Màu nền phụ (Surface Alt)' },
-  { key: 'ink', label: 'Màu chữ chính (Ink)' },
-  { key: 'muted', label: 'Màu chữ phụ (Muted)' },
-  { key: 'border', label: 'Màu viền (Border)' },
+  {
+    title: 'Nền & Chữ (Surface & Ink)',
+    fields: [
+      { key: 'bg', label: 'Màu nền trang (--background)' },
+      { key: 'surface', label: 'Màu thẻ nổi (--card)' },
+      { key: 'surfaceAlt', label: 'Màu nền phụ (--secondary / --muted)' },
+      { key: 'ink', label: 'Màu chữ chính (--foreground)' },
+      { key: 'muted', label: 'Màu chữ phụ (--muted-foreground)' },
+      { key: 'border', label: 'Màu đường viền (--border / --input)' },
+    ],
+  },
+  {
+    title: 'Thương hiệu & Tương tác (Brand & Ring)',
+    fields: [
+      { key: 'primary', label: 'Màu chủ đạo (--primary)' },
+      { key: 'primaryInk', label: 'Chữ trên nút chính (--primary-foreground)' },
+      { key: 'accent', label: 'Màu điểm nhấn (--accent)' },
+      { key: 'accentInk', label: 'Chữ trên điểm nhấn (--accent-foreground)' },
+      { key: 'ring', label: 'Viền focus trợ năng (--ring)' },
+    ],
+  },
+  {
+    title: 'Trạng thái ngữ nghĩa (Status)',
+    fields: [
+      { key: 'destructive', label: 'Báo lỗi / Khóa lịch (--destructive)' },
+      { key: 'success', label: 'Thành công / Ưu đãi (--success)' },
+      { key: 'warning', label: 'Lưu ý / Cảnh báo (--warning)' },
+    ],
+  },
 ];
 
 function makePresetId(): string {
@@ -117,6 +154,10 @@ export function ThemeDesignPanel({
     ? locOverride?.custom ?? {}
     : siteConfig.customTheme;
 
+  const [seedPrimary, setSeedPrimary] = useState<string>(effectiveTheme.primary);
+  const [seedAccent, setSeedAccent] = useState<string>('');
+  const [seedMode, setSeedMode] = useState<ColorMode>(effectiveTheme.colorMode);
+
   const [presetName, setPresetName] = useState('');
   const [presetDesc, setPresetDesc] = useState('');
   const [importOpen, setImportOpen] = useState(false);
@@ -125,10 +166,10 @@ export function ThemeDesignPanel({
   function commitTheme(nextThemeId: ThemeId, nextOverrides: ThemeOverrides) {
     if (isLocationScope) {
       onChangeLocationTheme(locCode, {
+        ...locOverride,
         locationCode: locCode,
         themeId: nextThemeId,
         custom: nextOverrides,
-        ...(locOverride?.blocks ? { blocks: locOverride.blocks } : {}),
       });
     } else {
       onChangeGlobalTheme(nextThemeId, nextOverrides);
@@ -145,17 +186,34 @@ export function ThemeDesignPanel({
 
   function handleDisableLocationTheme() {
     if (!isLocationScope) return;
-    if (locOverride?.blocks && locOverride.blocks.length > 0) {
-      // Keep custom blocks, reset theme to global
+    const hasBlocks = Boolean(locOverride?.blocks && locOverride.blocks.length > 0);
+    const hasChrome = Boolean(locOverride?.headerConfig || locOverride?.footerConfig);
+    if (hasBlocks || hasChrome) {
       onChangeLocationTheme(locCode, {
+        ...locOverride,
         locationCode: locCode,
         themeId: siteConfig.themeId,
         custom: {},
-        blocks: locOverride.blocks,
       });
     } else {
       onChangeLocationTheme(locCode, null);
     }
+  }
+
+  function handleGenerateOklchPalette() {
+    const generated = generateShadcnPaletteFromSeed(
+      seedPrimary || effectiveTheme.primary,
+      seedMode,
+      seedAccent.trim() || undefined,
+    );
+    commitTheme(activeThemeId, {
+      ...activeOverrides,
+      ...generated,
+    });
+    onNotice({
+      tone: 'ok',
+      text: `Đã sinh trọn bộ 14 màu semantic OKLCH (chế độ ${seedMode === 'dark' ? 'Tối' : 'Sáng'}) đạt chuẩn tương phản WCAG AA.`,
+    });
   }
 
   async function handleSaveNewPreset() {
@@ -196,72 +254,71 @@ export function ThemeDesignPanel({
     await onSavePresets(savedThemes.filter((p) => p.id !== id));
   }
 
-  function handleExportJson(target?: SavedThemePreset) {
-    const payload = target
-      ? {
-          schema: 'lom-cms-theme-v1',
-          name: target.name,
-          description: target.description,
-          baseThemeId: target.baseThemeId,
-          overrides: target.overrides,
-        }
-      : {
-          schema: 'lom-cms-theme-v1',
-          name: `Custom ${THEME_PRESETS[activeThemeId].name}`,
-          description: 'Xuất từ CMS Visual Theme Studio',
-          baseThemeId: activeThemeId,
-          overrides: sanitizeThemeOverrides(activeOverrides),
-        };
+  function handleExportDtcgJson(target?: SavedThemePreset) {
+    const tokens = target
+      ? resolveEffectiveTheme({
+          themeId: target.baseThemeId,
+          customTheme: target.overrides,
+        })
+      : effectiveTheme;
+    const exportName = target?.name ?? `Custom ${THEME_PRESETS[activeThemeId].name}`;
+    const exportDesc =
+      target?.description ||
+      'Xuất từ CMS Visual Theme Studio (chuẩn W3C DTCG 2025.10 + OKLCH)';
+    const payload = exportThemeToDtcgJson(tokens, {
+      name: exportName,
+      description: exportDesc,
+    });
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `${(payload.name || 'custom-theme').toLowerCase().replace(/[^a-z0-9]+/g, '-')}.json`;
+    a.download = `${exportName.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'design-tokens'}.tokens.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
+    onNotice({
+      tone: 'ok',
+      text: `Đã xuất Design Tokens chuẩn W3C DTCG (.tokens.json) kèm mã OKLCH cho "${exportName}".`,
+    });
   }
 
   async function handleApplyImportedJson(rawText: string, alsoSaveToLibrary: boolean) {
     try {
       const parsed: unknown = JSON.parse(rawText);
-      if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
-        onNotice({
-          tone: 'err',
-          text: 'Dữ liệu JSON phải là một đối tượng (object) cấu hình Theme hợp lệ.',
-        });
-        return;
-      }
-      const obj = parsed as Record<string, unknown>;
-      const rawBase = obj.baseThemeId ?? obj.themeId;
-      const hasValidBase =
-        rawBase === 'boutique' || rawBase === 'homestay' || rawBase === 'minimal';
-      const overrides = sanitizeThemeOverrides(obj.overrides ?? obj.customTheme ?? obj);
-
-      if (!hasValidBase && Object.keys(overrides).length === 0) {
-        onNotice({
-          tone: 'err',
-          text: 'JSON không chứa trường theme hợp lệ (baseThemeId/themeId hoặc overrides màu/font).',
-        });
+      const result = importThemeFromDtcgJson(parsed);
+      if (!result.ok) {
+        onNotice({ tone: 'err', text: result.error });
         return;
       }
 
-      const baseThemeId = sanitizeThemeId(rawBase, activeThemeId);
-      commitTheme(baseThemeId, overrides);
+      const baseThemeId = result.themeId ?? activeThemeId;
+      commitTheme(baseThemeId, result.customTheme);
 
       if (alsoSaveToLibrary) {
-        const name =
-          typeof obj.name === 'string' && obj.name.trim()
-            ? obj.name.trim().slice(0, 80)
-            : `Theme nhập JSON (${new Date().toLocaleDateString('vi-VN')})`;
-        const desc = typeof obj.description === 'string' ? obj.description.trim().slice(0, 240) : '';
+        const obj = parsed as Record<string, unknown>;
+        const ext = (obj.$extensions as Record<string, unknown> | undefined)?.[
+          'com.the18thplace.cms'
+        ] as Record<string, unknown> | undefined;
+        const rawName =
+          (typeof ext?.name === 'string' ? ext.name : undefined) ??
+          (typeof obj.name === 'string' ? obj.name : undefined);
+        const name = rawName?.trim()
+          ? rawName.trim().slice(0, 80)
+          : `Theme nhập JSON (${new Date().toLocaleDateString('vi-VN')})`;
+        const desc =
+          typeof obj.$description === 'string'
+            ? obj.$description.trim().slice(0, 240)
+            : typeof obj.description === 'string'
+              ? obj.description.trim().slice(0, 240)
+              : '';
         const newPreset: SavedThemePreset = {
           id: makePresetId(),
           name,
           description: desc,
           baseThemeId,
-          overrides,
+          overrides: result.customTheme,
           updatedAt: new Date().toISOString(),
         };
         await onSavePresets([newPreset, ...savedThemes]);
@@ -269,18 +326,27 @@ export function ThemeDesignPanel({
 
       setImportJsonText('');
       setImportOpen(false);
-      onNotice({ tone: 'ok', text: 'Đã nhập cấu hình Custom Theme từ JSON thành công.' });
+      const formatLabel =
+        result.format === 'w3c_dtcg' ? 'W3C DTCG 2025.10' : 'CMS Legacy';
+      onNotice({
+        tone: 'ok',
+        text: `Đã nhập thành công ${result.importedCount} token từ định dạng ${formatLabel}!`,
+      });
     } catch {
-      onNotice({ tone: 'err', text: 'Chuỗi JSON không hợp lệ. Vui lòng kiểm tra lại định dạng.' });
+      onNotice({ tone: 'err', text: 'Chuỗi JSON không hợp lệ. Vui lòng kiểm tra lại cú pháp.' });
     }
   }
 
   const primaryBtnRatio = computeContrastRatio(effectiveTheme.primary, effectiveTheme.primaryInk);
   const primaryBtnPass = isWcagAaPass(effectiveTheme.primary, effectiveTheme.primaryInk);
+  const accentBtnRatio = computeContrastRatio(effectiveTheme.accent, effectiveTheme.accentInk);
+  const accentBtnPass = isWcagAaPass(effectiveTheme.accent, effectiveTheme.accentInk);
   const bodyInkRatio = computeContrastRatio(effectiveTheme.bg, effectiveTheme.ink);
   const bodyInkPass = isWcagAaPass(effectiveTheme.bg, effectiveTheme.ink);
   const surfaceInkRatio = computeContrastRatio(effectiveTheme.surface, effectiveTheme.ink);
   const surfaceInkPass = isWcagAaPass(effectiveTheme.surface, effectiveTheme.ink);
+  const mutedInkRatio = computeContrastRatio(effectiveTheme.bg, effectiveTheme.muted);
+  const mutedInkPass = isWcagAaPass(effectiveTheme.bg, effectiveTheme.muted);
 
   return (
     <div className="studio-stack">
@@ -307,11 +373,11 @@ export function ThemeDesignPanel({
         </div>
       )}
 
-      {/* 1. 3 Base Theme Presets */}
+      {/* 1. 4 Base Theme Presets (Light + Dark Nocturne) */}
       <div className="studio-group">
         <div className="studio-group-title">
           <Palette size={14} aria-hidden="true" />
-          <span>1. Bộ giao diện nền (Multiple Theme)</span>
+          <span>1. Bộ giao diện nền (4 Preset Sáng/Tối)</span>
         </div>
         <div className="studio-preset-grid">
           {Object.values(THEME_PRESETS).map((preset) => {
@@ -324,7 +390,12 @@ export function ThemeDesignPanel({
                 onClick={() => commitTheme(preset.id, activeOverrides)}
               >
                 <div className="studio-preset-head">
-                  <strong>{preset.name}</strong>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+                    <strong>{preset.name}</strong>
+                    <span className="studio-chip" style={{ fontSize: '0.62rem' }}>
+                      {preset.colorMode === 'dark' ? 'Dark' : 'Light'}
+                    </span>
+                  </span>
                   <span className="studio-swatch-row">
                     {[preset.bg, preset.primary, preset.accent].map((c) => (
                       <span
@@ -342,10 +413,89 @@ export function ThemeDesignPanel({
         </div>
       </div>
 
-      {/* 2. 9 Hex Colors + WCAG AA */}
+      {/* 2. OKLCH Palette Generator (shadcn/ui) */}
+      <div className="studio-group">
+        <div className="studio-group-title">
+          <Wand2 size={14} aria-hidden="true" />
+          <span>2. Sinh bảng màu tự động OKLCH (chuẩn shadcn/ui)</span>
+        </div>
+
+        <div className="studio-card" style={{ gap: '0.6rem' }}>
+          <div className="studio-field">
+            <label className="studio-label" htmlFor="oklch-seed-primary">
+              Màu thương hiệu gốc (Brand Seed)
+            </label>
+            <HexColorInput
+              id="oklch-seed-primary"
+              value={seedPrimary}
+              pickerFallback={effectiveTheme.primary}
+              ariaLabel="Màu thương hiệu gốc OKLCH"
+              onCommit={(hex) => setSeedPrimary(hex)}
+            />
+          </div>
+
+          <div className="studio-field">
+            <div className="studio-group-head">
+              <label className="studio-label" htmlFor="oklch-seed-accent">
+                Màu nhấn phụ (tùy chọn)
+              </label>
+              {seedAccent && (
+                <button
+                  type="button"
+                  className="studio-link-btn"
+                  onClick={() => setSeedAccent('')}
+                >
+                  Tự phối hài hòa
+                </button>
+              )}
+            </div>
+            <HexColorInput
+              id="oklch-seed-accent"
+              value={seedAccent}
+              pickerFallback={effectiveTheme.accent}
+              allowEmpty
+              placeholder="Để trống để tự phối"
+              ariaLabel="Màu nhấn phụ tùy chọn"
+              onCommit={(hex) => setSeedAccent(hex)}
+            />
+          </div>
+
+          <div className="studio-segmented" style={{ width: '100%' }} role="group" aria-label="Chế độ bảng màu OKLCH">
+            <button
+              type="button"
+              className={`studio-seg-btn${seedMode === 'light' ? ' is-active' : ''}`}
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => setSeedMode('light')}
+            >
+              <Sun size={13} aria-hidden="true" />
+              <span>Sáng (Light)</span>
+            </button>
+            <button
+              type="button"
+              className={`studio-seg-btn${seedMode === 'dark' ? ' is-active' : ''}`}
+              style={{ flex: 1, justifyContent: 'center' }}
+              onClick={() => setSeedMode('dark')}
+            >
+              <Moon size={13} aria-hidden="true" />
+              <span>Tối (Dark)</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            className="studio-btn-sm is-primary"
+            onClick={handleGenerateOklchPalette}
+          >
+            <Sparkles size={13} aria-hidden="true" />
+            <span>Sinh bảng màu tự động (OKLCH)</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 3. 14 Semantic Colors (3 Groups) + OKLCH + WCAG AA */}
       <div className="studio-group">
         <div className="studio-group-head">
-          <span className="studio-group-title">2. Bảng 9 màu Hex &amp; Tương phản WCAG AA</span>
+          <span className="studio-group-title">3. 14 Token màu Semantic &amp; WCAG AA</span>
           <button type="button" className="studio-link-btn" onClick={handleResetOverrides}>
             <RotateCcw size={12} aria-hidden="true" />
             <span>Mặc định gốc</span>
@@ -364,7 +514,22 @@ export function ThemeDesignPanel({
               onClick={() => updateOverride('primaryInk', pickReadableInk(effectiveTheme.primary))}
             >
               <Sparkles size={11} aria-hidden="true" />
-              <span>Tự chọn chữ tương phản</span>
+              <span>Tự chọn chữ</span>
+            </button>
+          </div>
+
+          <div className="studio-wcag-row">
+            <span className={`studio-wcag-badge ${accentBtnPass ? 'is-pass' : 'is-warn'}`}>
+              {accentBtnPass ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
+              <span>Nút phụ/nhấn: {accentBtnRatio}:1 {accentBtnPass ? 'AA Đạt' : 'Chưa đạt AA'}</span>
+            </span>
+            <button
+              type="button"
+              className="studio-btn-xs"
+              onClick={() => updateOverride('accentInk', pickReadableInk(effectiveTheme.accent))}
+            >
+              <Sparkles size={11} aria-hidden="true" />
+              <span>Tự chọn chữ</span>
             </button>
           </div>
 
@@ -379,7 +544,7 @@ export function ThemeDesignPanel({
               onClick={() => updateOverride('ink', pickReadableInk(effectiveTheme.bg))}
             >
               <Sparkles size={11} aria-hidden="true" />
-              <span>Tự chọn chữ tương phản</span>
+              <span>Tự chọn chữ</span>
             </button>
           </div>
 
@@ -388,33 +553,62 @@ export function ThemeDesignPanel({
               {surfaceInkPass ? <CheckCircle2 size={12} /> : <AlertTriangle size={12} />}
               <span>Chữ trên thẻ: {surfaceInkRatio}:1 {surfaceInkPass ? 'AA Đạt' : 'Chưa đạt AA'}</span>
             </span>
+            <span className={`studio-wcag-badge ${mutedInkPass ? 'is-pass' : 'is-warn'}`}>
+              <span>Chữ phụ: {mutedInkRatio}:1</span>
+            </span>
           </div>
         </div>
 
-        <div className="studio-color-list">
-          {COLOR_FIELDS.map(({ key, label }) => {
-            const val = effectiveTheme[key];
-            return (
-              <div key={key} className="studio-color-item">
-                <label htmlFor={`studio-color-${key}`} className="studio-color-label">
-                  {label}
-                </label>
-                <HexColorInput
-                  id={`studio-color-${key}`}
-                  value={val}
-                  pickerFallback={val}
-                  ariaLabel={`${label} (mã Hex)`}
-                  onCommit={(hex) => updateOverride(key, hex)}
-                />
+        <div className="studio-stack" style={{ gap: '0.85rem' }}>
+          {COLOR_GROUPS.map((group) => (
+            <div key={group.title} className="studio-color-group">
+              <div className="studio-palette-group-label">{group.title}</div>
+              <div className="studio-color-list">
+                {group.fields.map(({ key, label }) => {
+                  const val = effectiveTheme[key];
+                  const oklchStr = formatOklchCss(hexToOklch(val));
+                  return (
+                    <div key={key} className="studio-color-item">
+                      <div className="studio-group-head">
+                        <label htmlFor={`studio-color-${key}`} className="studio-color-label">
+                          {label}
+                        </label>
+                        <code className="studio-oklch-tag tabular-nums">{oklchStr}</code>
+                      </div>
+                      <HexColorInput
+                        id={`studio-color-${key}`}
+                        value={val}
+                        pickerFallback={val}
+                        ariaLabel={`${label} (mã Hex)`}
+                        onCommit={(hex) => updateOverride(key, hex)}
+                      />
+                    </div>
+                  );
+                })}
               </div>
-            );
-          })}
+            </div>
+          ))}
         </div>
       </div>
 
-      {/* 3. Typography, Radius, Shadow, Density, Header, Footer */}
+      {/* 4. Typography, Color Mode, Radius, Shadow, Density, Header, Footer */}
       <div className="studio-group">
-        <div className="studio-group-title">3. Chữ, Bo góc, Đổ bóng &amp; Bố cục</div>
+        <div className="studio-group-title">4. Chữ, Sáng/Tối, Bo góc &amp; Bố cục</div>
+
+        <div className="studio-field">
+          <label className="studio-label" htmlFor="st-color-mode">
+            Chế độ hiển thị (Color Mode)
+          </label>
+          <select
+            id="st-color-mode"
+            className="studio-select"
+            value={effectiveTheme.colorMode}
+            onChange={(e) => updateOverride('colorMode', e.target.value as ColorMode)}
+          >
+            <option value="light">Nền sáng (Light Mode)</option>
+            <option value="dark">Nền tối (Dark Mode)</option>
+          </select>
+        </div>
 
         <div className="studio-field">
           <label className="studio-label" htmlFor="st-font-pairing">
@@ -502,7 +696,7 @@ export function ThemeDesignPanel({
 
           <div className="studio-field">
             <label className="studio-label" htmlFor="st-header-style">
-              Kiểu thanh đầu trang
+              Mặc định thanh đầu trang
             </label>
             <select
               id="st-header-style"
@@ -517,7 +711,7 @@ export function ThemeDesignPanel({
 
           <div className="studio-field">
             <label className="studio-label" htmlFor="st-footer-style">
-              Kiểu chân trang
+              Mặc định chân trang
             </label>
             <select
               id="st-footer-style"
@@ -532,19 +726,19 @@ export function ThemeDesignPanel({
         </div>
       </div>
 
-      {/* 4. Saved Custom Themes Library + Import/Export JSON */}
+      {/* 5. Saved Custom Themes Library + W3C DTCG / Legacy JSON Import/Export */}
       <div className="studio-group">
         <div className="studio-group-head">
-          <span className="studio-group-title">4. Thư viện Custom Theme đã lưu</span>
-          <div style={{ display: 'flex', gap: '0.3rem' }}>
+          <span className="studio-group-title">5. Thư viện Custom Theme &amp; W3C DTCG</span>
+          <div style={{ display: 'flex', gap: '0.3rem', flexWrap: 'wrap' }}>
             <button
               type="button"
               className="studio-btn-xs"
-              onClick={() => handleExportJson()}
-              title="Xuất JSON bộ màu hiện tại"
+              onClick={() => handleExportDtcgJson()}
+              title="Xuất JSON chuẩn W3C DTCG 2025.10 + OKLCH"
             >
               <Download size={12} aria-hidden="true" />
-              <span>Xuất JSON</span>
+              <span>Xuất W3C DTCG (.json)</span>
             </button>
             <button
               type="button"
@@ -559,8 +753,8 @@ export function ThemeDesignPanel({
 
         {importOpen && (
           <div className="studio-card" style={{ gap: '0.55rem' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span className="studio-label">Nhập tệp hoặc dán chuỗi JSON Theme</span>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '0.4rem', flexWrap: 'wrap' }}>
+              <span className="studio-label">Nhập tệp hoặc dán JSON (W3C DTCG / CMS Legacy)</span>
               <label className="studio-btn-xs" style={{ cursor: 'pointer' }}>
                 <span>Chọn file .json</span>
                 <input
@@ -584,7 +778,7 @@ export function ThemeDesignPanel({
             <textarea
               className="studio-textarea"
               rows={4}
-              placeholder='{"name": "Đà Lạt Mùa Thu", "baseThemeId": "boutique", "overrides": {"primary": "#2D4A3E"}}'
+              placeholder='Dán JSON chuẩn W3C DTCG (color.semantic.*.$value với #RRGGBB hoặc oklch(...)) hoặc CMS Legacy...'
               value={importJsonText}
               onChange={(e) => setImportJsonText(e.target.value)}
             />
@@ -673,8 +867,8 @@ export function ThemeDesignPanel({
                     <button
                       type="button"
                       className="studio-btn-xs"
-                      onClick={() => handleExportJson(preset)}
-                      title="Xuất JSON"
+                      onClick={() => handleExportDtcgJson(preset)}
+                      title="Xuất W3C DTCG JSON"
                     >
                       <Download size={12} aria-hidden="true" />
                     </button>

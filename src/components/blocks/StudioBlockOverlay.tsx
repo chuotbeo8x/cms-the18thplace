@@ -2,6 +2,7 @@
 
 import type React from 'react';
 import { ArrowDown, ArrowUp, Copy, EyeOff, Trash2 } from 'lucide-react';
+import { STUDIO_HEADER_ID } from '@/components/admin/studio/protocol';
 import type { StudioPreviewControls } from './types';
 
 interface StudioBlockOverlayProps {
@@ -12,6 +13,7 @@ interface StudioBlockOverlayProps {
   isFirst: boolean;
   isLast: boolean;
   allowDuplicate: boolean;
+  hasOverlayHeader?: boolean;
   controls: StudioPreviewControls;
   children: React.ReactNode;
 }
@@ -24,6 +26,7 @@ export function StudioBlockOverlay({
   isFirst,
   isLast,
   allowDuplicate,
+  hasOverlayHeader = false,
   controls,
   children,
 }: StudioBlockOverlayProps) {
@@ -33,6 +36,10 @@ export function StudioBlockOverlay({
     const target = e.target as HTMLElement | null;
     // Allow studio toolbar buttons to execute normally
     if (target?.closest('[data-studio-toolbar="true"]')) {
+      return;
+    }
+    // Never steal clicks intended for the overlay Header slot inside HeroBlock
+    if (target?.closest(`[data-block-instance="${STUDIO_HEADER_ID}"]`)) {
       return;
     }
     // Block external or internal anchor navigation while editing inside live preview
@@ -49,7 +56,7 @@ export function StudioBlockOverlay({
   return (
     <div
       data-block-instance={instanceId}
-      className={`studio-preview-block${isSelected ? ' is-selected' : ''}${!enabled ? ' is-hidden-block' : ''}`}
+      className={`studio-preview-block${hasOverlayHeader ? ' has-overlay-header' : ''}${isSelected ? ' is-selected' : ''}${!enabled ? ' is-hidden-block' : ''}`}
       onClickCapture={handleSurfaceClickCapture}
     >
       <div className="studio-preview-chrome" data-studio-toolbar="true">

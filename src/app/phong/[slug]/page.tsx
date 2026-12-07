@@ -6,6 +6,10 @@ import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import {
+  resolveEffectiveFooterConfig,
+  resolveEffectiveHeaderConfig,
+} from '@/lib/chrome-config';
 import { formatCurrency, formatWeekendDays, translateSpaceType } from '@/lib/format';
 import { loadStorefrontData } from '@/lib/page-data';
 
@@ -58,6 +62,14 @@ export default async function RoomDetailPage({
   const space =
     locationScoped.catalog.spaces.find((s) => s.id === foundSpace.id) ?? foundSpace;
   const theme = sp.theme ? initialLoad.theme : locationScoped.theme;
+  const locOverride =
+    locationScoped.cmsState.locationThemes[foundSpace.locationCode.toUpperCase()] ?? null;
+  const headerConfig = resolveEffectiveHeaderConfig(initialLoad.cmsState.siteConfig, locOverride);
+  const footerConfig = resolveEffectiveFooterConfig(
+    initialLoad.cmsState.siteConfig,
+    theme,
+    locOverride,
+  );
   const previewSuffix = initialLoad.previewThemeId
     ? `?theme=${encodeURIComponent(initialLoad.previewThemeId)}`
     : '';
@@ -74,6 +86,7 @@ export default async function RoomDetailPage({
         siteConfig={initialLoad.cmsState.siteConfig}
         locations={initialLoad.catalog.locations}
         theme={theme}
+        headerConfig={headerConfig}
         activePath="/phong"
         previewThemeId={initialLoad.previewThemeId}
         basePathForPreview={`/phong/${encodeURIComponent(space.slug)}`}
@@ -203,7 +216,10 @@ export default async function RoomDetailPage({
       <SiteFooter
         siteConfig={initialLoad.cmsState.siteConfig}
         locations={initialLoad.catalog.locations}
+        footerConfig={footerConfig}
         footerStyle={theme.footerStyle}
+        theme={theme}
+        previewThemeId={initialLoad.previewThemeId}
       />
     </ThemeShell>
   );

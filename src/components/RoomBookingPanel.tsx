@@ -258,7 +258,7 @@ export function RoomBookingPanel({
             </div>
           )}
           {confirmation.pricing.discountAmount > 0 && (
-            <div className="quote-row" style={{ color: '#047857' }}>
+            <div className="quote-row" style={{ color: 'var(--success)' }}>
               <span>Ưu đãi{confirmation.voucherCode ? ` (${confirmation.voucherCode})` : ''}</span>
               <span>-{formatCurrency(confirmation.pricing.discountAmount, confirmation.pricing.currency)}</span>
             </div>
@@ -420,13 +420,13 @@ export function RoomBookingPanel({
               </div>
             )}
             {quote.promotionDiscount > 0 && (
-              <div className="quote-row" style={{ color: '#047857' }}>
+              <div className="quote-row" style={{ color: 'var(--success)' }}>
                 <span>Khuyến mãi tự động</span>
                 <span>-{formatCurrency(quote.promotionDiscount, quote.currency)}</span>
               </div>
             )}
             {quote.voucherDiscount > 0 && (
-              <div className="quote-row" style={{ color: '#047857' }}>
+              <div className="quote-row" style={{ color: 'var(--success)' }}>
                 <span>Voucher {quote.voucherCode}</span>
                 <span>-{formatCurrency(quote.voucherDiscount, quote.currency)}</span>
               </div>

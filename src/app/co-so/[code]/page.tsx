@@ -7,6 +7,10 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
 import { isAdminSession } from '@/lib/auth';
 import { buildDefaultLocationBlocks } from '@/lib/blocks/schema';
+import {
+  resolveEffectiveFooterConfig,
+  resolveEffectiveHeaderConfig,
+} from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
 
 export const dynamic = 'force-dynamic';
@@ -39,7 +43,9 @@ export default async function LocationShowcasePage({
       ? locOverride.blocks
       : buildDefaultLocationBlocks(loc, siteConfig);
 
-  const useOverlayHeader = isHeroFullBleedOverlay(blocks, scopedData.theme);
+  const headerConfig = resolveEffectiveHeaderConfig(siteConfig, locOverride);
+  const footerConfig = resolveEffectiveFooterConfig(siteConfig, scopedData.theme, locOverride);
+  const useOverlayHeader = isHeroFullBleedOverlay(blocks, scopedData.theme, headerConfig);
   const locationPath = `/co-so/${encodeURIComponent(loc.code.toLowerCase())}`;
 
   const overlayHeaderNode = useOverlayHeader ? (
@@ -47,6 +53,7 @@ export default async function LocationShowcasePage({
       siteConfig={siteConfig}
       locations={allData.catalog.locations}
       theme={scopedData.theme}
+      headerConfig={headerConfig}
       activePath={`/co-so/${loc.code.toLowerCase()}`}
       previewThemeId={scopedData.previewThemeId}
       basePathForPreview={locationPath}
@@ -81,6 +88,7 @@ export default async function LocationShowcasePage({
           siteConfig={siteConfig}
           locations={allData.catalog.locations}
           theme={scopedData.theme}
+          headerConfig={headerConfig}
           activePath={`/co-so/${loc.code.toLowerCase()}`}
           previewThemeId={scopedData.previewThemeId}
           basePathForPreview={locationPath}
@@ -103,7 +111,10 @@ export default async function LocationShowcasePage({
       <SiteFooter
         siteConfig={siteConfig}
         locations={allData.catalog.locations}
+        footerConfig={footerConfig}
         footerStyle={scopedData.theme.footerStyle}
+        theme={scopedData.theme}
+        previewThemeId={scopedData.previewThemeId}
       />
     </ThemeShell>
   );

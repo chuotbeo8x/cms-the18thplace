@@ -2,6 +2,9 @@ import type { LocationThemeOverride, SiteConfig } from '@/lib/types';
 
 export type StudioScope = 'home' | string;
 
+export const STUDIO_HEADER_ID = '__studio_header__';
+export const STUDIO_FOOTER_ID = '__studio_footer__';
+
 export interface StudioSyncPayload {
   siteConfig: SiteConfig;
   locationThemes: Record<string, LocationThemeOverride>;

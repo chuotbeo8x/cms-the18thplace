@@ -19,7 +19,13 @@ export function ThemeShell({
   const vars = themeToCssVariables(theme) as React.CSSProperties;
 
   return (
-    <div id="top" className="theme-shell" data-theme={theme.id} style={vars}>
+    <div
+      id="top"
+      className="theme-shell"
+      data-theme={theme.id}
+      data-color-mode={theme.colorMode}
+      style={vars}
+    >
       <EditorialMotion />
       {sourceMode === 'demo_snapshot' && !lomUnavailable && (
         <div className="demo-banner" role="status">
