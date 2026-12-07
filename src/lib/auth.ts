@@ -43,7 +43,7 @@ export async function verifyFirebaseAdminEmailPassword(
   password: string,
 ): Promise<boolean> {
   const apiKey = process.env.FIREBASE_WEB_API_KEY?.trim();
-  const auth = getFirebaseAuth();
+  const auth = await getFirebaseAuth();
   const allowedEmails = getAllowedFirebaseAdminEmails();
   if (!apiKey || !auth || allowedEmails.length === 0) return false;
 

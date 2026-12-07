@@ -250,7 +250,7 @@ export function getStorageDiagnostics() {
 }
 
 export async function getCmsState(): Promise<CmsState> {
-  const db = getFirestoreDb();
+  const db = await getFirestoreDb();
   if (!db) {
     return readFileStore();
   }
@@ -293,7 +293,7 @@ export async function saveSiteConfigAndThemes(input: {
     };
   }
 
-  const db = getFirestoreDb();
+  const db = await getFirestoreDb();
   if (!db) {
     const nextState: CmsState = {
       ...current,
@@ -359,7 +359,7 @@ export async function upsertRoomEditorialProfile(
     updatedAt: new Date().toISOString(),
   };
 
-  const db = getFirestoreDb();
+  const db = await getFirestoreDb();
   if (!db) {
     current.roomProfiles[lomSpaceId] = next;
     await writeFileStore(current);
@@ -402,7 +402,7 @@ export async function upsertCmsPost(
     updatedAt: now,
   };
 
-  const db = getFirestoreDb();
+  const db = await getFirestoreDb();
   if (!db) {
     const others = current.posts.filter((p) => p.id !== next.id);
     current.posts = [next, ...others];
@@ -416,7 +416,7 @@ export async function upsertCmsPost(
 }
 
 export async function deleteCmsPost(id: string): Promise<boolean> {
-  const db = getFirestoreDb();
+  const db = await getFirestoreDb();
   if (!db) {
     const current = await getCmsState();
     const before = current.posts.length;
