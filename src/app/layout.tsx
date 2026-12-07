@@ -1,9 +1,22 @@
 import type { Metadata } from "next";
-import { Be_Vietnam_Pro, Lora, Playfair_Display } from "next/font/google";
+import {
+  Be_Vietnam_Pro,
+  Cormorant_Garamond,
+  Lora,
+  Playfair_Display,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "./globals.css";
 
 const playfair = Playfair_Display({
   variable: "--font-display",
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+});
+
+const cormorant = Cormorant_Garamond({
+  variable: "--font-cormorant",
+  weight: ["400", "500", "600", "700"],
   subsets: ["latin", "vietnamese"],
   display: "swap",
 });
@@ -16,6 +29,13 @@ const lora = Lora({
 
 const beVietnamPro = Be_Vietnam_Pro({
   variable: "--font-sans",
+  weight: ["400", "500", "600", "700"],
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+});
+
+const plusJakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   weight: ["400", "500", "600", "700"],
   subsets: ["latin", "vietnamese"],
   display: "swap",
@@ -34,7 +54,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="vi"
-      className={`${playfair.variable} ${lora.variable} ${beVietnamPro.variable}`}
+      className={`${playfair.variable} ${cormorant.variable} ${lora.variable} ${beVietnamPro.variable} ${plusJakarta.variable}`}
     >
       <body>{children}</body>
     </html>

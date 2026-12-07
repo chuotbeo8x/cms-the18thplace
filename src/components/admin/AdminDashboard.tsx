@@ -2,17 +2,22 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
-import { ArrowDown, ArrowUp, ExternalLink, Lock, LogOut, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import { ExternalLink, Lock, LogOut, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
+import {
+  ThemeBlockStudio,
+  type StudioWorkspacePatch,
+} from '@/components/admin/studio/ThemeBlockStudio';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { formatCurrency } from '@/lib/format';
-import { THEME_PRESETS } from '@/lib/themes';
 import type {
   CmsPost,
   LocationThemeOverride,
   MergedCatalogResult,
   MergedSpace,
+  SavedThemePreset,
   SiteConfig,
-  ThemeId,
+  StudioDraftPayload,
+  StudioSnapshot,
 } from '@/lib/types';
 
 interface StorageDiagnostics {
@@ -26,6 +31,9 @@ interface AdminStatePayload {
   catalog: MergedCatalogResult;
   siteConfig: SiteConfig;
   locationThemes: Record<string, LocationThemeOverride>;
+  draft?: StudioDraftPayload | null;
+  savedThemes?: SavedThemePreset[];
+  snapshots?: StudioSnapshot[];
   storage?: StorageDiagnostics;
 }
 
@@ -109,12 +117,10 @@ export function AdminDashboard({
   const [previewPostMd, setPreviewPostMd] = useState(false);
 
   const [siteDraft, setSiteDraft] = useState<SiteConfig | null>(null);
-  const [locationThemesDraft, setLocationThemesDraft] = useState<Record<string, LocationThemeOverride>>({});
 
   function applyLoadedPayload(data: AdminStatePayload) {
     setState(data);
     setSiteDraft(data.siteConfig);
-    setLocationThemesDraft(data.locationThemes);
 
     const firstSpace = data.catalog.spaces[0];
     if (firstSpace) {
@@ -439,6 +445,23 @@ export function AdminDashboard({
     }
   }
 
+  function handleWorkspaceUpdated(patch: StudioWorkspacePatch) {
+    setState((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        ...(patch.siteConfig !== undefined ? { siteConfig: patch.siteConfig } : {}),
+        ...(patch.locationThemes !== undefined ? { locationThemes: patch.locationThemes } : {}),
+        ...(patch.draft !== undefined ? { draft: patch.draft } : {}),
+        ...(patch.savedThemes !== undefined ? { savedThemes: patch.savedThemes } : {}),
+        ...(patch.snapshots !== undefined ? { snapshots: patch.snapshots } : {}),
+      };
+    });
+    if (patch.siteConfig) {
+      setSiteDraft(patch.siteConfig);
+    }
+  }
+
   async function handleSaveThemeAndBrand(e: React.FormEvent) {
     e.preventDefault();
     if (!siteDraft) return;
@@ -449,30 +472,33 @@ export function AdminDashboard({
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          siteConfig: siteDraft,
-          locationThemes: locationThemesDraft,
+          mode: 'brand',
+          siteConfig: {
+            brandName: siteDraft.brandName,
+            tagline: siteDraft.tagline,
+            heroTitle: siteDraft.heroTitle,
+            heroImageUrl: siteDraft.heroImageUrl,
+            storyMarkdown: siteDraft.storyMarkdown,
+            contactPhone: siteDraft.contactPhone,
+            contactEmail: siteDraft.contactEmail,
+            contactAddress: siteDraft.contactAddress,
+            footerNote: siteDraft.footerNote,
+          },
         }),
       });
       const json = await res.json();
       if (!res.ok) {
-        setNotice({ tone: 'err', text: json.message || 'Không lưu được giao diện.' });
+        setNotice({ tone: 'err', text: json.message || 'Không lưu được thông tin thương hiệu.' });
       } else {
-        setNotice({ tone: 'ok', text: 'Đã cập nhật giao diện & thông tin thương hiệu cho website.' });
+        setNotice({
+          tone: 'ok',
+          text: 'Đã cập nhật thông tin thương hiệu cho website (bản nháp Studio không bị ảnh hưởng).',
+        });
         await reloadState();
       }
     } finally {
       setSaving(false);
     }
-  }
-
-  function moveSection(index: number, delta: -1 | 1) {
-    if (!siteDraft) return;
-    const nextIdx = index + delta;
-    if (nextIdx < 0 || nextIdx >= siteDraft.sections.length) return;
-    const copy = [...siteDraft.sections];
-    const [item] = copy.splice(index, 1);
-    copy.splice(nextIdx, 0, item);
-    setSiteDraft({ ...siteDraft, sections: copy });
   }
 
   return (
@@ -511,7 +537,10 @@ export function AdminDashboard({
         </div>
       </header>
 
-      <main className="container" style={{ paddingBottom: '3rem' }}>
+      <main
+        className={activeTab === 'themes' ? 'studio-host-container' : 'container'}
+        style={{ paddingBottom: '3rem' }}
+      >
         <div
           style={{
             marginTop: '1rem',
@@ -558,7 +587,7 @@ export function AdminDashboard({
             className={`admin-tab ${activeTab === 'themes' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('themes')}
           >
-            3. Multiple Theme & Custom Theme
+            3. Visual Theme &amp; Block Studio
           </button>
           <button
             type="button"
@@ -1122,279 +1151,36 @@ export function AdminDashboard({
           </div>
         )}
 
-        {/* TAB 3: MULTIPLE THEME & CUSTOM THEME */}
-        {state && siteDraft && activeTab === 'themes' && (
-          <form onSubmit={handleSaveThemeAndBrand} className="admin-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
-            <div>
-              <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.15rem' }}>
-                Chọn giao diện chính (Multiple Theme)
-              </h2>
-              <div className="cards-grid">
-                {Object.values(THEME_PRESETS).map((preset) => {
-                  const active = siteDraft.themeId === preset.id;
-                  return (
-                    <button
-                      key={preset.id}
-                      type="button"
-                      onClick={() => setSiteDraft({ ...siteDraft, themeId: preset.id })}
-                      className={`admin-list-item ${active ? 'is-active' : ''}`}
-                      style={{ padding: '1rem' }}
-                    >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <strong style={{ fontSize: '1rem' }}>{preset.name}</strong>
-                        <span style={{ display: 'inline-flex', gap: '4px' }}>
-                          {[preset.bg, preset.primary, preset.accent].map((c) => (
-                            <span
-                              key={c}
-                              style={{
-                                width: '16px',
-                                height: '16px',
-                                borderRadius: '999px',
-                                background: c,
-                                border: '1px solid #cbd5e1',
-                              }}
-                            />
-                          ))}
-                        </span>
-                      </div>
-                      <span style={{ fontSize: '0.84rem', color: '#4b5563' }}>{preset.description}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.75rem' }}>
-                <h2 style={{ margin: 0, fontSize: '1.15rem' }}>
-                  Tùy biến nâng cao (Custom Theme)
-                </h2>
-                <button
-                  type="button"
-                  className="btn btn-secondary"
-                  style={{ minHeight: '36px', fontSize: '0.82rem' }}
-                  onClick={() => setSiteDraft({ ...siteDraft, customTheme: {} })}
-                >
-                  Khôi phục màu gốc của Theme
-                </button>
-              </div>
-
-              <div className="admin-grid-2">
-                {(
-                  [
-                    ['primary', 'Màu nút & điểm nhấn chính (Primary)'],
-                    ['accent', 'Màu nhấn phụ (Accent)'],
-                    ['bg', 'Màu nền tổng thể (Background)'],
-                    ['surface', 'Màu thẻ nội dung (Surface)'],
-                  ] as const
-                ).map(([field, label]) => {
-                  const presetBase = THEME_PRESETS[siteDraft.themeId];
-                  const val = siteDraft.customTheme[field] || presetBase[field];
-                  return (
-                    <div key={field} className="field-group">
-                      <label className="field-label" htmlFor={`color-${field}`}>
-                        {label}
-                      </label>
-                      <div style={{ display: 'flex', gap: '0.5rem' }}>
-                        <input
-                          id={`color-${field}`}
-                          type="color"
-                          value={val}
-                          onChange={(e) =>
-                            setSiteDraft({
-                              ...siteDraft,
-                              customTheme: { ...siteDraft.customTheme, [field]: e.target.value.toUpperCase() },
-                            })
-                          }
-                          style={{ width: '56px', height: '44px', padding: '2px', borderRadius: '6px', border: '1px solid #d1d5db' }}
-                        />
-                        <input
-                          type="text"
-                          className="field-input"
-                          value={val}
-                          onChange={(e) =>
-                            setSiteDraft({
-                              ...siteDraft,
-                              customTheme: { ...siteDraft.customTheme, [field]: e.target.value.toUpperCase() },
-                            })
-                          }
-                        />
-                      </div>
-                    </div>
-                  );
-                })}
-
-                <div className="field-group">
-                  <label className="field-label" htmlFor="font-pairing">
-                    Bộ phông chữ
-                  </label>
-                  <select
-                    id="font-pairing"
-                    className="field-select"
-                    value={siteDraft.customTheme.fontPairing ?? THEME_PRESETS[siteDraft.themeId].fontPairing}
-                    onChange={(e) =>
-                      setSiteDraft({
-                        ...siteDraft,
-                        customTheme: {
-                          ...siteDraft.customTheme,
-                          fontPairing: e.target.value as SiteConfig['customTheme']['fontPairing'],
-                        },
-                      })
-                    }
-                  >
-                    <option value="editorial_serif">Playfair Display + Be Vietnam Pro (Sang trọng)</option>
-                    <option value="warm_humanist">Lora + Be Vietnam Pro (Ấm áp bản địa)</option>
-                    <option value="modern_sans">Be Vietnam Pro (Tối giản hiện đại)</option>
-                  </select>
-                </div>
-
-                <div className="field-group">
-                  <label className="field-label" htmlFor="radius-preset">
-                    Độ bo góc thẻ & nút
-                  </label>
-                  <select
-                    id="radius-preset"
-                    className="field-select"
-                    value={siteDraft.customTheme.radius ?? THEME_PRESETS[siteDraft.themeId].radius}
-                    onChange={(e) =>
-                      setSiteDraft({
-                        ...siteDraft,
-                        customTheme: {
-                          ...siteDraft.customTheme,
-                          radius: e.target.value as SiteConfig['customTheme']['radius'],
-                        },
-                      })
-                    }
-                  >
-                    <option value="sharp">Vuông vức sắc nét</option>
-                    <option value="soft">Bo mềm cân bằng</option>
-                    <option value="rounded">Bo tròn thân thiện</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            <div>
-              <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.15rem' }}>
-                Theme riêng theo từng mã cơ sở LOM (/co-so/[mã])
-              </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.6rem' }}>
-                {state.catalog.locations.map((loc) => {
-                  const code = loc.code.toUpperCase();
-                  const currentOverride = locationThemesDraft[code]?.themeId ?? '';
-                  return (
-                    <div
-                      key={loc.id}
-                      style={{
-                        display: 'flex',
-                        justifyContent: 'space-between',
-                        alignItems: 'center',
-                        flexWrap: 'wrap',
-                        gap: '0.75rem',
-                        padding: '0.75rem 1rem',
-                        borderRadius: '8px',
-                        border: '1px solid #e5e7eb',
-                      }}
-                    >
-                      <div>
-                        <strong>{loc.name}</strong> ({code})
-                      </div>
-                      <select
-                        className="field-select"
-                        style={{ width: '240px' }}
-                        value={currentOverride}
-                        onChange={(e) => {
-                          const val = e.target.value as ThemeId | '';
-                          setLocationThemesDraft((prev) => {
-                            const copy = { ...prev };
-                            if (!val) delete copy[code];
-                            else copy[code] = { locationCode: code, themeId: val };
-                            return copy;
-                          });
-                        }}
-                      >
-                        <option value="">Dùng chung theme toàn website</option>
-                        <option value="boutique">Indochine Boutique</option>
-                        <option value="homestay">Nhiệt Đới Mộc Mạc</option>
-                        <option value="minimal">Tối Giản Hiện Đại</option>
-                      </select>
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-
-            <div>
-              <h2 style={{ margin: '0 0 0.75rem', fontSize: '1.15rem' }}>
-                Thứ tự & Bật/Tắt các khối trên Trang chủ
-              </h2>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-                {siteDraft.sections.map((sec, idx) => (
-                  <div
-                    key={sec.id}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: '0.75rem',
-                      padding: '0.65rem 0.9rem',
-                      borderRadius: '8px',
-                      border: '1px solid #e5e7eb',
-                    }}
-                  >
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem' }}>
-                      <input
-                        type="checkbox"
-                        checked={sec.enabled}
-                        onChange={(e) => {
-                          const next = [...siteDraft.sections];
-                          next[idx] = { ...sec, enabled: e.target.checked };
-                          setSiteDraft({ ...siteDraft, sections: next });
-                        }}
-                      />
-                      <strong>{sec.id}</strong>
-                    </label>
-                    <div style={{ display: 'flex', gap: '0.35rem' }}>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        style={{ minHeight: '36px', padding: '0.25rem 0.6rem' }}
-                        disabled={idx === 0}
-                        onClick={() => moveSection(idx, -1)}
-                        aria-label={`Đưa khối ${sec.id} lên`}
-                      >
-                        <ArrowUp size={15} />
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-secondary"
-                        style={{ minHeight: '36px', padding: '0.25rem 0.6rem' }}
-                        disabled={idx === siteDraft.sections.length - 1}
-                        onClick={() => moveSection(idx, 1)}
-                        aria-label={`Đưa khối ${sec.id} xuống`}
-                      >
-                        <ArrowDown size={15} />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              className="btn btn-primary"
-              style={{ background: '#143628', color: '#fff', alignSelf: 'flex-start' }}
-              disabled={saving}
-            >
-              {saving ? 'Đang áp dụng...' : 'Lưu giao diện & Theme'}
-            </button>
-          </form>
+        {/* TAB 3: VISUAL THEME & BLOCK STUDIO */}
+        {state && activeTab === 'themes' && (
+          <ThemeBlockStudio
+            catalog={state.catalog}
+            publishedSiteConfig={state.siteConfig}
+            publishedLocationThemes={state.locationThemes}
+            initialDraft={state.draft ?? null}
+            initialSavedThemes={state.savedThemes ?? []}
+            initialSnapshots={state.snapshots ?? []}
+            onWorkspaceUpdated={handleWorkspaceUpdated}
+            onStateChanged={reloadState}
+            onNotice={setNotice}
+          />
         )}
 
         {/* TAB 4: THUONG HIEU & KET NOI LOM */}
         {state && siteDraft && activeTab === 'brand' && (
           <form onSubmit={handleSaveThemeAndBrand} className="admin-panel" style={{ display: 'flex', flexDirection: 'column', gap: '1rem' }}>
+            <div
+              style={{
+                padding: '0.7rem 0.9rem',
+                borderRadius: '8px',
+                background: '#f8fafc',
+                border: '1px solid #e2e8f0',
+                fontSize: '0.82rem',
+                color: '#475569',
+              }}
+            >
+              Lưu thông tin tại đây sẽ cập nhật trực tiếp thông tin thương hiệu &amp; liên hệ của website mà <strong>không làm xuất bản hay ghi đè bản nháp Studio</strong>. Riêng tiêu đề/ảnh Hero và nội dung Câu chuyện thương hiệu trên các trang đã tùy biến khối có thể chỉnh trực tiếp trong <strong>Tab 3 — Visual Theme &amp; Block Studio</strong>.
+            </div>
             <div className="readonly-spec-grid">
               <div>
                 <div style={{ color: '#6b7280', fontSize: '0.75rem' }}>Chế độ nguồn LOM</div>

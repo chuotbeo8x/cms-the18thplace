@@ -4,15 +4,38 @@ import path from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { PUT as putAdminRoom } from '@/app/api/admin/rooms/[lomSpaceId]/route';
 import { POST as postAdminPost } from '@/app/api/admin/posts/route';
-import { PUT as putAdminTheme } from '@/app/api/admin/theme/route';
+import { GET as getAdminState } from '@/app/api/admin/state/route';
+import { DELETE as deleteAdminTheme, PUT as putAdminTheme } from '@/app/api/admin/theme/route';
+import {
+  GET as getAdminThemePresets,
+  PUT as putAdminThemePresets,
+} from '@/app/api/admin/theme/presets/route';
+import {
+  GET as getAdminThemeSnapshots,
+  POST as postAdminThemeSnapshots,
+} from '@/app/api/admin/theme/snapshots/route';
 import { POST as postAdminUpload } from '@/app/api/admin/upload/route';
 import { GET as getPublicCatalog } from '@/app/api/lom/catalog/route';
 import { GET as getPublicCalendar } from '@/app/api/lom/calendar/route';
 import { POST as postPublicQuote } from '@/app/api/lom/quote/route';
 import { POST as postPublicBooking } from '@/app/api/lom/bookings/route';
+import { isStudioPreviewMessage } from '@/components/admin/studio/protocol';
 import { ADMIN_SESSION_COOKIE, createSessionToken, verifySessionToken } from '@/lib/auth';
+import {
+  blocksToLegacySections,
+  legacySectionsToBlocks,
+  MAX_BLOCKS_PER_PAGE,
+  sanitizeMapEmbedUrl,
+  sanitizePageBlocks,
+  sanitizeVideoEmbedUrl,
+} from '@/lib/blocks/schema';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
-import { readStateFromFirestore } from '@/lib/cms-store';
+import {
+  getCmsState,
+  getStudioWorkspaceData,
+  MAX_LOCATION_THEMES,
+  readStateFromFirestore,
+} from '@/lib/cms-store';
 import {
   DEMO_LOCATION_HN_ID,
   DEMO_SPACE_HN_101_ID,
@@ -21,7 +44,14 @@ import {
 } from '@/lib/lom-client';
 import { parseSafeMarkdown } from '@/lib/markdown';
 import { validateImageBuffer } from '@/lib/media-upload';
-import { resolveEffectiveTheme, sanitizeThemeOverrides, themeToCssVariables } from '@/lib/themes';
+import {
+  computeContrastRatio,
+  isWcagAaPass,
+  pickReadableInk,
+  resolveEffectiveTheme,
+  sanitizeThemeOverrides,
+  themeToCssVariables,
+} from '@/lib/themes';
 import type { CmsState, LomCatalogResponse } from '@/lib/types';
 
 let tempDir: string;
@@ -492,5 +522,519 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
       'Suite từ Firestore',
     );
     expect(mergedFromFs.posts[0].attachedSpaceIds).toEqual([DEMO_SPACE_HN_101_ID]);
+  });
+});
+
+describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nháp/Xuất bản', () => {
+  it('làm sạch schema 16 khối: chặn XSS, URL độc hại, CSS injection, giới hạn 25 khối và khóa 1 chiều phòng LOM', () => {
+    // 1. Video & Map embed sanitizer
+    expect(sanitizeVideoEmbedUrl('https://youtu.be/dQw4w9WgXcQ')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+    expect(sanitizeVideoEmbedUrl('https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=10')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+    expect(sanitizeVideoEmbedUrl('https://www.youtube.com/shorts/dQw4w9WgXcQ')).toBe(
+      'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ',
+    );
+    expect(sanitizeVideoEmbedUrl('https://vimeo.com/76979871')).toBe(
+      'https://player.vimeo.com/video/76979871',
+    );
+    expect(sanitizeVideoEmbedUrl('javascript:alert(1)')).toBe('');
+    expect(sanitizeVideoEmbedUrl('https://evil.example.com/embed/abc')).toBe('');
+    expect(sanitizeVideoEmbedUrl('data:text/html,<script>alert(1)</script>')).toBe('');
+
+    expect(sanitizeMapEmbedUrl('https://evil.example.com/maps/embed?pb=123')).toBe('');
+    expect(sanitizeMapEmbedUrl('javascript:alert(1)')).toBe('');
+    expect(
+      sanitizeMapEmbedUrl('https://www.google.com/maps/embed?pb=!1m18!1m12'),
+    ).toBe('https://www.google.com/maps/embed?pb=!1m18!1m12');
+    expect(sanitizeMapEmbedUrl('https://evil.example.com/maps', '18 Hàng Bạc, Hà Nội')).toContain(
+      'https://maps.google.com/maps?q=',
+    );
+
+    // 2. SanitizePageBlocks: rich_text XSS/href, CSS injection in customBg, LOM rooms invariant
+    const sanitized = sanitizePageBlocks([
+      {
+        instanceId: 'blk_rt_1',
+        type: 'rich_text',
+        enabled: true,
+        variant: 'invalid_variant',
+        style: {
+          tone: 'surface',
+          customBg: '#FFF; background:url(javascript:alert(1))',
+        },
+        props: {
+          title: 'Giới thiệu',
+          markdown: '<script>alert(1)</script>\n\nĐoạn **an toàn** [xấu](javascript:alert(2))',
+          ctaLabel: 'Bấm ngay',
+          ctaHref: 'javascript:alert(3)',
+          imageUrl: 'javascript:alert(4)',
+        },
+      },
+      {
+        instanceId: 'blk_rooms_1',
+        type: 'rooms',
+        enabled: true,
+        variant: 'grid_only',
+        style: {
+          customBg: '#f8f5ef',
+        },
+        props: {
+          title: 'Phòng thật',
+          locationCode: 'hn',
+          columns: 3,
+          maxItems: 8,
+          // Cố tình chèn phòng ảo và giá ảo -> phải bị loại bỏ hoàn toàn
+          spaces: [{ id: 'fake-room', name: 'Phòng ảo', nightlyRate: 1 }],
+          nightlyRate: 99,
+          customPrices: { [DEMO_SPACE_HN_101_ID]: 1 },
+        },
+      },
+      {
+        instanceId: 'blk_vid_1',
+        type: 'video_showcase',
+        enabled: true,
+        variant: 'cinematic_wide',
+        props: {
+          title: 'Video',
+          videoUrl: 'https://malicious.site/video.mp4',
+        },
+      },
+    ]);
+
+    expect(sanitized).toHaveLength(3);
+    const rt = sanitized[0];
+    expect(rt.variant).toBe('centered'); // fallback variant hợp lệ đầu tiên
+    expect(rt.style?.customBg).toBeUndefined(); // chặn CSS injection
+    expect(rt.props.ctaHref).toBe(''); // chặn javascript: href
+    expect(rt.props.imageUrl).toBe(''); // chặn javascript: image
+    // Khi đi qua SafeMarkdown không có link nguy hiểm hay HTML thực thi
+    const parsedMd = parseSafeMarkdown(String(rt.props.markdown));
+    expect(parsedMd.some((b) => b.type === 'p' && b.segments.some((s) => s.type === 'link'))).toBe(false);
+
+    const roomsBlk = sanitized[1];
+    expect(roomsBlk.style?.customBg).toBe('#F8F5EF');
+    expect(roomsBlk.props.locationCode).toBe('HN');
+    expect(roomsBlk.props.columns).toBe(3);
+    expect('spaces' in roomsBlk.props).toBe(false);
+    expect('nightlyRate' in roomsBlk.props).toBe(false);
+    expect('customPrices' in roomsBlk.props).toBe(false);
+
+    const vidBlk = sanitized[2];
+    expect(vidBlk.props.videoUrl).toBe('');
+
+    // 3. Giới hạn tối đa MAX_BLOCKS_PER_PAGE = 25 khối
+    const overflowInput = Array.from({ length: 40 }, (_, i) => ({
+      instanceId: `blk_spacer_${i}`,
+      type: 'spacer_divider',
+      enabled: true,
+      variant: 'hairline',
+      props: { heightPx: 24 },
+    }));
+    expect(sanitizePageBlocks(overflowInput)).toHaveLength(MAX_BLOCKS_PER_PAGE);
+  });
+
+  it('tương thích ngược legacySectionsToBlocks <-> blocksToLegacySections', () => {
+    const legacy = [
+      { id: 'hero' as const, enabled: true },
+      { id: 'rooms' as const, enabled: true, title: 'Hạng phòng nổi bật', subtitle: 'Đồng bộ LOM' },
+      { id: 'promotions' as const, enabled: false },
+      { id: 'contact' as const, enabled: true, title: 'Liên hệ lễ tân' },
+    ];
+    const blocks = legacySectionsToBlocks(legacy, {
+      brandName: 'The 18th Place',
+      heroTitle: 'Tiêu đề Hero',
+      heroImageUrl: '/images/hero-courtyard.jpg',
+    });
+
+    expect(blocks.map((b) => b.type)).toEqual(['hero', 'rooms', 'promotions', 'contact']);
+    expect(blocks[0].props.title).toBe('Tiêu đề Hero');
+    expect(blocks[1].props.title).toBe('Hạng phòng nổi bật');
+    expect(blocks[2].enabled).toBe(false);
+
+    const roundTripped = blocksToLegacySections(blocks);
+    expect(roundTripped.find((s) => s.id === 'rooms')).toMatchObject({
+      id: 'rooms',
+      enabled: true,
+      title: 'Hạng phòng nổi bật',
+    });
+    expect(roundTripped.find((s) => s.id === 'promotions')?.enabled).toBe(false);
+    expect(roundTripped.find((s) => s.id === 'articles')?.enabled).toBe(false);
+  });
+
+  it('hỗ trợ mở rộng token giao diện (fontScale, shadowStyle, sectionDensity, footerStyle, luxury_cormorant, pill) & WCAG AA', () => {
+    const overrides = sanitizeThemeOverrides({
+      primary: '#234232',
+      primaryInk: '#FFFFFF',
+      fontPairing: 'luxury_cormorant',
+      fontScale: 'editorial_large',
+      radius: 'pill',
+      shadowStyle: 'elevated',
+      sectionDensity: 'cozy',
+      headerStyle: 'solid',
+      footerStyle: 'compact',
+    });
+
+    const effective = resolveEffectiveTheme({ themeId: 'boutique', customTheme: overrides });
+    expect(effective.fontPairing).toBe('luxury_cormorant');
+    expect(effective.fontScale).toBe('editorial_large');
+    expect(effective.radius).toBe('pill');
+    expect(effective.shadowStyle).toBe('elevated');
+    expect(effective.sectionDensity).toBe('cozy');
+    expect(effective.headerStyle).toBe('solid');
+    expect(effective.footerStyle).toBe('compact');
+
+    const vars = themeToCssVariables(effective);
+    expect(vars['--theme-font-scale']).toBe('1.08');
+    expect(vars['--theme-space-unit']).toBe('0.82');
+    expect(vars['--theme-radius-lg']).toBe('32px');
+    expect(vars['--theme-font-display']).toContain('--font-cormorant');
+    expect(vars['--shadow-card']).toContain('48px');
+
+    // WCAG AA contrast helpers
+    expect(computeContrastRatio('#234232', '#FFFFFF')).toBeGreaterThan(10);
+    expect(isWcagAaPass('#234232', '#FFFFFF')).toBe(true);
+    expect(isWcagAaPass('#EEEEEE', '#FFFFFF')).toBe(false);
+    expect(pickReadableInk('#234232')).toBe('#FFFFFF');
+    expect(pickReadableInk('#F8F5EF')).toBe('#111827');
+  });
+
+  it('kiểm thử đầy đủ API Studio: Lưu nháp không ghi đè bản xuất bản, Xuất bản tạo snapshot, Hủy nháp, Presets & Khôi phục snapshot', async () => {
+    // 1. Xuất bản cấu hình gốc V1
+    const pubV1 = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'publish',
+          snapshotLabel: 'Bản gốc V1',
+          siteConfig: {
+            themeId: 'boutique',
+            customTheme: { primary: '#234232', footerStyle: 'editorial_giant' },
+            blocks: [
+              {
+                instanceId: 'blk_hero_v1',
+                type: 'hero',
+                enabled: true,
+                variant: 'full_bleed',
+                props: { title: 'Tiêu đề bản V1' },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(pubV1.status).toBe(200);
+    const pubV1Json = await pubV1.json();
+    expect(pubV1Json.mode).toBe('publish');
+    expect(pubV1Json.snapshot.label).toBe('Bản gốc V1');
+    const v1SnapshotId = pubV1Json.snapshot.id as string;
+
+    // 2. Lưu bản nháp (mode: 'draft') -> KHÔNG được ghi đè bản đang xuất bản công khai!
+    const draftRes = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'draft',
+          siteConfig: {
+            themeId: 'minimal',
+            customTheme: { primary: '#0F172A', footerStyle: 'compact' },
+            blocks: [
+              {
+                instanceId: 'blk_hero_draft',
+                type: 'hero',
+                enabled: true,
+                variant: 'minimal_compact',
+                props: { title: 'Tiêu đề bản Nháp' },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(draftRes.status).toBe(200);
+    const draftJson = await draftRes.json();
+    expect(draftJson.mode).toBe('draft');
+    expect(draftJson.draft.siteConfig.themeId).toBe('minimal');
+
+    // Đọc getCmsState() (bản công khai) vẫn phải là V1 (boutique)!
+    const liveAfterDraft = await getCmsState();
+    expect(liveAfterDraft.siteConfig.themeId).toBe('boutique');
+    expect(liveAfterDraft.siteConfig.blocks?.[0]?.props.title).toBe('Tiêu đề bản V1');
+
+    // /api/admin/state trả về cả siteConfig published lẫn draft
+    const stateRes = await getAdminState(
+      new Request('http://localhost/api/admin/state', { headers: adminHeaders() }),
+    );
+    expect(stateRes.status).toBe(200);
+    const stateJson = await stateRes.json();
+    expect(stateJson.siteConfig.themeId).toBe('boutique');
+    expect(stateJson.draft.siteConfig.themeId).toBe('minimal');
+
+    // 3. Hủy bản nháp (DELETE /api/admin/theme)
+    const delDraftRes = await deleteAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'DELETE',
+        headers: adminHeaders(),
+      }),
+    );
+    expect(delDraftRes.status).toBe(200);
+    expect(await delDraftRes.json()).toMatchObject({ discarded: true, draft: null });
+
+    // 4. Xuất bản V2 rồi khôi phục V1 qua /api/admin/theme/snapshots
+    const pubV2 = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'publish',
+          snapshotLabel: 'Bản mùa hè V2',
+          siteConfig: {
+            themeId: 'homestay',
+            customTheme: { primary: '#A84B32', footerStyle: 'compact' },
+          },
+        }),
+      }),
+    );
+    expect(pubV2.status).toBe(200);
+
+    const listSnapsRes = await getAdminThemeSnapshots(
+      new Request('http://localhost/api/admin/theme/snapshots', { headers: adminHeaders() }),
+    );
+    expect(listSnapsRes.status).toBe(200);
+    const listSnapsJson = await listSnapsRes.json();
+    expect(listSnapsJson.snapshots.length).toBeGreaterThanOrEqual(2);
+
+    // Khôi phục V1 vào nháp (live vẫn là V2 homestay)
+    const restoreDraftRes = await postAdminThemeSnapshots(
+      new Request('http://localhost/api/admin/theme/snapshots', {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ snapshotId: v1SnapshotId, mode: 'draft' }),
+      }),
+    );
+    expect(restoreDraftRes.status).toBe(200);
+    const restoreDraftJson = await restoreDraftRes.json();
+    expect(restoreDraftJson.mode).toBe('draft');
+    expect(restoreDraftJson.draft.siteConfig.themeId).toBe('boutique');
+    expect((await getCmsState()).siteConfig.themeId).toBe('homestay');
+
+    // Khôi phục V1 & Xuất bản ngay
+    const restorePubRes = await postAdminThemeSnapshots(
+      new Request('http://localhost/api/admin/theme/snapshots', {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ snapshotId: v1SnapshotId, mode: 'publish' }),
+      }),
+    );
+    expect(restorePubRes.status).toBe(200);
+    expect((await getCmsState()).siteConfig.themeId).toBe('boutique');
+
+    // Snapshot không tồn tại -> 404
+    const missingSnapRes = await postAdminThemeSnapshots(
+      new Request('http://localhost/api/admin/theme/snapshots', {
+        method: 'POST',
+        headers: adminHeaders(),
+        body: JSON.stringify({ snapshotId: 'snap_does_not_exist', mode: 'draft' }),
+      }),
+    );
+    expect(missingSnapRes.status).toBe(404);
+
+    // 5. Saved Theme Presets API (chặn 401 khi chưa đăng nhập + lưu/đọc sạch)
+    const unauthPresetRes = await getAdminThemePresets(
+      new Request('http://localhost/api/admin/theme/presets'),
+    );
+    expect(unauthPresetRes.status).toBe(401);
+
+    const savePresetsRes = await putAdminThemePresets(
+      new Request('http://localhost/api/admin/theme/presets', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          presets: [
+            {
+              id: 'preset_tet_2027',
+              name: 'Tết Ấm Áp 2027',
+              description: 'Đỏ trầm và vàng đồng',
+              baseThemeId: 'boutique',
+              overrides: {
+                primary: '#7F1D1D',
+                accent: 'invalid;color', // bị lọc bỏ
+                fontPairing: 'luxury_cormorant',
+              },
+            },
+          ],
+        }),
+      }),
+    );
+    expect(savePresetsRes.status).toBe(200);
+    const savedPresetsJson = await savePresetsRes.json();
+    expect(savedPresetsJson.presets).toHaveLength(1);
+    expect(savedPresetsJson.presets[0].overrides.primary).toBe('#7F1D1D');
+    expect(savedPresetsJson.presets[0].overrides.accent).toBeUndefined();
+
+    const getPresetsRes = await getAdminThemePresets(
+      new Request('http://localhost/api/admin/theme/presets', { headers: adminHeaders() }),
+    );
+    expect(getPresetsRes.status).toBe(200);
+    const getPresetsJson = await getPresetsRes.json();
+    expect(getPresetsJson.presets[0].id).toBe('preset_tet_2027');
+  });
+
+  it('bảo vệ chống hồi quy: lưu Tab 4 / legacy PUT không làm xuất bản nháp Studio, lọc locationCode chặt & kiểm tra delta postMessage', async () => {
+    // 1. Thiết lập bản published rõ ràng
+    const pubBase = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'publish',
+          snapshotLabel: 'Baseline Live',
+          siteConfig: {
+            themeId: 'boutique',
+            heroTitle: 'LIVE_PUBLISHED_HERO',
+            contactPhone: '024 1111 1111',
+            blocks: [
+              {
+                instanceId: 'blk_live_hero',
+                type: 'hero',
+                enabled: true,
+                variant: 'full_bleed',
+                props: { title: 'LIVE_PUBLISHED_HERO' },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(pubBase.status).toBe(200);
+
+    // 2. Lưu bản nháp Studio chưa xuất bản
+    const draftSave = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'draft',
+          siteConfig: {
+            themeId: 'minimal',
+            heroTitle: 'UNPUBLISHED_DRAFT',
+            blocks: [
+              {
+                instanceId: 'blk_draft_hero',
+                type: 'hero',
+                enabled: true,
+                variant: 'minimal_compact',
+                props: { title: 'UNPUBLISHED_DRAFT' },
+              },
+            ],
+          },
+        }),
+      }),
+    );
+    expect(draftSave.status).toBe(200);
+
+    // 3. Gọi legacy PUT /api/admin/theme (không truyền mode) chỉ sửa contactPhone
+    const legacyPut = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          siteConfig: { contactPhone: '024 2222 2222' },
+        }),
+      }),
+    );
+    expect(legacyPut.status).toBe(200);
+
+    // Xác nhận bản published KHÔNG dính 'UNPUBLISHED_DRAFT' và draft vẫn còn nguyên
+    const liveAfterLegacy = await getCmsState();
+    expect(liveAfterLegacy.siteConfig.contactPhone).toBe('024 2222 2222');
+    expect(liveAfterLegacy.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
+    expect(liveAfterLegacy.siteConfig.themeId).toBe('boutique');
+    expect(liveAfterLegacy.siteConfig.blocks?.[0]?.props.title).toBe('LIVE_PUBLISHED_HERO');
+
+    const wsAfterLegacy = await getStudioWorkspaceData();
+    expect(wsAfterLegacy.draft).not.toBeNull();
+    expect(wsAfterLegacy.draft?.siteConfig.heroTitle).toBe('UNPUBLISHED_DRAFT');
+
+    // 4. Gọi mode: 'brand' (từ Tab 4) -> cũng không được đụng hay xuất bản draft
+    const brandPut = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          mode: 'brand',
+          siteConfig: { contactPhone: '024 3333 3333' },
+        }),
+      }),
+    );
+    expect(brandPut.status).toBe(200);
+    const liveAfterBrand = await getCmsState();
+    expect(liveAfterBrand.siteConfig.contactPhone).toBe('024 3333 3333');
+    expect(liveAfterBrand.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
+    expect((await getStudioWorkspaceData()).draft?.siteConfig.heroTitle).toBe('UNPUBLISHED_DRAFT');
+
+    // 5. Lọc chặt locationCode (/^[A-Z0-9_-]{1,24}$/) và giới hạn tối đa 50 cơ sở
+    const locPayload: Record<string, { themeId: string }> = {
+      '../HN': { themeId: 'minimal' },
+      'HN/EVIL': { themeId: 'minimal' },
+      'BAD CODE': { themeId: 'minimal' },
+      ['A'.repeat(30)]: { themeId: 'minimal' },
+    };
+    for (let i = 1; i <= 60; i++) {
+      locPayload[`LOC_${i}`] = { themeId: 'homestay' };
+    }
+
+    const locSave = await putAdminTheme(
+      new Request('http://localhost/api/admin/theme', {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({
+          siteConfig: {},
+          locationThemes: locPayload,
+        }),
+      }),
+    );
+    expect(locSave.status).toBe(200);
+    const locJson = await locSave.json();
+    const keys = Object.keys(locJson.locationThemes as Record<string, unknown>);
+    expect(keys).toHaveLength(MAX_LOCATION_THEMES);
+    expect(keys.some((k) => k.includes('/') || k.includes(' ') || k.includes('.'))).toBe(false);
+    expect(locJson.locationThemes.LOC_1.themeId).toBe('homestay');
+
+    // 6. Kiểm tra protocol guard delta === -1 | 1 cho postMessage move
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+        delta: -1,
+      }),
+    ).toBe(true);
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+        delta: 1,
+      }),
+    ).toBe(true);
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+        delta: 2,
+      }),
+    ).toBe(false);
+    expect(
+      isStudioPreviewMessage({
+        type: 'CMS_STUDIO_ACTION',
+        action: 'move',
+        instanceId: 'blk_1',
+      }),
+    ).toBe(false);
   });
 });

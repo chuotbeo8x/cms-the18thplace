@@ -200,7 +200,11 @@ export default async function RoomDetailPage({
         </div>
       </main>
 
-      <SiteFooter siteConfig={initialLoad.cmsState.siteConfig} locations={initialLoad.catalog.locations} />
+      <SiteFooter
+        siteConfig={initialLoad.cmsState.siteConfig}
+        locations={initialLoad.catalog.locations}
+        footerStyle={theme.footerStyle}
+      />
     </ThemeShell>
   );
 }

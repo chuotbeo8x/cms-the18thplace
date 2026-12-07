@@ -11,6 +11,8 @@ interface AvailabilitySearchWidgetProps {
   spaces: MergedSpace[];
   previewThemeId?: string | null;
   floating?: boolean;
+  compact?: boolean;
+  defaultLocationCode?: string;
 }
 
 function defaultStayDates() {
@@ -26,9 +28,24 @@ export function AvailabilitySearchWidget({
   spaces,
   previewThemeId,
   floating = false,
+  compact = false,
+  defaultLocationCode,
 }: AvailabilitySearchWidgetProps) {
   const initialDates = defaultStayDates();
-  const [locationId, setLocationId] = useState(locations[0]?.id ?? '');
+  const normalizedDefaultCode = defaultLocationCode?.trim().toUpperCase() || '';
+  const defaultLocId =
+    (normalizedDefaultCode
+      ? locations.find((l) => l.code.toUpperCase() === normalizedDefaultCode)?.id
+      : undefined) ??
+    locations[0]?.id ??
+    '';
+
+  const [selectedLocationId, setSelectedLocationId] = useState<string | null>(null);
+  const locationId =
+    selectedLocationId && locations.some((l) => l.id === selectedLocationId)
+      ? selectedLocationId
+      : defaultLocId;
+
   const [checkIn, setCheckIn] = useState(initialDates.checkIn);
   const [checkOut, setCheckOut] = useState(initialDates.checkOut);
   const [guests, setGuests] = useState('2');
@@ -70,7 +87,13 @@ export function AvailabilitySearchWidget({
   }
 
   return (
-    <div className={floating ? 'editorial-booking-bar-shell' : 'search-panel'}>
+    <div
+      className={
+        floating
+          ? `editorial-booking-bar-shell${compact ? ' is-compact' : ''}`
+          : `search-panel${compact ? ' is-compact' : ''}`
+      }
+    >
       <form onSubmit={handleSearch} className={floating ? 'editorial-booking-bar' : 'search-grid'}>
         <div className={floating ? 'editorial-booking-field' : 'field-group'}>
           <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-location">
@@ -80,7 +103,7 @@ export function AvailabilitySearchWidget({
             id="search-location"
             className={floating ? 'editorial-booking-select' : 'field-select'}
             value={locationId}
-            onChange={(e) => setLocationId(e.target.value)}
+            onChange={(e) => setSelectedLocationId(e.target.value)}
           >
             {locations.map((loc) => (
               <option key={loc.id} value={loc.id}>
