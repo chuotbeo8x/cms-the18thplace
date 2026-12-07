@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, jsonError } from '@/lib/api-utils';
+import { extractVisitorIp, handleGatewayError, jsonError } from '@/lib/api-utils';
 import { fetchLomSpaceCalendar } from '@/lib/lom-client';
 
 export async function GET(req: Request) {
@@ -12,7 +12,8 @@ export async function GET(req: Request) {
     if (!locationId || !spaceId || !from || !to) {
       return jsonError('invalid_calendar_request', 400, 'Thiếu thông tin phòng hoặc khoảng ngày xem lịch.');
     }
-    const calendar = await fetchLomSpaceCalendar({ locationId, spaceId, from, to });
+    const clientIp = extractVisitorIp(req);
+    const calendar = await fetchLomSpaceCalendar({ locationId, spaceId, from, to }, { clientIp });
     return NextResponse.json(calendar, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     return handleGatewayError(err);

@@ -1,7 +1,7 @@
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PUT as putAdminRoom } from '@/app/api/admin/rooms/[lomSpaceId]/route';
 import { POST as postAdminPost } from '@/app/api/admin/posts/route';
 import { GET as getAdminState } from '@/app/api/admin/state/route';
@@ -15,12 +15,14 @@ import {
   POST as postAdminThemeSnapshots,
 } from '@/app/api/admin/theme/snapshots/route';
 import { POST as postAdminUpload } from '@/app/api/admin/upload/route';
+import { GET as getPublicAvailability } from '@/app/api/lom/availability/route';
 import { GET as getPublicCatalog } from '@/app/api/lom/catalog/route';
 import { GET as getPublicCalendar } from '@/app/api/lom/calendar/route';
 import { POST as postPublicQuote } from '@/app/api/lom/quote/route';
 import { POST as postPublicBooking } from '@/app/api/lom/bookings/route';
 import { isHeroFullBleedOverlay } from '@/components/blocks/types';
 import { isStudioPreviewMessage } from '@/components/admin/studio/protocol';
+import { extractVisitorIp, isValidIpAddress } from '@/lib/api-utils';
 import { ADMIN_SESSION_COOKIE, createSessionToken, verifySessionToken } from '@/lib/auth';
 import {
   blocksToLegacySections,
@@ -55,10 +57,15 @@ import {
   parseOklchCss,
 } from '@/lib/design-tokens';
 import {
+  clearLockedLocationCache,
+  DEMO_LOCATION_DL_ID,
   DEMO_LOCATION_HN_ID,
+  DEMO_SPACE_DL_201_ID,
   DEMO_SPACE_HN_101_ID,
   DEMO_SPACE_HN_102_ID,
   fetchLomCatalog,
+  getLockedLocationCode,
+  isSingleLocationLocked,
 } from '@/lib/lom-client';
 import { parseSafeMarkdown } from '@/lib/markdown';
 import { validateImageBuffer } from '@/lib/media-upload';
@@ -1575,3 +1582,272 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     expect(liveAfterRestore.siteConfig.footerConfig).toBeUndefined();
   });
 });
+
+describe('Khóa cứng LOM_LOCATION_CODE (Hướng A: 1 CMS = 1 Địa điểm)', () => {
+  const prevLocationCode = process.env.LOM_LOCATION_CODE;
+  const prevApiBase = process.env.LOM_API_BASE;
+  const prevProxySecret = process.env.LOM_PROXY_SECRET;
+
+  afterEach(() => {
+    if (prevLocationCode === undefined) delete process.env.LOM_LOCATION_CODE;
+    else process.env.LOM_LOCATION_CODE = prevLocationCode;
+
+    if (prevApiBase === undefined) delete process.env.LOM_API_BASE;
+    else process.env.LOM_API_BASE = prevApiBase;
+
+    if (prevProxySecret === undefined) delete process.env.LOM_PROXY_SECRET;
+    else process.env.LOM_PROXY_SECRET = prevProxySecret;
+
+    clearLockedLocationCache();
+    vi.restoreAllMocks();
+  });
+
+  it('chỉ trả dữ liệu của LOM_LOCATION_CODE và chặn chéo cơ sở ở mọi route /api/lom/*', async () => {
+    process.env.LOM_LOCATION_CODE = 'hn';
+    clearLockedLocationCache();
+
+    expect(getLockedLocationCode()).toBe('HN');
+    expect(isSingleLocationLocked()).toBe(true);
+
+    // 1. /api/lom/catalog không truyền params -> chỉ trả về cơ sở HN, không có DL
+    const catRes = await getPublicCatalog(new Request('http://localhost/api/lom/catalog'));
+    expect(catRes.status).toBe(200);
+    const catJson = await catRes.json();
+    expect(catJson.locations).toHaveLength(1);
+    expect(catJson.locations[0].code).toBe('HN');
+
+    // 2. /api/lom/catalog?locationCode=DL -> chặn 404 location_not_available
+    const catCrossCodeRes = await getPublicCatalog(
+      new Request('http://localhost/api/lom/catalog?locationCode=DL'),
+    );
+    expect(catCrossCodeRes.status).toBe(404);
+    expect(await catCrossCodeRes.json()).toMatchObject({ error: 'location_not_available' });
+
+    // 3. /api/lom/catalog?locationId=<DL> -> chặn 403 location_not_available
+    const catCrossIdRes = await getPublicCatalog(
+      new Request(`http://localhost/api/lom/catalog?locationId=${DEMO_LOCATION_DL_ID}`),
+    );
+    expect(catCrossIdRes.status).toBe(403);
+    expect(await catCrossIdRes.json()).toMatchObject({ error: 'location_not_available' });
+
+    // 4. /api/lom/availability với DL -> chặn 403; với HN -> 200
+    const availCrossRes = await getPublicAvailability(
+      new Request(
+        `http://localhost/api/lom/availability?locationId=${DEMO_LOCATION_DL_ID}&checkIn=2028-06-10&checkOut=2028-06-12&guests=2`,
+      ),
+    );
+    expect(availCrossRes.status).toBe(403);
+    expect(await availCrossRes.json()).toMatchObject({ error: 'location_not_available' });
+
+    const availOkRes = await getPublicAvailability(
+      new Request(
+        `http://localhost/api/lom/availability?locationId=${DEMO_LOCATION_HN_ID}&checkIn=2028-06-10&checkOut=2028-06-12&guests=2`,
+      ),
+    );
+    expect(availOkRes.status).toBe(200);
+
+    // 5. /api/lom/calendar với DL -> chặn 403; với HN -> 200
+    const calCrossRes = await getPublicCalendar(
+      new Request(
+        `http://localhost/api/lom/calendar?locationId=${DEMO_LOCATION_DL_ID}&spaceId=${DEMO_SPACE_DL_201_ID}&from=2028-06-10&to=2028-06-20`,
+      ),
+    );
+    expect(calCrossRes.status).toBe(403);
+    expect(await calCrossRes.json()).toMatchObject({ error: 'location_not_available' });
+
+    const calOkRes = await getPublicCalendar(
+      new Request(
+        `http://localhost/api/lom/calendar?locationId=${DEMO_LOCATION_HN_ID}&spaceId=${DEMO_SPACE_HN_101_ID}&from=2028-06-10&to=2028-06-20`,
+      ),
+    );
+    expect(calOkRes.status).toBe(200);
+
+    // 6. POST /api/lom/quote với DL -> chặn 403; với HN -> 200
+    const quoteCrossRes = await postPublicQuote(
+      new Request('http://localhost/api/lom/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          locationId: DEMO_LOCATION_DL_ID,
+          spaceIds: [DEMO_SPACE_DL_201_ID],
+          checkIn: '2028-06-10',
+          checkOut: '2028-06-12',
+          guestCount: 2,
+        }),
+      }),
+    );
+    expect(quoteCrossRes.status).toBe(403);
+    expect(await quoteCrossRes.json()).toMatchObject({ error: 'location_not_available' });
+
+    const quoteOkRes = await postPublicQuote(
+      new Request('http://localhost/api/lom/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          locationId: DEMO_LOCATION_HN_ID,
+          spaceIds: [DEMO_SPACE_HN_101_ID],
+          checkIn: '2028-06-10',
+          checkOut: '2028-06-12',
+          guestCount: 2,
+        }),
+      }),
+    );
+    expect(quoteOkRes.status).toBe(200);
+
+    // 7. POST /api/lom/bookings với DL -> chặn 403; với HN -> 201
+    const bookCrossRes = await postPublicBooking(
+      new Request('http://localhost/api/lom/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': 'option-a-cross-test-1',
+        },
+        body: JSON.stringify({
+          locationId: DEMO_LOCATION_DL_ID,
+          spaceIds: [DEMO_SPACE_DL_201_ID],
+          checkIn: '2028-06-10',
+          checkOut: '2028-06-12',
+          guestCount: 2,
+          customerName: 'Nguyen Van A',
+          customerPhone: '0901234567',
+        }),
+      }),
+    );
+    expect(bookCrossRes.status).toBe(403);
+    expect(await bookCrossRes.json()).toMatchObject({ error: 'location_not_available' });
+
+    const bookOkRes = await postPublicBooking(
+      new Request('http://localhost/api/lom/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': 'option-a-ok-test-1',
+        },
+        body: JSON.stringify({
+          locationId: DEMO_LOCATION_HN_ID,
+          spaceIds: [DEMO_SPACE_HN_101_ID],
+          checkIn: '2028-06-10',
+          checkOut: '2028-06-12',
+          guestCount: 2,
+          customerName: 'Nguyen Van A',
+          customerPhone: '0901234567',
+        }),
+      }),
+    );
+    expect(bookOkRes.status).toBe(201);
+
+    // 8. Admin /api/admin/rooms/[lomSpaceId] không thể lưu nội dung phòng thuộc cơ sở khác
+    const roomCrossRes = await putAdminRoom(
+      new Request(`http://localhost/api/admin/rooms/${DEMO_SPACE_DL_201_ID}`, {
+        method: 'PUT',
+        headers: adminHeaders(),
+        body: JSON.stringify({ customTitle: 'Không hợp lệ' }),
+      }),
+      { params: Promise.resolve({ lomSpaceId: DEMO_SPACE_DL_201_ID }) },
+    );
+    expect(roomCrossRes.status).toBe(403);
+    expect(await roomCrossRes.json()).toMatchObject({ error: 'room_not_in_lom_catalog' });
+  });
+
+  it('trích xuất đúng IPv4/IPv6 hợp lệ, bỏ qua chuỗi độc hại và chuyển tiếp qua header proxy khi có LOM_PROXY_SECRET', async () => {
+    expect(isValidIpAddress('203.0.113.42')).toBe(true);
+    expect(isValidIpAddress('2001:db8::1')).toBe(true);
+    expect(isValidIpAddress('::ffff:192.0.2.1')).toBe(true);
+    expect(isValidIpAddress('999.0.0.1')).toBe(false);
+    expect(isValidIpAddress('1.2.3.4\r\nX-Injected: true')).toBe(false);
+    expect(isValidIpAddress('not-an-ip')).toBe(false);
+
+    const reqValid = new Request('http://localhost/api/lom/catalog', {
+      headers: {
+        'x-forwarded-for': '198.51.100.77, 10.0.0.1',
+      },
+    });
+    expect(extractVisitorIp(reqValid)).toBe('198.51.100.77');
+
+    const reqIpv6 = new Request('http://localhost/api/lom/catalog', {
+      headers: {
+        'cf-connecting-ip': '2001:db8:85a3::8a2e:370:7334',
+      },
+    });
+    expect(extractVisitorIp(reqIpv6)).toBe('2001:db8:85a3::8a2e:370:7334');
+
+    const reqInvalid = new Request('http://localhost/api/lom/catalog', {
+      headers: {
+        'x-forwarded-for': 'spoofed-host, 10.0.0.1',
+        'x-real-ip': '203.0.113.9',
+      },
+    });
+    expect(extractVisitorIp(reqInvalid)).toBe('203.0.113.9');
+
+    // Kiểm tra fetchLomCatalog chuyển tiếp x-lom-proxy-secret & x-lom-client-ip tới LOM_API_BASE
+    process.env.LOM_API_BASE = 'https://lom.example.test/functions/v1/public-booking';
+    process.env.LOM_LOCATION_CODE = 'HN';
+    process.env.LOM_PROXY_SECRET = 'super-proxy-secret';
+    clearLockedLocationCache();
+
+    const capturedHeaders: Array<{ secret: string | null; clientIp: string | null }> = [];
+    vi.spyOn(globalThis, 'fetch').mockImplementation(async (_input, init) => {
+      const h = new Headers(init?.headers);
+      capturedHeaders.push({
+        secret: h.get('x-lom-proxy-secret'),
+        clientIp: h.get('x-lom-client-ip'),
+      });
+      return new Response(
+        JSON.stringify({
+          generatedAt: '2026-12-07T00:00:00Z',
+          catalogVersion: 'v1',
+          locations: [],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      );
+    });
+
+    await getPublicCatalog(
+      new Request('http://localhost/api/lom/catalog', {
+        headers: { 'x-forwarded-for': '203.0.113.88, 10.0.0.2' },
+      }),
+    );
+
+    expect(capturedHeaders).toHaveLength(1);
+    expect(capturedHeaders[0]).toEqual({
+      secret: 'super-proxy-secret',
+      clientIp: '203.0.113.88',
+    });
+  });
+
+  it('tận dụng cache 60s cho lockedLocationIdCache khi bị dò tìm chéo cơ sở liên tiếp', async () => {
+    process.env.LOM_API_BASE = 'https://lom.example.test/functions/v1/public-booking';
+    process.env.LOM_LOCATION_CODE = 'HN';
+    clearLockedLocationCache();
+
+    const fetchSpy = vi.spyOn(globalThis, 'fetch').mockImplementation(async () =>
+      new Response(
+        JSON.stringify({
+          generatedAt: '2026-12-07T00:00:00Z',
+          catalogVersion: 'v1',
+          locations: [
+            {
+              id: DEMO_LOCATION_HN_ID,
+              code: 'HN',
+              name: 'Ha Noi',
+              spaces: [],
+            },
+          ],
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    );
+
+    const probeUrl = `http://localhost/api/lom/availability?locationId=${DEMO_LOCATION_DL_ID}&checkIn=2028-06-10&checkOut=2028-06-12&guests=2`;
+    const res1 = await getPublicAvailability(new Request(probeUrl));
+    expect(res1.status).toBe(403);
+    expect(await res1.json()).toMatchObject({ error: 'location_not_available' });
+
+    const res2 = await getPublicAvailability(new Request(probeUrl));
+    expect(res2.status).toBe(403);
+    expect(await res2.json()).toMatchObject({ error: 'location_not_available' });
+
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+  });
+});
+

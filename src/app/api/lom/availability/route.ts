@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, jsonError } from '@/lib/api-utils';
+import { extractVisitorIp, handleGatewayError, jsonError } from '@/lib/api-utils';
 import { fetchLomAvailability } from '@/lib/lom-client';
 
 export async function GET(req: Request) {
@@ -16,13 +16,17 @@ export async function GET(req: Request) {
       return jsonError('invalid_availability_request', 400, 'Thiếu cơ sở, ngày lưu trú hoặc số khách hợp lệ.');
     }
 
-    const result = await fetchLomAvailability({
-      locationId,
-      checkIn,
-      checkOut,
-      guestCount,
-      voucherCode,
-    });
+    const clientIp = extractVisitorIp(req);
+    const result = await fetchLomAvailability(
+      {
+        locationId,
+        checkIn,
+        checkOut,
+        guestCount,
+        voucherCode,
+      },
+      { clientIp },
+    );
     return NextResponse.json(result, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {
     return handleGatewayError(err);
