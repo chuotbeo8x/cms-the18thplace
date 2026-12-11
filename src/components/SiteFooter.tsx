@@ -8,16 +8,13 @@ import {
   type SiteFooterConfig,
 } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
-import { computeContrastRatio, pickReadableInk, sanitizeHexColor } from '@/lib/themes';
-import type { FooterStyle, MergedLocation, SiteConfig, ThemeTokens } from '@/lib/types';
+import { computeContrastRatio, pickReadableInk, sanitizeHexColor } from '@/lib/color';
+import type { MergedLocation, SiteConfig } from '@/lib/types';
 
 interface SiteFooterProps {
   siteConfig: SiteConfig;
   locations: MergedLocation[];
   footerConfig?: SiteFooterConfig;
-  footerStyle?: FooterStyle;
-  theme?: ThemeTokens;
-  previewThemeId?: string | null;
   studioWrapper?: (node: React.ReactNode) => React.ReactNode;
 }
 
@@ -84,19 +81,14 @@ export function SiteFooter({
   siteConfig,
   locations,
   footerConfig,
-  footerStyle,
-  theme,
-  previewThemeId,
   studioWrapper,
 }: SiteFooterProps) {
-  const effectiveThemeHint = theme ?? (footerStyle ? { footerStyle } : undefined);
-  const cfg = footerConfig ?? resolveEffectiveFooterConfig(siteConfig, effectiveThemeHint);
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
+  const cfg = footerConfig ?? resolveEffectiveFooterConfig(siteConfig);
 
   const safeLogoUrl = sanitizeUrl(cfg.logoUrl);
   const safeCustomBg = sanitizeHexColor(cfg.customBg, '');
   const copyrightLine = formatFooterCopyright(cfg.copyrightText, siteConfig.brandName);
-  const ctaResolved = resolveChromeHref(cfg.ctaBanner.buttonHref, previewThemeId, '/');
+  const ctaResolved = resolveChromeHref(cfg.ctaBanner.buttonHref, '/');
 
   const activeSocials = SOCIAL_META.map((item) => ({
     ...item,
@@ -220,7 +212,7 @@ export function SiteFooter({
           <div className="footer-col-heading">{col.heading}</div>
           <nav className="footer-col-links" aria-label={col.heading}>
             {col.links.map((lnk) => {
-              const resolved = resolveChromeHref(lnk.href, previewThemeId, '/');
+              const resolved = resolveChromeHref(lnk.href, '/');
               if (!resolved.href) return null;
               return (
                 <FooterNavAnchor
@@ -244,7 +236,7 @@ export function SiteFooter({
             {locations.map((loc) => (
               <Link
                 key={loc.id}
-                href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}${themeSuffix}`}
+                href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
                 className="link-underline"
               >
                 {loc.name} ({loc.code}) — {loc.mergedSpaces.length} phòng
@@ -294,7 +286,7 @@ export function SiteFooter({
 
             <nav className="editorial-footer-compact-nav" aria-label="Liên kết chân trang">
               {flatLinks.map((lnk) => {
-                const resolved = resolveChromeHref(lnk.href, previewThemeId, '/');
+                const resolved = resolveChromeHref(lnk.href, '/');
                 if (!resolved.href) return null;
                 return (
                   <FooterNavAnchor
@@ -311,7 +303,7 @@ export function SiteFooter({
                 locations.map((loc) => (
                   <Link
                     key={loc.id}
-                    href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}${themeSuffix}`}
+                    href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
                     className="link-underline"
                   >
                     {loc.code}

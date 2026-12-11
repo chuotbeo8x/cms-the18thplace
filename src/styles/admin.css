@@ -609,6 +609,57 @@
   text-transform: uppercase;
 }
 
+/* ---------- Nhóm lựa chọn ---------- */
+.aui-choice {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.aui-choice__options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--admin-radius-control);
+  background: var(--admin-color-surface-muted);
+}
+.aui-choice__option {
+  position: relative;
+  flex: 1 1 0;
+  min-width: max-content;
+}
+.aui-choice__input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  margin: 0;
+  cursor: pointer;
+}
+.aui-choice__text {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--admin-touch-target);
+  padding: 0 var(--admin-space-3);
+  border-radius: calc(var(--admin-radius-control) - 2px);
+  font-size: var(--admin-font-size-sm);
+  font-weight: var(--admin-font-weight-medium);
+  color: var(--admin-color-text-muted);
+  transition: background var(--admin-duration) var(--admin-easing), color var(--admin-duration) var(--admin-easing);
+}
+.aui-choice__input:checked + .aui-choice__text {
+  background: var(--admin-color-surface);
+  color: var(--admin-color-text);
+  box-shadow: var(--admin-shadow-card);
+}
+.aui-choice__input:focus-visible + .aui-choice__text {
+  box-shadow: var(--admin-focus-ring);
+}
+
 /* ---------- Ảnh ---------- */
 .aui-image {
   display: grid;
@@ -711,8 +762,8 @@
 }
 .aui-md__tabs {
   display: inline-flex;
-  gap: var(--admin-space-1);
-  padding: var(--admin-space-1);
+  gap: 2px;
+  padding: 2px;
   border-radius: var(--admin-radius-control);
   background: var(--admin-color-surface-muted);
   align-self: flex-start;

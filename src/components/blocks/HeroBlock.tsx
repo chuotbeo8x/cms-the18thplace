@@ -43,7 +43,6 @@ export function HeroBlock({
   catalog,
   siteConfig,
   locationScope,
-  previewThemeId,
   overlayHeader,
 }: BlockRenderProps) {
   const { props, variant } = block;
@@ -58,10 +57,10 @@ export function HeroBlock({
     '/images/hero-courtyard.jpg';
 
   const primaryText = strProp(props, 'primaryCtaText');
-  const primaryLink = resolveBlockLink(props.primaryCtaHref, previewThemeId);
+  const primaryLink = resolveBlockLink(props.primaryCtaHref);
 
   const rawSecondaryText = strProp(props, 'secondaryCtaText');
-  const secondaryLink = resolveBlockLink(props.secondaryCtaHref, previewThemeId);
+  const secondaryLink = resolveBlockLink(props.secondaryCtaHref);
   const secondaryText =
     rawSecondaryText ||
     (secondaryLink.href && catalog.spaces.length > 0

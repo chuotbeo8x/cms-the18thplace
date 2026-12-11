@@ -1,5 +1,6 @@
 import { sanitizeUrl } from '@/lib/format';
-import { DEFAULT_HOMEPAGE_SECTIONS, sanitizeHexColor } from '@/lib/themes';
+import { sanitizeHexColor } from '@/lib/color';
+import { DEFAULT_HOMEPAGE_SECTIONS } from '@/lib/themes';
 import type {
   BlockPadding,
   BlockStyleTokens,

@@ -43,11 +43,10 @@ export default async function RoomDetailPage({
     checkOut?: string;
     guests?: string;
     voucher?: string;
-    theme?: string;
   }>;
 }) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const initialLoad = await loadStorefrontData({ themePreview: sp.theme });
+  const initialLoad = await loadStorefrontData();
   const foundSpace = initialLoad.catalog.spaces.find((s) => s.slug === slug || s.id === slug);
 
   // Bắt buộc: Nếu LOM không còn phòng này (đã xóa hoặc tắt public_bookable), trả 404 ngay.
@@ -55,24 +54,13 @@ export default async function RoomDetailPage({
     notFound();
   }
 
-  const locationScoped = sp.theme
-    ? initialLoad
-    : await loadStorefrontData({ locationCode: foundSpace.locationCode });
+  const locationScoped = await loadStorefrontData({ locationCode: foundSpace.locationCode });
 
   const space =
     locationScoped.catalog.spaces.find((s) => s.id === foundSpace.id) ?? foundSpace;
-  const theme = sp.theme ? initialLoad.theme : locationScoped.theme;
-  const locOverride =
-    locationScoped.cmsState.locationThemes[foundSpace.locationCode.toUpperCase()] ?? null;
-  const headerConfig = resolveEffectiveHeaderConfig(initialLoad.cmsState.siteConfig, locOverride);
-  const footerConfig = resolveEffectiveFooterConfig(
-    initialLoad.cmsState.siteConfig,
-    theme,
-    locOverride,
-  );
-  const previewSuffix = initialLoad.previewThemeId
-    ? `?theme=${encodeURIComponent(initialLoad.previewThemeId)}`
-    : '';
+  const theme = initialLoad.theme;
+  const headerConfig = resolveEffectiveHeaderConfig(initialLoad.cmsState.siteConfig);
+  const footerConfig = resolveEffectiveFooterConfig(initialLoad.cmsState.siteConfig);
   const extraImages = space.galleryUrls.slice(1, 3);
   const initialGuestsNum = sp.guests ? Number(sp.guests) : undefined;
 
@@ -88,8 +76,6 @@ export default async function RoomDetailPage({
         theme={theme}
         headerConfig={headerConfig}
         activePath="/phong"
-        previewThemeId={initialLoad.previewThemeId}
-        basePathForPreview={`/phong/${encodeURIComponent(space.slug)}`}
       />
 
       <main className="container">
@@ -97,10 +83,10 @@ export default async function RoomDetailPage({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
             <div>
               <div className="card-meta" style={{ marginBottom: '0.5rem' }}>
-                <Link href={`/phong${previewSuffix}`}>Phòng nghỉ</Link>
+                <Link href={`/phong`}>Phòng nghỉ</Link>
                 <span>/</span>
                 <Link
-                  href={`/co-so/${encodeURIComponent(space.locationCode.toLowerCase())}${previewSuffix}`}
+                  href={`/co-so/${encodeURIComponent(space.locationCode.toLowerCase())}`}
                 >
                   {space.locationName} ({space.locationCode})
                 </Link>
@@ -217,9 +203,6 @@ export default async function RoomDetailPage({
         siteConfig={initialLoad.cmsState.siteConfig}
         locations={initialLoad.catalog.locations}
         footerConfig={footerConfig}
-        footerStyle={theme.footerStyle}
-        theme={theme}
-        previewThemeId={initialLoad.previewThemeId}
       />
     </ThemeShell>
   );

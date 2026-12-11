@@ -19,11 +19,9 @@ export async function GET(req: Request) {
       {
         catalog: merged,
         siteConfig: cmsState.siteConfig,
-        locationThemes: cmsState.locationThemes,
         roomProfiles: cmsState.roomProfiles,
         posts: cmsState.posts,
         draft: workspace.draft,
-        savedThemes: workspace.savedThemes,
         snapshots: workspace.snapshots,
         storage: getStorageDiagnostics(),
       },

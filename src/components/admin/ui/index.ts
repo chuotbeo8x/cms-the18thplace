@@ -4,7 +4,17 @@ export { Badge, type BadgeTone } from './Badge';
 export { Button, ButtonLink, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
 export { ConfirmDialog } from './ConfirmDialog';
 export { cx } from './cx';
-export { ColorInput, Field, Select, Switch, TextArea, TextInput, type SelectOption } from './Field';
+export {
+  ChoiceGroup,
+  ColorInput,
+  Field,
+  Select,
+  Switch,
+  TextArea,
+  TextInput,
+  type ChoiceOption,
+  type SelectOption,
+} from './Field';
 export { ImageGallery, moveItem } from './ImageGallery';
 export { ImageInput, UploadButton, useImageUpload, IMAGE_ACCEPT } from './ImageInput';
 export { ListDetail, type ListDetailItem } from './ListDetail';

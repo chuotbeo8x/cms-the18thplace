@@ -4,17 +4,15 @@ import type { MergedSpace } from '@/lib/types';
 
 interface RoomCardProps {
   space: MergedSpace;
-  themeQuery?: string | null;
 }
 
-export function RoomCard({ space, themeQuery }: RoomCardProps) {
-  const suffix = themeQuery ? `?theme=${encodeURIComponent(themeQuery)}` : '';
+export function RoomCard({ space }: RoomCardProps) {
   const summaryText =
     space.editorial?.subtitle || space.description || 'Không gian nghỉ dưỡng mở đặt trực tiếp theo bảng giá LOM.';
 
   return (
     <article className="editorial-card">
-      <Link href={`/phong/${encodeURIComponent(space.slug)}${suffix}`} className="card-media">
+      <Link href={`/phong/${encodeURIComponent(space.slug)}`} className="card-media">
         <img src={space.primaryImageUrl} alt={space.displayName} />
         <span className="card-tag">
           {space.locationCode} · {space.code}
@@ -31,7 +29,7 @@ export function RoomCard({ space, themeQuery }: RoomCardProps) {
         </div>
 
         <h3 className="card-title">
-          <Link href={`/phong/${encodeURIComponent(space.slug)}${suffix}`}>{space.displayName}</Link>
+          <Link href={`/phong/${encodeURIComponent(space.slug)}`}>{space.displayName}</Link>
         </h3>
 
         <p className="card-excerpt">{summaryText}</p>
@@ -58,7 +56,7 @@ export function RoomCard({ space, themeQuery }: RoomCardProps) {
           </div>
 
           <Link
-            href={`/phong/${encodeURIComponent(space.slug)}${suffix}`}
+            href={`/phong/${encodeURIComponent(space.slug)}`}
             className="btn btn-primary"
           >
             Xem & Đặt phòng

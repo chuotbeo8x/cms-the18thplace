@@ -1,6 +1,6 @@
 import type React from 'react';
 import { BLOCK_REGISTRY } from '@/lib/blocks/registry';
-import { sanitizeHexColor } from '@/lib/themes';
+import { sanitizeHexColor } from '@/lib/color';
 import type {
   BlockType,
   MergedCatalogResult,
@@ -53,7 +53,6 @@ export interface PageBlockRendererProps {
   siteConfig: SiteConfig;
   theme: ThemeTokens;
   locationScope?: MergedLocation | null;
-  previewThemeId?: string | null;
   overlayHeader?: React.ReactNode;
   studioPreview?: StudioPreviewControls;
 }
@@ -64,7 +63,6 @@ export function PageBlockRenderer({
   siteConfig,
   theme,
   locationScope = null,
-  previewThemeId = null,
   overlayHeader,
   studioPreview,
 }: PageBlockRendererProps) {
@@ -124,7 +122,6 @@ export function PageBlockRenderer({
               siteConfig={siteConfig}
               theme={theme}
               locationScope={locationScope}
-              previewThemeId={previewThemeId}
               isFirstVisible={isFirstVisible}
               isFirstOfType={isFirstOfType}
               prevVisibleBlock={prevForThisBlock}

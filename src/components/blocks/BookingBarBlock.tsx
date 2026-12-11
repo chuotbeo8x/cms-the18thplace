@@ -5,7 +5,6 @@ export function BookingBarBlock({
   block,
   catalog,
   locationScope,
-  previewThemeId,
   prevVisibleBlock,
   isFirstOfType = true,
   isStudioPreview,
@@ -63,7 +62,6 @@ export function BookingBarBlock({
         <AvailabilitySearchWidget
           locations={catalog.locations}
           spaces={catalog.spaces}
-          previewThemeId={previewThemeId}
           floating={isFloatingBar}
           compact={variant === 'compact'}
           defaultLocationCode={defaultLocationCode}

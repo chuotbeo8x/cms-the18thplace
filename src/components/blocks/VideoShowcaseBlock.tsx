@@ -7,7 +7,6 @@ import { resolveBlockLink, strProp, type BlockRenderProps } from './types';
 export function VideoShowcaseBlock({
   block,
   siteConfig,
-  previewThemeId,
   isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
@@ -20,7 +19,7 @@ export function VideoShowcaseBlock({
     siteConfig.heroImageUrl ||
     '/images/hero-courtyard.jpg';
   const ctaLabel = strProp(props, 'ctaLabel');
-  const ctaLink = resolveBlockLink(props.ctaHref, previewThemeId);
+  const ctaLink = resolveBlockLink(props.ctaHref);
 
   const ctaButton =
     ctaLabel && ctaLink.href ? (

@@ -9,7 +9,6 @@ import type { LomAvailabilityResponse, MergedLocation, MergedSpace } from '@/lib
 interface AvailabilitySearchWidgetProps {
   locations: MergedLocation[];
   spaces: MergedSpace[];
-  previewThemeId?: string | null;
   floating?: boolean;
   compact?: boolean;
   defaultLocationCode?: string;
@@ -26,7 +25,6 @@ function defaultStayDates() {
 export function AvailabilitySearchWidget({
   locations,
   spaces,
-  previewThemeId,
   floating = false,
   compact = false,
   defaultLocationCode,
@@ -227,7 +225,6 @@ export function AvailabilitySearchWidget({
                   guests: String(results.guests),
                 });
                 if (voucherCode.trim()) detailQuery.set('voucher', voucherCode.trim().toUpperCase());
-                if (previewThemeId) detailQuery.set('theme', previewThemeId);
 
                 return (
                   <div key={avail.id} className="availability-result-card">
@@ -254,12 +251,12 @@ export function AvailabilitySearchWidget({
                         </div>
                       )}
                       {avail.quote.discountAmount > 0 && (
-                        <div className="price-sub tabular-nums" style={{ color: 'var(--success)', fontWeight: 600 }}>
+                        <div className="price-sub tabular-nums" style={{ color: 'var(--theme-success)', fontWeight: 600 }}>
                           Đã giảm: -{formatCurrency(avail.quote.discountAmount, avail.quote.currency)}
                         </div>
                       )}
                       {avail.voucherError && (
-                        <div className="price-sub" style={{ color: 'var(--warning)' }}>
+                        <div className="price-sub" style={{ color: 'var(--theme-warning)' }}>
                           Mã ưu đãi chưa áp dụng được cho phòng này ({avail.voucherError}).
                         </div>
                       )}

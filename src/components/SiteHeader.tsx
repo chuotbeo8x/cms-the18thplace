@@ -7,7 +7,6 @@ import {
   type SiteHeaderConfig,
 } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
-import { THEME_PRESETS } from '@/lib/themes';
 import type { MergedLocation, SiteConfig, ThemeTokens } from '@/lib/types';
 import { SiteHeaderMobileNav } from './SiteHeaderMobileNav';
 
@@ -17,8 +16,6 @@ interface SiteHeaderProps {
   theme: ThemeTokens;
   headerConfig?: SiteHeaderConfig;
   activePath?: string;
-  previewThemeId?: string | null;
-  basePathForPreview?: string;
   variant?: 'overlay' | 'solid';
   studioWrapper?: (node: React.ReactNode) => React.ReactNode;
 }
@@ -73,14 +70,10 @@ export function SiteHeader({
   theme,
   headerConfig,
   activePath = '/',
-  previewThemeId,
-  basePathForPreview = '/',
   variant = 'solid',
   studioWrapper,
 }: SiteHeaderProps) {
   const cfg = headerConfig ?? resolveEffectiveHeaderConfig(siteConfig);
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
-  const themeList = Object.values(THEME_PRESETS);
 
   // Chỉ sử dụng nền trong suốt chữ trắng (.is-overlay) khi đang đặt trên Hero full-bleed
   const requestedSurface = cfg.surfaceMode === 'auto' ? variant : cfg.surfaceMode;
@@ -90,8 +83,8 @@ export function SiteHeader({
   const isSticky = cfg.sticky && !isOverlay;
 
   const safeLogoUrl = sanitizeUrl(cfg.logoUrl);
-  const ctaResolved = resolveChromeHref(cfg.cta.href, previewThemeId, activePath);
-  const annResolved = resolveChromeHref(cfg.announcement.linkHref, previewThemeId, activePath);
+  const ctaResolved = resolveChromeHref(cfg.cta.href, activePath);
+  const annResolved = resolveChromeHref(cfg.announcement.linkHref, activePath);
 
   const showAnnouncementTier =
     cfg.layout === 'two_tier_announcement' || cfg.announcement.enabled;
@@ -99,7 +92,7 @@ export function SiteHeader({
   const navClassName = 'editorial-main-nav';
 
   const brandNode = (
-    <Link href={`/${themeSuffix}`} className="site-header-brand">
+    <Link href={`/`} className="site-header-brand">
       {safeLogoUrl ? (
         <img
           src={safeLogoUrl}
@@ -119,7 +112,7 @@ export function SiteHeader({
   const navNode = (
     <nav className={navClassName} aria-label="Điều hướng chính">
       {cfg.navItems.map((item) => {
-        const resolved = resolveChromeHref(item.href, previewThemeId, activePath);
+        const resolved = resolveChromeHref(item.href, activePath);
         if (!resolved.href) return null;
         const baseRaw = item.href.split('#')[0].split('?')[0];
         const isActive =
@@ -144,7 +137,7 @@ export function SiteHeader({
           return (
             <Link
               key={loc.id}
-              href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}${themeSuffix}`}
+              href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
               className={`link-underline ${isActive ? 'is-active' : ''}`}
             >
               {loc.code}
@@ -190,8 +183,6 @@ export function SiteHeader({
         locations={locations}
         theme={theme}
         activePath={activePath}
-        previewThemeId={previewThemeId}
-        basePathForPreview={basePathForPreview}
         contactPhone={siteConfig.contactPhone}
         isOverlay={isOverlay}
       />
@@ -278,35 +269,6 @@ export function SiteHeader({
       )}
 
       {headerInner}
-
-      {cfg.showThemeSwitcher && (
-        <div className={`theme-switcher-bar ${isOverlay ? 'is-overlay' : ''}`}>
-          <div className="container theme-switcher-inner">
-            <span>
-              Giao diện: <strong>{theme.name}</strong>
-            </span>
-            <div className="theme-pills" role="group" aria-label="Xem thử nhanh nhiều giao diện">
-              {themeList.map((preset) => {
-                const active = theme.id === preset.id;
-                return (
-                  <Link
-                    key={preset.id}
-                    href={`${basePathForPreview}?theme=${preset.id}`}
-                    className={`theme-pill ${active ? 'is-active' : ''}`}
-                  >
-                    {preset.name}
-                  </Link>
-                );
-              })}
-              {previewThemeId && (
-                <Link href={basePathForPreview} className="theme-pill">
-                  Về mặc định CMS
-                </Link>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
     </header>
   );
 

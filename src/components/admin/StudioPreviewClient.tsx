@@ -2,38 +2,30 @@
 
 import type React from 'react';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { PageBlockRenderer } from '@/components/blocks/PageBlockRenderer';
 import { isHeroFullBleedOverlay, type StudioPreviewControls } from '@/components/blocks/types';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
-import {
-  buildDefaultHomeBlocks,
-  buildDefaultLocationBlocks,
-} from '@/lib/blocks/schema';
+import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
   FOOTER_LAYOUT_OPTIONS,
   HEADER_LAYOUT_OPTIONS,
   resolveEffectiveFooterConfig,
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
-import { resolveEffectiveTheme } from '@/lib/themes';
-import type {
-  LocationThemeOverride,
-  MergedCatalogResult,
-  SiteConfig,
-} from '@/lib/types';
+import { resolveTheme } from '@/lib/themes';
+import type { MergedCatalogResult, SiteConfig } from '@/lib/types';
 import {
   isStudioSyncMessage,
   STUDIO_FOOTER_ID,
   STUDIO_HEADER_ID,
   type StudioPreviewToParentMessage,
-  type StudioScope,
 } from './studio/protocol';
 
 interface StudioPreviewClientProps {
   initialSiteConfig: SiteConfig;
-  initialLocationThemes: Record<string, LocationThemeOverride>;
   catalog: MergedCatalogResult;
   lomUnavailable?: boolean;
 }
@@ -93,14 +85,11 @@ function StudioChromeOverlay({
 
 export function StudioPreviewClient({
   initialSiteConfig,
-  initialLocationThemes,
   catalog,
   lomUnavailable = false,
 }: StudioPreviewClientProps) {
+  const t = useTranslations('admin.studio.preview');
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(initialSiteConfig);
-  const [locationThemes, setLocationThemes] =
-    useState<Record<string, LocationThemeOverride>>(initialLocationThemes);
-  const [scope, setScope] = useState<StudioScope>('home');
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const lastScrolledIdRef = useRef<string | null>(null);
 
@@ -117,12 +106,6 @@ export function StudioPreviewClient({
       const { payload } = event.data;
       if (payload.siteConfig) {
         setSiteConfig(payload.siteConfig);
-      }
-      if (payload.locationThemes) {
-        setLocationThemes(payload.locationThemes);
-      }
-      if (typeof payload.scope === 'string') {
-        setScope(payload.scope);
       }
       setSelectedInstanceId(payload.selectedInstanceId ?? null);
     }
@@ -165,63 +148,18 @@ export function StudioPreviewClient({
     }
   }, [selectedInstanceId]);
 
-  const normalizedScope = scope === 'home' ? 'home' : scope.trim().toUpperCase();
-  const locationScope = useMemo(() => {
-    if (normalizedScope === 'home') return null;
-    return (
-      catalog.locations.find((loc) => loc.code.toUpperCase() === normalizedScope) ?? null
-    );
-  }, [catalog.locations, normalizedScope]);
-
-  const locationOverride = locationScope
-    ? locationThemes[locationScope.code.toUpperCase()] ?? null
-    : null;
-
-  const effectiveTheme = useMemo(
-    () => resolveEffectiveTheme(siteConfig, locationOverride),
-    [siteConfig, locationOverride],
+  const effectiveTheme = useMemo(() => resolveTheme(siteConfig.theme), [siteConfig.theme]);
+  const effectiveHeaderConfig = useMemo(() => resolveEffectiveHeaderConfig(siteConfig), [siteConfig]);
+  const effectiveFooterConfig = useMemo(() => resolveEffectiveFooterConfig(siteConfig), [siteConfig]);
+  const effectiveBlocks = useMemo(
+    () =>
+      Array.isArray(siteConfig.blocks) && siteConfig.blocks.length > 0
+        ? siteConfig.blocks
+        : buildDefaultHomeBlocks(siteConfig),
+    [siteConfig],
   );
-
-  const effectiveHeaderConfig = useMemo(
-    () => resolveEffectiveHeaderConfig(siteConfig, locationOverride),
-    [siteConfig, locationOverride],
-  );
-
-  const effectiveFooterConfig = useMemo(
-    () => resolveEffectiveFooterConfig(siteConfig, effectiveTheme, locationOverride),
-    [siteConfig, effectiveTheme, locationOverride],
-  );
-
-  const effectiveBlocks = useMemo(() => {
-    if (locationScope) {
-      if (Array.isArray(locationOverride?.blocks) && locationOverride.blocks.length > 0) {
-        return locationOverride.blocks;
-      }
-      return buildDefaultLocationBlocks(locationScope, siteConfig);
-    }
-    if (Array.isArray(siteConfig.blocks) && siteConfig.blocks.length > 0) {
-      return siteConfig.blocks;
-    }
-    return buildDefaultHomeBlocks(siteConfig);
-  }, [locationScope, locationOverride, siteConfig]);
-
-  const scopedCatalog = useMemo<MergedCatalogResult>(() => {
-    if (!locationScope) return catalog;
-    return {
-      ...catalog,
-      locations: [locationScope],
-      spaces: locationScope.mergedSpaces,
-    };
-  }, [catalog, locationScope]);
-
-  const useOverlayHeader = isHeroFullBleedOverlay(
-    effectiveBlocks,
-    effectiveTheme,
-    effectiveHeaderConfig,
-  );
-  const activePath = locationScope
-    ? `/co-so/${locationScope.code.toLowerCase()}`
-    : '/';
+  const useOverlayHeader = isHeroFullBleedOverlay(effectiveBlocks, effectiveHeaderConfig);
+  const activePath = '/';
 
   function selectInstance(instanceId: string) {
     lastScrolledIdRef.current = instanceId;
@@ -253,7 +191,7 @@ export function StudioPreviewClient({
   const wrapHeaderForStudio = (node: React.ReactNode) => (
     <StudioChromeOverlay
       instanceId={STUDIO_HEADER_ID}
-      label="Đầu trang (Header)"
+      label={t('header')}
       variantLabel={headerLayoutLabel}
       isSelected={selectedInstanceId === STUDIO_HEADER_ID}
       isOverlaySlot={useOverlayHeader}
@@ -270,7 +208,6 @@ export function StudioPreviewClient({
       theme={effectiveTheme}
       headerConfig={effectiveHeaderConfig}
       activePath={activePath}
-      basePathForPreview={activePath}
       variant="overlay"
       studioWrapper={wrapHeaderForStudio}
     />
@@ -298,7 +235,6 @@ export function StudioPreviewClient({
             theme={effectiveTheme}
             headerConfig={effectiveHeaderConfig}
             activePath={activePath}
-            basePathForPreview={activePath}
             variant="solid"
             studioWrapper={wrapHeaderForStudio}
           />
@@ -308,16 +244,15 @@ export function StudioPreviewClient({
           {effectiveBlocks.length === 0 ? (
             <div className="container" style={{ paddingBlock: '4rem' }}>
               <div className="blk-empty-studio-note">
-                Trang hiện chưa có khối nào. Hãy bấm <strong>+ Thêm khối</strong> ở cột trái để bắt đầu dựng giao diện.
+                {t.rich('empty', { strong: (chunks) => <strong>{chunks}</strong> })}
               </div>
             </div>
           ) : (
             <PageBlockRenderer
               blocks={effectiveBlocks}
-              catalog={scopedCatalog}
+              catalog={catalog}
               siteConfig={siteConfig}
               theme={effectiveTheme}
-              locationScope={locationScope}
               overlayHeader={overlayHeaderNode}
               studioPreview={studioPreviewControls}
             />
@@ -328,12 +263,10 @@ export function StudioPreviewClient({
           siteConfig={siteConfig}
           locations={catalog.locations}
           footerConfig={effectiveFooterConfig}
-          footerStyle={effectiveTheme.footerStyle}
-          theme={effectiveTheme}
           studioWrapper={(footerNode) => (
             <StudioChromeOverlay
               instanceId={STUDIO_FOOTER_ID}
-              label="Chân trang (Footer)"
+              label={t('footer')}
               variantLabel={footerLayoutLabel}
               isSelected={selectedInstanceId === STUDIO_FOOTER_ID}
               onSelect={() => selectInstance(STUDIO_FOOTER_ID)}

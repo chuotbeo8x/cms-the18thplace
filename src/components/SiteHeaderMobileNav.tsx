@@ -6,7 +6,7 @@ import { createPortal } from 'react-dom';
 import { ArrowRight, Menu, Phone, Settings, X } from 'lucide-react';
 import { resolveChromeHref, type SiteHeaderConfig } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
-import { THEME_PRESETS, themeToCssVariables } from '@/lib/themes';
+import { themeToCssVariables } from '@/lib/themes';
 import type { MergedLocation, ThemeTokens } from '@/lib/types';
 
 interface SiteHeaderMobileNavProps {
@@ -16,8 +16,6 @@ interface SiteHeaderMobileNavProps {
   locations: MergedLocation[];
   theme: ThemeTokens;
   activePath: string;
-  previewThemeId?: string | null;
-  basePathForPreview: string;
   contactPhone?: string;
   isOverlay?: boolean;
 }
@@ -33,8 +31,6 @@ export function SiteHeaderMobileNav({
   locations,
   theme,
   activePath,
-  previewThemeId,
-  basePathForPreview,
   contactPhone,
   isOverlay = false,
 }: SiteHeaderMobileNavProps) {
@@ -83,19 +79,16 @@ export function SiteHeaderMobileNav({
   }, [open]);
 
   const safeLogoUrl = sanitizeUrl(headerConfig.logoUrl);
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
   const themeVars = themeToCssVariables(theme) as React.CSSProperties;
-  const themeList = Object.values(THEME_PRESETS);
 
-  const ctaTarget = resolveChromeHref(headerConfig.cta.href, previewThemeId, activePath);
-  const annTarget = resolveChromeHref(headerConfig.announcement.linkHref, previewThemeId, activePath);
+  const ctaTarget = resolveChromeHref(headerConfig.cta.href, activePath);
+  const annTarget = resolveChromeHref(headerConfig.announcement.linkHref, activePath);
 
   const drawerNode =
     open && isClient
       ? createPortal(
           <div
             className="mobile-nav-portal-root"
-            data-theme={theme.id}
             data-color-mode={theme.colorMode}
             style={themeVars}
           >
@@ -176,7 +169,7 @@ export function SiteHeaderMobileNav({
 
                 <nav className="mobile-nav-links" aria-label="Điều hướng di động">
                   {headerConfig.navItems.map((item) => {
-                    const resolved = resolveChromeHref(item.href, previewThemeId, activePath);
+                    const resolved = resolveChromeHref(item.href, activePath);
                     if (!resolved.href) return null;
                     const baseRaw = item.href.split('#')[0].split('?')[0];
                     const isActive =
@@ -230,7 +223,7 @@ export function SiteHeaderMobileNav({
                         return (
                           <Link
                             key={loc.id}
-                            href={`${locPath}${themeSuffix}`}
+                            href={`${locPath}`}
                             className={`mobile-nav-link is-sub${isActive ? ' is-active' : ''}`}
                             onClick={() => setOpen(false)}
                           >
@@ -304,34 +297,6 @@ export function SiteHeaderMobileNav({
                   )}
                 </div>
 
-                {headerConfig.showThemeSwitcher && (
-                  <div className="mobile-nav-themes">
-                    <div className="mobile-nav-section-label">
-                      Giao diện: <strong>{theme.name}</strong>
-                    </div>
-                    <div className="theme-pills" role="group" aria-label="Chuyển nhanh giao diện">
-                      {themeList.map((preset) => (
-                        <Link
-                          key={preset.id}
-                          href={`${basePathForPreview}?theme=${preset.id}`}
-                          className={`theme-pill${theme.id === preset.id ? ' is-active' : ''}`}
-                          onClick={() => setOpen(false)}
-                        >
-                          {preset.name}
-                        </Link>
-                      ))}
-                      {previewThemeId && (
-                        <Link
-                          href={basePathForPreview}
-                          className="theme-pill"
-                          onClick={() => setOpen(false)}
-                        >
-                          Về mặc định CMS
-                        </Link>
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
             </aside>
           </div>,

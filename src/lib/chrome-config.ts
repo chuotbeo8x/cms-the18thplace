@@ -1,5 +1,5 @@
 import { sanitizeUrl } from './format';
-import { sanitizeHexColor } from './themes';
+import { sanitizeHexColor } from './color';
 import type {
   FooterColumn,
   FooterLayoutId,
@@ -9,11 +9,9 @@ import type {
   HeaderLayoutId,
   HeaderNavItem,
   HeaderSurfaceMode,
-  LocationThemeOverride,
   SiteConfig,
   SiteFooterConfig,
   SiteHeaderConfig,
-  ThemeTokens,
 } from './types';
 
 export type {
@@ -223,17 +221,14 @@ export function defaultHeaderConfig(
       style: 'primary',
     },
     showPhone: false,
-    showThemeSwitcher: true,
     showAdminLink: true,
   };
 }
 
 export function defaultFooterConfig(
   siteConfig?: Partial<Pick<SiteConfig, 'brandName' | 'tagline' | 'footerNote'>>,
-  theme?: Partial<Pick<ThemeTokens, 'footerStyle'>>,
 ): SiteFooterConfig {
-  const layout: FooterLayoutId =
-    theme?.footerStyle === 'compact' ? 'minimal_compact' : 'editorial_giant';
+  const layout: FooterLayoutId = 'multi_column';
   const desc =
     siteConfig?.footerNote?.trim() ||
     siteConfig?.tagline?.trim() ||
@@ -382,10 +377,6 @@ export function sanitizeHeaderConfig(
         : base.autoIncludeLocations,
     cta,
     showPhone: typeof obj.showPhone === 'boolean' ? obj.showPhone : base.showPhone,
-    showThemeSwitcher:
-      typeof obj.showThemeSwitcher === 'boolean'
-        ? obj.showThemeSwitcher
-        : base.showThemeSwitcher,
     showAdminLink:
       typeof obj.showAdminLink === 'boolean' ? obj.showAdminLink : base.showAdminLink,
   };
@@ -529,33 +520,20 @@ export function sanitizeFooterConfig(
 
 export function resolveEffectiveHeaderConfig(
   siteConfig: Pick<SiteConfig, 'brandName' | 'headerConfig'>,
-  locationOverride?: Pick<LocationThemeOverride, 'headerConfig'> | null,
 ): SiteHeaderConfig {
   const baseDefault = defaultHeaderConfig(siteConfig);
-  const globalHeader = siteConfig.headerConfig
+  return siteConfig.headerConfig
     ? sanitizeHeaderConfig(siteConfig.headerConfig, baseDefault)
     : baseDefault;
-
-  if (locationOverride?.headerConfig) {
-    return sanitizeHeaderConfig(locationOverride.headerConfig, globalHeader);
-  }
-  return globalHeader;
 }
 
 export function resolveEffectiveFooterConfig(
   siteConfig: Pick<SiteConfig, 'brandName' | 'tagline' | 'footerNote' | 'footerConfig'>,
-  theme?: Partial<Pick<ThemeTokens, 'footerStyle'>>,
-  locationOverride?: Pick<LocationThemeOverride, 'footerConfig'> | null,
 ): SiteFooterConfig {
-  const baseDefault = defaultFooterConfig(siteConfig, theme);
-  const globalFooter = siteConfig.footerConfig
+  const baseDefault = defaultFooterConfig(siteConfig);
+  return siteConfig.footerConfig
     ? sanitizeFooterConfig(siteConfig.footerConfig, baseDefault)
     : baseDefault;
-
-  if (locationOverride?.footerConfig) {
-    return sanitizeFooterConfig(locationOverride.footerConfig, globalFooter);
-  }
-  return globalFooter;
 }
 
 export function formatFooterCopyright(template: string, brandName: string): string {
@@ -566,7 +544,6 @@ export function formatFooterCopyright(template: string, brandName: string): stri
 
 export function resolveChromeHref(
   rawHref: unknown,
-  previewThemeId?: string | null,
   activePath = '/',
 ): {
   href: string;
@@ -585,23 +562,12 @@ export function resolveChromeHref(
     return { href: clean, isExternal: true, isHash: false, isTel: false };
   }
   if (clean.startsWith('#')) {
+    // Liên kết tới một phần của trang chủ: ở trang khác thì quay về trang chủ rồi cuộn tới.
     const canStayLocal = activePath === '/' || activePath.startsWith('/co-so/');
     if (!canStayLocal) {
-      const themePart = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
-      return { href: `/${themePart}${clean}`, isExternal: false, isHash: false, isTel: false };
+      return { href: `/${clean}`, isExternal: false, isHash: false, isTel: false };
     }
     return { href: clean, isExternal: false, isHash: true, isTel: false };
-  }
-  if (previewThemeId && clean.startsWith('/')) {
-    const [pathAndQuery, hashPart] = clean.split('#');
-    const sep = pathAndQuery.includes('?') ? '&' : '?';
-    const hashSuffix = hashPart ? `#${hashPart}` : '';
-    return {
-      href: `${pathAndQuery}${sep}theme=${encodeURIComponent(previewThemeId)}${hashSuffix}`,
-      isExternal: false,
-      isHash: false,
-      isTel: false,
-    };
   }
   return { href: clean, isExternal: false, isHash: false, isTel: false };
 }

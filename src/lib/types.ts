@@ -159,20 +159,14 @@ export interface LomBookingConfirmation {
   appliedRules: Array<{ id: string; name: string; ruleType: string }>;
 }
 
-export type ThemeId = 'boutique' | 'homestay' | 'minimal' | 'nocturne';
 export type ColorMode = 'light' | 'dark';
-export type FontPairingId =
-  | 'editorial_serif'
-  | 'luxury_cormorant'
-  | 'warm_humanist'
-  | 'modern_sans'
-  | 'geometric_jakarta';
-export type FontScaleId = 'compact' | 'balanced' | 'editorial_large';
-export type RadiusPreset = 'sharp' | 'soft' | 'rounded' | 'pill';
-export type ShadowStyle = 'flat' | 'subtle' | 'elevated';
-export type SectionDensity = 'cozy' | 'balanced' | 'airy';
-export type HeaderStyle = 'overlay' | 'solid';
-export type FooterStyle = 'editorial_giant' | 'compact';
+/** Kiểu chữ tiêu đề: có chân (Lora) hoặc không chân (Be Vietnam Pro). Chữ nội dung luôn là Be Vietnam Pro. */
+export type HeadingFont = 'serif' | 'sans';
+export type TextSize = 'normal' | 'large';
+export type CornerStyle = 'square' | 'soft' | 'round';
+export type SectionDensity = 'compact' | 'normal' | 'airy';
+/** Các màu nền/chữ có thể chỉnh tay ở phần nâng cao; màu chính và màu nhấn đi theo brandColor/accentColor. */
+export type ThemeNeutralColorKey = 'bg' | 'surface' | 'surfaceAlt' | 'ink' | 'muted' | 'border';
 
 export type HeaderLayoutId =
   | 'editorial_3col'
@@ -219,7 +213,6 @@ export interface SiteHeaderConfig {
     style: 'primary' | 'outline' | 'accent';
   };
   showPhone: boolean;
-  showThemeSwitcher: boolean;
   showAdminLink: boolean;
 }
 
@@ -322,10 +315,22 @@ export interface PageBlock {
   props: Record<string, unknown>;
 }
 
+/** Cài đặt giao diện người dùng chọn. Mọi màu hiển thị được tính từ đây (xem resolveTheme). */
+export interface ThemeSettings {
+  brandColor: string;
+  /** null = dùng chính màu thương hiệu. */
+  accentColor: string | null;
+  colorMode: ColorMode;
+  headingFont: HeadingFont;
+  textSize: TextSize;
+  corners: CornerStyle;
+  density: SectionDensity;
+  /** Màu nền/chữ chỉnh tay (nâng cao). Chỉ áp dụng cho chế độ sáng/tối đang chọn. */
+  colors: Partial<Record<ThemeNeutralColorKey, string>>;
+}
+
+/** Bộ màu và kích thước đã tính xong, dùng để vẽ trang. */
 export interface ThemeTokens {
-  id: ThemeId;
-  name: string;
-  description: string;
   colorMode: ColorMode;
   bg: string;
   surface: string;
@@ -341,59 +346,10 @@ export interface ThemeTokens {
   destructive: string;
   success: string;
   warning: string;
-  fontPairing: FontPairingId;
-  fontScale: FontScaleId;
-  radius: RadiusPreset;
-  shadowStyle: ShadowStyle;
-  sectionDensity: SectionDensity;
-  headerStyle: HeaderStyle;
-  footerStyle: FooterStyle;
-}
-
-export type ThemeOverrides = Partial<
-  Pick<
-    ThemeTokens,
-    | 'colorMode'
-    | 'bg'
-    | 'surface'
-    | 'surfaceAlt'
-    | 'ink'
-    | 'muted'
-    | 'primary'
-    | 'primaryInk'
-    | 'accent'
-    | 'accentInk'
-    | 'border'
-    | 'ring'
-    | 'destructive'
-    | 'success'
-    | 'warning'
-    | 'fontPairing'
-    | 'fontScale'
-    | 'radius'
-    | 'shadowStyle'
-    | 'sectionDensity'
-    | 'headerStyle'
-    | 'footerStyle'
-  >
->;
-
-export interface SavedThemePreset {
-  id: string;
-  name: string;
-  description: string;
-  baseThemeId: ThemeId;
-  overrides: ThemeOverrides;
-  updatedAt: string;
-}
-
-export interface LocationThemeOverride {
-  locationCode: string;
-  themeId: ThemeId;
-  custom?: ThemeOverrides;
-  blocks?: PageBlock[];
-  headerConfig?: SiteHeaderConfig;
-  footerConfig?: SiteFooterConfig;
+  headingFont: HeadingFont;
+  textSize: TextSize;
+  corners: CornerStyle;
+  density: SectionDensity;
 }
 
 export interface SiteConfig {
@@ -409,8 +365,7 @@ export interface SiteConfig {
   contactPhone: string;
   contactAddress: string;
   footerNote: string;
-  themeId: ThemeId;
-  customTheme: ThemeOverrides;
+  theme: ThemeSettings;
   sections: HomepageSectionConfig[];
   blocks?: PageBlock[];
   headerConfig?: SiteHeaderConfig;
@@ -420,7 +375,6 @@ export interface SiteConfig {
 
 export interface StudioDraftPayload {
   siteConfig: SiteConfig;
-  locationThemes: Record<string, LocationThemeOverride>;
   updatedAt: string;
 }
 
@@ -429,7 +383,6 @@ export interface StudioSnapshot {
   label: string;
   createdAt: string;
   siteConfig: SiteConfig;
-  locationThemes: Record<string, LocationThemeOverride>;
 }
 
 export interface RoomEditorialProfile {
@@ -468,10 +421,8 @@ export interface CmsPost {
 
 export interface CmsState {
   siteConfig: SiteConfig;
-  locationThemes: Record<string, LocationThemeOverride>;
   roomProfiles: Record<string, RoomEditorialProfile>;
   posts: CmsPost[];
-  savedThemes?: SavedThemePreset[];
   draft?: StudioDraftPayload | null;
   snapshots?: StudioSnapshot[];
 }

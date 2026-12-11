@@ -17,16 +17,13 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ theme?: string; preview?: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }) {
   const sp = await searchParams;
   const allowDraft = sp.preview === 'draft' ? await isAdminSession() : false;
 
-  const { catalog, cmsState, theme, previewThemeId, isDraftPreview, lomUnavailable } =
-    await loadStorefrontData({
-      themePreview: sp.theme,
-      useDraft: allowDraft,
-    });
+  const { catalog, cmsState, theme, isDraftPreview, lomUnavailable } =
+    await loadStorefrontData({ useDraft: allowDraft });
 
   const { siteConfig } = cmsState;
   const blocks =
@@ -35,8 +32,8 @@ export default async function HomePage({
       : buildDefaultHomeBlocks(siteConfig);
 
   const headerConfig = resolveEffectiveHeaderConfig(siteConfig);
-  const footerConfig = resolveEffectiveFooterConfig(siteConfig, theme);
-  const useOverlayHeader = isHeroFullBleedOverlay(blocks, theme, headerConfig);
+  const footerConfig = resolveEffectiveFooterConfig(siteConfig);
+  const useOverlayHeader = isHeroFullBleedOverlay(blocks, headerConfig);
 
   const overlayHeaderNode = useOverlayHeader ? (
     <SiteHeader
@@ -45,8 +42,6 @@ export default async function HomePage({
       theme={theme}
       headerConfig={headerConfig}
       activePath="/"
-      previewThemeId={previewThemeId}
-      basePathForPreview="/"
       variant="overlay"
     />
   ) : undefined;
@@ -76,8 +71,6 @@ export default async function HomePage({
           theme={theme}
           headerConfig={headerConfig}
           activePath="/"
-          previewThemeId={previewThemeId}
-          basePathForPreview="/"
           variant="solid"
         />
       )}
@@ -88,7 +81,6 @@ export default async function HomePage({
           catalog={catalog}
           siteConfig={siteConfig}
           theme={theme}
-          previewThemeId={previewThemeId}
           overlayHeader={overlayHeaderNode}
         />
       </main>
@@ -97,9 +89,6 @@ export default async function HomePage({
         siteConfig={siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
-        footerStyle={theme.footerStyle}
-        theme={theme}
-        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

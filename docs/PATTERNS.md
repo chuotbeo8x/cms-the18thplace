@@ -11,6 +11,9 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Kiểu dáng web công khai | Chỉ sửa trong `site.css`. File này nạp ở layout gốc nên mọi trang đều có | `src/styles/site.css` |
 | Kiểu dáng trang quản trị | Chỉ sửa trong `admin.css`; lấy màu, cỡ chữ, khoảng cách từ biến `--admin-*`, không viết cứng mã màu | `src/styles/admin.css`, `src/styles/admin-tokens.css` |
 | Kiểu dáng Theme Studio | Chỉ sửa trong `studio.css` | `src/styles/studio.css` |
+| Tính màu và biến CSS cho web công khai | `resolveTheme(siteConfig.theme)` rồi `themeToCssVariables()`; không tự đặt màu trong component, chỉ dùng `var(--theme-*)` | `src/lib/themes.ts` |
+| Màu: kiểm tra mã màu, tương phản, chỉnh màu cho dễ đọc | `isHexColor`, `computeContrastRatio`, `makeReadableFill` | `src/lib/color.ts` |
+| Chọn một trong vài lựa chọn ngắn (admin) | `ChoiceGroup` | `src/components/admin/ui/Field.tsx` |
 | Nạp CSS admin và Studio | Chỉ nạp ở `src/app/admin/layout.tsx`, để khách xem web không phải tải phần này | `src/app/admin/layout.tsx` |
 | Giá trị mặc định khi chạy trên máy | Để trong một file hằng số dùng chung, không lặp ở nhiều nơi | `src/lib/admin-dev-defaults.ts` |
 | Ngày, giờ, tiền | `src/lib/format.ts` | `src/lib/format.ts` |

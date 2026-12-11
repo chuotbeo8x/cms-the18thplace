@@ -31,9 +31,7 @@ export function ThemePage() {
           <ThemeBlockStudio
             catalog={data.catalog}
             publishedSiteConfig={data.siteConfig}
-            publishedLocationThemes={data.locationThemes}
             initialDraft={data.draft ?? null}
-            initialSavedThemes={data.savedThemes ?? []}
             initialSnapshots={data.snapshots ?? []}
             onWorkspaceUpdated={handleWorkspaceUpdated}
             onStateChanged={reload}

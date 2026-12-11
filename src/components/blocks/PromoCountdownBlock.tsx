@@ -3,7 +3,7 @@ import { ArrowRight } from 'lucide-react';
 import { PromoCountdownClient } from './PromoCountdownClient';
 import { resolveBlockLink, strProp, type BlockRenderProps } from './types';
 
-export function PromoCountdownBlock({ block, previewThemeId }: BlockRenderProps) {
+export function PromoCountdownBlock({ block }: BlockRenderProps) {
   const { props, variant } = block;
   const badge = strProp(props, 'badge');
   const title = strProp(props, 'title', 'Ưu đãi đặt trực tiếp');
@@ -11,7 +11,7 @@ export function PromoCountdownBlock({ block, previewThemeId }: BlockRenderProps)
   const endAt = strProp(props, 'endAt');
   const voucherCode = strProp(props, 'voucherCode').toUpperCase();
   const ctaLabel = strProp(props, 'ctaLabel');
-  const ctaLink = resolveBlockLink(props.ctaHref, previewThemeId);
+  const ctaLink = resolveBlockLink(props.ctaHref);
 
   const normalizedVariant = variant === 'card_warm' ? 'card_warm' : 'banner_moss';
 

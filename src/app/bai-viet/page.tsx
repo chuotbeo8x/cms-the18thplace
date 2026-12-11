@@ -10,17 +10,11 @@ import { loadStorefrontData } from '@/lib/page-data';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ArticlesListPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ theme?: string }>;
-}) {
-  const sp = await searchParams;
-  const { catalog, cmsState, theme, previewThemeId, lomUnavailable } =
-    await loadStorefrontData({ themePreview: sp.theme });
+export default async function ArticlesListPage() {
+  const { catalog, cmsState, theme, lomUnavailable } =
+    await loadStorefrontData();
   const headerConfig = resolveEffectiveHeaderConfig(cmsState.siteConfig);
-  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig, theme);
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
+  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig);
 
   return (
     <ThemeShell theme={theme} sourceMode={catalog.sourceMode} lomUnavailable={lomUnavailable}>
@@ -30,8 +24,6 @@ export default async function ArticlesListPage({
         theme={theme}
         headerConfig={headerConfig}
         activePath="/bai-viet"
-        previewThemeId={previewThemeId}
-        basePathForPreview="/bai-viet"
       />
 
       <main className="section-block">
@@ -57,7 +49,7 @@ export default async function ArticlesListPage({
               {catalog.posts.map((post) => (
                 <article key={post.id} className="editorial-card">
                   {post.coverImageUrl && (
-                    <Link href={`/bai-viet/${encodeURIComponent(post.slug)}${themeSuffix}`} className="card-media">
+                    <Link href={`/bai-viet/${encodeURIComponent(post.slug)}`} className="card-media">
                       <img src={post.coverImageUrl} alt={post.title} />
                       <span className="card-tag">{post.category}</span>
                     </Link>
@@ -79,13 +71,13 @@ export default async function ArticlesListPage({
                       )}
                     </div>
                     <h2 className="card-title">
-                      <Link href={`/bai-viet/${encodeURIComponent(post.slug)}${themeSuffix}`}>
+                      <Link href={`/bai-viet/${encodeURIComponent(post.slug)}`}>
                         {post.title}
                       </Link>
                     </h2>
                     <p className="card-excerpt">{post.excerpt}</p>
                     <Link
-                      href={`/bai-viet/${encodeURIComponent(post.slug)}${themeSuffix}`}
+                      href={`/bai-viet/${encodeURIComponent(post.slug)}`}
                       className="btn btn-primary"
                       style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
                     >
@@ -103,9 +95,6 @@ export default async function ArticlesListPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
-        footerStyle={theme.footerStyle}
-        theme={theme}
-        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

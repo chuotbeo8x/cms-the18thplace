@@ -23,7 +23,6 @@ export interface BlockRenderProps {
   siteConfig: SiteConfig;
   theme: ThemeTokens;
   locationScope?: MergedLocation | null;
-  previewThemeId?: string | null;
   isFirstVisible?: boolean;
   isFirstOfType?: boolean;
   prevVisibleBlock?: PageBlock | null;
@@ -56,7 +55,7 @@ export function arrProp<T>(props: Record<string, unknown>, key: string): T[] {
   return Array.isArray(val) ? (val as T[]) : [];
 }
 
-export function resolveBlockLink(rawHref: unknown, previewThemeId?: string | null): {
+export function resolveBlockLink(rawHref: unknown): {
   href: string;
   isExternal: boolean;
   isHash: boolean;
@@ -71,20 +70,11 @@ export function resolveBlockLink(rawHref: unknown, previewThemeId?: string | nul
   if (/^https?:\/\//i.test(clean)) {
     return { href: clean, isExternal: true, isHash: false };
   }
-  if (previewThemeId && clean.startsWith('/')) {
-    const sep = clean.includes('?') ? '&' : '?';
-    return {
-      href: `${clean}${sep}theme=${encodeURIComponent(previewThemeId)}`,
-      isExternal: false,
-      isHash: false,
-    };
-  }
   return { href: clean, isExternal: false, isHash: false };
 }
 
 export function isHeroFullBleedOverlay(
   blocks: PageBlock[],
-  theme: ThemeTokens,
   headerConfig?: { surfaceMode?: 'auto' | 'overlay' | 'solid' | 'tinted' | 'dark_primary' } | null,
 ): boolean {
   const firstVisible = blocks.find((b) => b.enabled);
@@ -96,10 +86,8 @@ export function isHeroFullBleedOverlay(
   if (surfaceMode === 'solid' || surfaceMode === 'tinted' || surfaceMode === 'dark_primary') {
     return false;
   }
-  if (surfaceMode === 'overlay') {
-    return true;
-  }
-  return theme.headerStyle === 'overlay';
+  // 'auto' và 'overlay': đầu trang nằm đè lên ảnh lớn ở khối đầu tiên.
+  return true;
 }
 
 export type BlockComponentType = React.ComponentType<BlockRenderProps>;

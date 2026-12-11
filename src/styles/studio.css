@@ -53,20 +53,6 @@
   flex-wrap: wrap;
 }
 
-.studio-toolbar-scope {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: #374151;
-}
-
-.studio-scope-select {
-  min-width: 190px;
-  max-width: 260px;
-}
-
 .studio-status-pill {
   font-size: 0.72rem;
   font-weight: 600;
@@ -407,15 +393,6 @@
   margin-top: 0.2rem;
 }
 
-.studio-chip {
-  font-size: 0.68rem;
-  font-weight: 600;
-  padding: 0.15rem 0.45rem;
-  border-radius: 999px;
-  background: #e5e7eb;
-  color: #374151;
-}
-
 .studio-lom-badge {
   font-size: 0.62rem;
   font-weight: 700;
@@ -434,17 +411,6 @@
   border-radius: 4px;
   background: #f3f4f6;
   color: #6b7280;
-}
-
-.studio-scope-banner {
-  padding: 0.65rem 0.75rem;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #cbd5e1;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  font-size: 0.8rem;
 }
 
 .studio-outline-head {
@@ -674,111 +640,6 @@
   color: #64748b;
   margin-top: 0.15rem;
   line-height: 1.35;
-}
-
-/* Theme Design Panel */
-.studio-preset-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.studio-preset-card {
-  text-align: left;
-  padding: 0.6rem 0.7rem;
-  border-radius: 8px;
-  border: 1px solid #e5e7eb;
-  background: #ffffff;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-.studio-preset-card.is-active {
-  border-color: #234232;
-  background: #f0fdf4;
-}
-
-.studio-preset-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem;
-  font-size: 0.82rem;
-}
-
-.studio-preset-desc {
-  font-size: 0.72rem;
-  color: #4b5563;
-  line-height: 1.35;
-}
-
-.studio-swatch-row {
-  display: inline-flex;
-  gap: 3px;
-}
-
-.studio-swatch-dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 999px;
-  border: 1px solid rgba(15, 23, 42, 0.2);
-}
-
-.studio-wcag-card {
-  padding: 0.6rem;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.studio-wcag-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.4rem;
-  flex-wrap: wrap;
-}
-
-.studio-wcag-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  font-size: 0.71rem;
-  font-weight: 600;
-  padding: 0.16rem 0.45rem;
-  border-radius: 999px;
-}
-
-.studio-wcag-badge.is-pass {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.studio-wcag-badge.is-warn {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.studio-color-list {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.studio-color-item {
-  display: flex;
-  flex-direction: column;
-  gap: 0.2rem;
-}
-
-.studio-color-label {
-  font-size: 0.73rem;
-  color: #374151;
 }
 
 .studio-color-inputs {
@@ -1226,26 +1087,6 @@
   color: #475569;
 }
 
-.studio-color-group {
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.6rem;
-  border-radius: 8px;
-  background: #f8fafc;
-  border: 1px solid #e2e8f0;
-}
-
-.studio-oklch-tag {
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.66rem;
-  color: #475569;
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 4px;
-  padding: 0.08rem 0.35rem;
-}
-
 .studio-preview-chrome-target {
   cursor: pointer;
 }
@@ -1275,4 +1116,39 @@
   bottom: -14px;
   left: 14px;
   right: auto;
+}
+
+/* ---------- Bảng giao diện gốc ---------- */
+.studio-theme-panel {
+  gap: var(--admin-space-6);
+}
+.studio-theme-sample {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-space-4);
+  padding: var(--admin-space-4);
+  border-radius: var(--admin-radius-card);
+  border: 1px solid var(--admin-color-border);
+}
+.studio-theme-sample__button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 0 var(--admin-space-4);
+  border-radius: var(--admin-radius-control);
+  font-size: var(--admin-font-size-sm);
+  font-weight: var(--admin-font-weight-semibold);
+}
+.studio-theme-sample__link {
+  font-size: var(--admin-font-size-sm);
+  font-weight: var(--admin-font-weight-semibold);
+  text-decoration: underline;
+}
+.studio-color-dot {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  border-radius: var(--admin-radius-full);
+  border: 1px solid var(--admin-color-border);
 }

@@ -32,14 +32,12 @@ export async function generateMetadata({
 
 export default async function ArticleDetailPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ slug: string }>;
-  searchParams: Promise<{ theme?: string }>;
 }) {
-  const [{ slug }, sp] = await Promise.all([params, searchParams]);
-  const { catalog, cmsState, theme, previewThemeId, lomUnavailable } =
-    await loadStorefrontData({ themePreview: sp.theme });
+  const { slug } = await params;
+  const { catalog, cmsState, theme, lomUnavailable } =
+    await loadStorefrontData();
 
   const post = catalog.posts.find((p) => p.slug === slug || p.id === slug);
   if (!post) {
@@ -47,9 +45,8 @@ export default async function ArticleDetailPage({
   }
 
   const headerConfig = resolveEffectiveHeaderConfig(cmsState.siteConfig);
-  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig, theme);
+  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig);
   const attachedSpaces = catalog.spaces.filter((s) => post.attachedSpaceIds.includes(s.id));
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
   return (
     <ThemeShell theme={theme} sourceMode={catalog.sourceMode} lomUnavailable={lomUnavailable}>
@@ -59,14 +56,12 @@ export default async function ArticleDetailPage({
         theme={theme}
         headerConfig={headerConfig}
         activePath="/bai-viet"
-        previewThemeId={previewThemeId}
-        basePathForPreview={`/bai-viet/${encodeURIComponent(post.slug)}`}
       />
 
       <main className="section-block">
         <div className="container" style={{ maxWidth: '920px' }}>
           <div className="card-meta" style={{ marginBottom: '0.75rem' }}>
-            <Link href={`/bai-viet${themeSuffix}`}>Tạp chí</Link>
+            <Link href={`/bai-viet`}>Tạp chí</Link>
             <span>/</span>
             <span>{post.category}</span>
             {post.publishedAt && (
@@ -113,7 +108,7 @@ export default async function ArticleDetailPage({
               </h2>
               <div className="cards-grid is-rooms">
                 {attachedSpaces.map((space) => (
-                  <RoomCard key={space.id} space={space} themeQuery={previewThemeId} />
+                  <RoomCard key={space.id} space={space} />
                 ))}
               </div>
             </section>
@@ -125,9 +120,6 @@ export default async function ArticleDetailPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
-        footerStyle={theme.footerStyle}
-        theme={theme}
-        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

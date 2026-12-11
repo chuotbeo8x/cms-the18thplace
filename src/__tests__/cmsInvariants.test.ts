@@ -7,10 +7,6 @@ import { POST as postAdminPost } from '@/app/api/admin/posts/route';
 import { GET as getAdminState } from '@/app/api/admin/state/route';
 import { DELETE as deleteAdminTheme, PUT as putAdminTheme } from '@/app/api/admin/theme/route';
 import {
-  GET as getAdminThemePresets,
-  PUT as putAdminThemePresets,
-} from '@/app/api/admin/theme/presets/route';
-import {
   GET as getAdminThemeSnapshots,
   POST as postAdminThemeSnapshots,
 } from '@/app/api/admin/theme/snapshots/route';
@@ -44,18 +40,16 @@ import {
 import {
   getCmsState,
   getStudioWorkspaceData,
-  MAX_LOCATION_THEMES,
   readStateFromFirestore,
 } from '@/lib/cms-store';
 import {
-  exportThemeToDtcgJson,
-  formatOklchCss,
-  generateShadcnPaletteFromSeed,
+  computeContrastRatio,
   hexToOklch,
-  importThemeFromDtcgJson,
+  isWcagAaPass,
+  makeReadableFill,
   oklchToHex,
-  parseOklchCss,
-} from '@/lib/design-tokens';
+  pickReadableInk,
+} from '@/lib/color';
 import {
   clearLockedLocationCache,
   DEMO_LOCATION_DL_ID,
@@ -70,12 +64,11 @@ import {
 import { parseSafeMarkdown } from '@/lib/markdown';
 import { validateImageBuffer } from '@/lib/media-upload';
 import {
-  computeContrastRatio,
-  isWcagAaPass,
-  pickReadableInk,
-  resolveEffectiveTheme,
-  sanitizeThemeOverrides,
-  THEME_PRESETS,
+  BASE_PALETTES,
+  DEFAULT_BRAND_COLOR,
+  DEFAULT_THEME_SETTINGS,
+  resolveTheme,
+  sanitizeThemeSettings,
   themeToCssVariables,
 } from '@/lib/themes';
 import type { CmsState, LomCatalogResponse, PageBlock } from '@/lib/types';
@@ -122,12 +115,10 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
         contactPhone: '',
         contactAddress: '',
         footerNote: '',
-        themeId: 'boutique',
-        customTheme: {},
+        theme: { ...DEFAULT_THEME_SETTINGS, colors: {} },
         sections: [],
         updatedAt: '2026-12-05T00:00:00Z',
       },
-      locationThemes: {},
       roomProfiles: {
         [DEMO_SPACE_HN_101_ID]: {
           lomSpaceId: DEMO_SPACE_HN_101_ID,
@@ -367,27 +358,25 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
     expect(bookingJson.booking.pricing.totalAmount).toBe(quote.totalAmount);
   });
 
-  it('xử lý multiple theme, custom theme theo cơ sở, lọc CSS/Markdown nguy hiểm và HMAC session', async () => {
-    const custom = sanitizeThemeOverrides({
-      primary: '#1b4332',
-      accent: 'red; background:url(javascript:alert(1))',
-      fontPairing: 'warm_humanist',
-      radius: 'rounded',
+  it('làm sạch cài đặt giao diện gốc, lọc CSS/Markdown nguy hiểm và HMAC session', async () => {
+    const clean = sanitizeThemeSettings({
+      brandColor: '#1b4332',
+      accentColor: 'red; background:url(javascript:alert(1))',
+      colorMode: 'neon',
+      headingFont: 'sans',
+      corners: 'round',
+      colors: { bg: '#FFFFFF', ink: 'url(x)', unknown: '#000000' },
     });
-    expect(custom.primary).toBe('#1B4332');
-    expect(custom.accent).toBeUndefined();
-    expect(custom.fontPairing).toBe('warm_humanist');
+    expect(clean.brandColor).toBe('#1B4332');
+    expect(clean.accentColor).toBeNull();
+    expect(clean.colorMode).toBe('light');
+    expect(clean.headingFont).toBe('sans');
+    expect(clean.corners).toBe('round');
+    expect(clean.colors).toEqual({ bg: '#FFFFFF' });
 
-    const effective = resolveEffectiveTheme(
-      { themeId: 'boutique', customTheme: { primary: '#112233' } },
-      { themeId: 'minimal', custom: { accent: '#0E7490' } },
-    );
-    expect(effective.id).toBe('minimal');
-    expect(effective.primary).toBe('#112233');
-    expect(effective.accent).toBe('#0E7490');
-    const vars = themeToCssVariables(effective);
-    expect(vars['--theme-primary']).toBe('#112233');
-    expect(vars['--theme-radius-lg']).toBe('10px');
+    const vars = themeToCssVariables(resolveTheme(clean));
+    expect(vars['--theme-radius-lg']).toBe('24px');
+    expect(vars['--theme-font-display']).toContain('--font-sans');
 
     const themeSaveRes = await putAdminTheme(
       new Request('http://localhost/api/admin/theme', {
@@ -395,19 +384,19 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
         headers: adminHeaders(),
         body: JSON.stringify({
           siteConfig: {
+            theme: { brandColor: '#9A3412', density: 'airy' },
             themeId: 'homestay',
-            customTheme: { primary: '#9A3412' },
           },
-          locationThemes: {
-            DL: { themeId: 'minimal', custom: { accent: '#0F766E' } },
-          },
+          locationThemes: { DL: { themeId: 'minimal' } },
         }),
       }),
     );
     expect(themeSaveRes.status).toBe(200);
     const savedTheme = await themeSaveRes.json();
-    expect(savedTheme.siteConfig.themeId).toBe('homestay');
-    expect(savedTheme.locationThemes.DL.themeId).toBe('minimal');
+    expect(savedTheme.siteConfig.theme.brandColor).toBe('#9A3412');
+    expect(savedTheme.siteConfig.theme.density).toBe('airy');
+    expect(savedTheme.siteConfig.themeId).toBeUndefined();
+    expect(savedTheme.locationThemes).toBeUndefined();
 
     const blocks = parseSafeMarkdown(
       '## Tiêu đề\nĐoạn **đậm** [an toàn](https://the18thplace.vn) và [xấu](javascript:alert(1))\n\n![x](javascript:alert(2))\n\n<script>alert(3)</script>',
@@ -482,16 +471,10 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
                 data: () => ({
                   brandName: 'The 18th Place Firebase',
                   themeId: 'minimal',
+                  theme: { brandColor: '#112233', colorMode: 'dark' },
                   heroImageUrl: 'https://firebasestorage.googleapis.com/v0/b/demo/o/hero.jpg?alt=media',
                 }),
               }),
-            }),
-          };
-        }
-        if (name === 'cms_location_themes') {
-          return {
-            get: async () => ({
-              docs: [{ id: 'hn', data: () => ({ themeId: 'boutique' }) }],
             }),
           };
         }
@@ -537,8 +520,11 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
 
     const fsState = await readStateFromFirestore(mockDb as unknown as Parameters<typeof readStateFromFirestore>[0]);
     expect(fsState.siteConfig.brandName).toBe('The 18th Place Firebase');
-    expect(fsState.siteConfig.themeId).toBe('minimal');
-    expect(fsState.locationThemes.HN.themeId).toBe('boutique');
+    // Chỉ đọc 3 bộ dữ liệu (cấu hình, hồ sơ phòng, bài viết); mã giao diện cũ bị bỏ qua.
+    expect(fsState.siteConfig.theme.brandColor).toBe('#112233');
+    expect(fsState.siteConfig.theme.colorMode).toBe('dark');
+    expect('themeId' in fsState.siteConfig).toBe(false);
+    expect('locationThemes' in fsState).toBe(false);
 
     const lomCatalog = await fetchLomCatalog();
     const mergedFromFs = mergeLomCatalogWithCms(lomCatalog, fsState);
@@ -689,44 +675,54 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(roundTripped.find((s) => s.id === 'articles')?.enabled).toBe(false);
   });
 
-  it('hỗ trợ mở rộng token giao diện (fontScale, shadowStyle, sectionDensity, footerStyle, luxury_cormorant, pill) & WCAG AA', () => {
-    const overrides = sanitizeThemeOverrides({
-      primary: '#234232',
-      primaryInk: '#FFFFFF',
-      fontPairing: 'luxury_cormorant',
-      fontScale: 'editorial_large',
-      radius: 'pill',
-      shadowStyle: 'elevated',
-      sectionDensity: 'cozy',
-      headerStyle: 'solid',
-      footerStyle: 'compact',
-    });
+  it('giao diện gốc: màu mặc định #24453A, 7 lựa chọn ra đúng biến CSS và màu nút luôn dễ đọc', () => {
+    const base = resolveTheme(undefined);
+    expect(DEFAULT_BRAND_COLOR).toBe('#24453A');
+    expect(base.primary).toBe('#24453A');
+    expect(base.accent).toBe(base.primary);
+    expect(base.ring).toBe(base.primary);
+    expect(base.bg).toBe(BASE_PALETTES.light.bg);
 
-    const effective = resolveEffectiveTheme({ themeId: 'boutique', customTheme: overrides });
-    expect(effective.fontPairing).toBe('luxury_cormorant');
-    expect(effective.fontScale).toBe('editorial_large');
-    expect(effective.radius).toBe('pill');
-    expect(effective.shadowStyle).toBe('elevated');
-    expect(effective.sectionDensity).toBe('cozy');
-    expect(effective.headerStyle).toBe('solid');
-    expect(effective.footerStyle).toBe('compact');
-
-    const vars = themeToCssVariables(effective);
+    const vars = themeToCssVariables(
+      resolveTheme({ textSize: 'large', density: 'compact', corners: 'square', headingFont: 'serif' }),
+    );
     expect(vars['--theme-font-scale']).toBe('1.08');
-    expect(vars['--theme-space-unit']).toBe('0.82');
-    expect(vars['--theme-radius-lg']).toBe('32px');
-    expect(vars['--theme-font-display']).toContain('--font-cormorant');
-    expect(vars['--shadow-card']).toContain('48px');
+    expect(vars['--theme-space-unit']).toBe('0.75');
+    expect(vars['--theme-radius-lg']).toBe('6px');
+    expect(vars['--theme-font-display']).toContain('--font-serif');
+    expect(vars['--theme-primary']).toBe('#24453A');
+    expect(Object.keys(vars).every((k) => k.startsWith('--theme-') || k.startsWith('--shadow-'))).toBe(true);
 
-    // WCAG AA contrast helpers
+    // Màu thương hiệu quá nhạt hay quá chói vẫn ra màu nút đủ tương phản trên nền sáng và tối
+    for (const brandColor of ['#FACC15', '#39FF14', '#FFFFFF', '#000000', '#808080', '#E11D48']) {
+      for (const colorMode of ['light', 'dark'] as const) {
+        const t = resolveTheme({ brandColor, accentColor: '#B57B3C', colorMode });
+        for (const surface of [t.bg, t.surface, t.surfaceAlt]) {
+          expect(isWcagAaPass(t.ink, surface)).toBe(true);
+          expect(isWcagAaPass(t.muted, surface)).toBe(true);
+          expect(isWcagAaPass(t.primary, surface)).toBe(true);
+          expect(isWcagAaPass(t.accent, surface)).toBe(true);
+          expect(isWcagAaPass(t.warning, surface)).toBe(true);
+          expect(isWcagAaPass(t.destructive, surface)).toBe(true);
+          expect(isWcagAaPass(t.success, surface)).toBe(true);
+        }
+        expect(isWcagAaPass(t.primaryInk, t.primary)).toBe(true);
+        expect(isWcagAaPass(t.accentInk, t.accent)).toBe(true);
+      }
+    }
+
+    // Màu xám giữ nguyên là màu xám
+    expect(hexToOklch(resolveTheme({ brandColor: '#808080' }).primary).c).toBeLessThanOrEqual(0.01);
+
+    // Hàm tương phản dùng chung
     expect(computeContrastRatio('#234232', '#FFFFFF')).toBeGreaterThan(10);
-    expect(isWcagAaPass('#234232', '#FFFFFF')).toBe(true);
     expect(isWcagAaPass('#EEEEEE', '#FFFFFF')).toBe(false);
     expect(pickReadableInk('#234232')).toBe('#FFFFFF');
     expect(pickReadableInk('#F8F5EF')).toBe('#111827');
+    expect(makeReadableFill('#24453A', 'light', ['#FFFFFF']).fill).toBe('#24453A');
   });
 
-  it('kiểm thử đầy đủ API Studio: Lưu nháp không ghi đè bản xuất bản, Xuất bản tạo snapshot, Hủy nháp, Presets & Khôi phục snapshot', async () => {
+  it('kiểm thử đầy đủ API Studio: Lưu nháp không ghi đè bản xuất bản, Xuất bản tạo snapshot, Hủy nháp & Khôi phục snapshot', async () => {
     // 1. Xuất bản cấu hình gốc V1
     const pubV1 = await putAdminTheme(
       new Request('http://localhost/api/admin/theme', {
@@ -736,8 +732,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
           mode: 'publish',
           snapshotLabel: 'Bản gốc V1',
           siteConfig: {
-            themeId: 'boutique',
-            customTheme: { primary: '#234232', footerStyle: 'editorial_giant' },
+            theme: { brandColor: '#24453A' },
             blocks: [
               {
                 instanceId: 'blk_hero_v1',
@@ -765,8 +760,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
         body: JSON.stringify({
           mode: 'draft',
           siteConfig: {
-            themeId: 'minimal',
-            customTheme: { primary: '#0F172A', footerStyle: 'compact' },
+            theme: { brandColor: '#0F172A' },
             blocks: [
               {
                 instanceId: 'blk_hero_draft',
@@ -783,11 +777,11 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(draftRes.status).toBe(200);
     const draftJson = await draftRes.json();
     expect(draftJson.mode).toBe('draft');
-    expect(draftJson.draft.siteConfig.themeId).toBe('minimal');
+    expect(draftJson.draft.siteConfig.theme.brandColor).toBe('#0F172A');
 
     // Đọc getCmsState() (bản công khai) vẫn phải là V1 (boutique)!
     const liveAfterDraft = await getCmsState();
-    expect(liveAfterDraft.siteConfig.themeId).toBe('boutique');
+    expect(liveAfterDraft.siteConfig.theme.brandColor).toBe('#24453A');
     expect(liveAfterDraft.siteConfig.blocks?.[0]?.props.title).toBe('Tiêu đề bản V1');
 
     // /api/admin/state trả về cả siteConfig published lẫn draft
@@ -796,8 +790,8 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     );
     expect(stateRes.status).toBe(200);
     const stateJson = await stateRes.json();
-    expect(stateJson.siteConfig.themeId).toBe('boutique');
-    expect(stateJson.draft.siteConfig.themeId).toBe('minimal');
+    expect(stateJson.siteConfig.theme.brandColor).toBe('#24453A');
+    expect(stateJson.draft.siteConfig.theme.brandColor).toBe('#0F172A');
 
     // 3. Hủy bản nháp (DELETE /api/admin/theme)
     const delDraftRes = await deleteAdminTheme(
@@ -818,8 +812,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
           mode: 'publish',
           snapshotLabel: 'Bản mùa hè V2',
           siteConfig: {
-            themeId: 'homestay',
-            customTheme: { primary: '#A84B32', footerStyle: 'compact' },
+            theme: { brandColor: '#A84B32' },
           },
         }),
       }),
@@ -844,8 +837,8 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(restoreDraftRes.status).toBe(200);
     const restoreDraftJson = await restoreDraftRes.json();
     expect(restoreDraftJson.mode).toBe('draft');
-    expect(restoreDraftJson.draft.siteConfig.themeId).toBe('boutique');
-    expect((await getCmsState()).siteConfig.themeId).toBe('homestay');
+    expect(restoreDraftJson.draft.siteConfig.theme.brandColor).toBe('#24453A');
+    expect((await getCmsState()).siteConfig.theme.brandColor).toBe('#A84B32');
 
     // Khôi phục V1 & Xuất bản ngay
     const restorePubRes = await postAdminThemeSnapshots(
@@ -856,7 +849,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
       }),
     );
     expect(restorePubRes.status).toBe(200);
-    expect((await getCmsState()).siteConfig.themeId).toBe('boutique');
+    expect((await getCmsState()).siteConfig.theme.brandColor).toBe('#24453A');
 
     // Snapshot không tồn tại -> 404
     const missingSnapRes = await postAdminThemeSnapshots(
@@ -868,48 +861,9 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     );
     expect(missingSnapRes.status).toBe(404);
 
-    // 5. Saved Theme Presets API (chặn 401 khi chưa đăng nhập + lưu/đọc sạch)
-    const unauthPresetRes = await getAdminThemePresets(
-      new Request('http://localhost/api/admin/theme/presets'),
-    );
-    expect(unauthPresetRes.status).toBe(401);
-
-    const savePresetsRes = await putAdminThemePresets(
-      new Request('http://localhost/api/admin/theme/presets', {
-        method: 'PUT',
-        headers: adminHeaders(),
-        body: JSON.stringify({
-          presets: [
-            {
-              id: 'preset_tet_2027',
-              name: 'Tết Ấm Áp 2027',
-              description: 'Đỏ trầm và vàng đồng',
-              baseThemeId: 'boutique',
-              overrides: {
-                primary: '#7F1D1D',
-                accent: 'invalid;color', // bị lọc bỏ
-                fontPairing: 'luxury_cormorant',
-              },
-            },
-          ],
-        }),
-      }),
-    );
-    expect(savePresetsRes.status).toBe(200);
-    const savedPresetsJson = await savePresetsRes.json();
-    expect(savedPresetsJson.presets).toHaveLength(1);
-    expect(savedPresetsJson.presets[0].overrides.primary).toBe('#7F1D1D');
-    expect(savedPresetsJson.presets[0].overrides.accent).toBeUndefined();
-
-    const getPresetsRes = await getAdminThemePresets(
-      new Request('http://localhost/api/admin/theme/presets', { headers: adminHeaders() }),
-    );
-    expect(getPresetsRes.status).toBe(200);
-    const getPresetsJson = await getPresetsRes.json();
-    expect(getPresetsJson.presets[0].id).toBe('preset_tet_2027');
   });
 
-  it('bảo vệ chống hồi quy: lưu Tab 4 / legacy PUT không làm xuất bản nháp Studio, lọc locationCode chặt & kiểm tra delta postMessage', async () => {
+  it('bảo vệ chống hồi quy: lưu Tab 4 / legacy PUT không làm xuất bản nháp Studio, bỏ qua giao diện theo cơ sở & kiểm tra delta postMessage', async () => {
     // 1. Thiết lập bản published rõ ràng
     const pubBase = await putAdminTheme(
       new Request('http://localhost/api/admin/theme', {
@@ -919,7 +873,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
           mode: 'publish',
           snapshotLabel: 'Baseline Live',
           siteConfig: {
-            themeId: 'boutique',
+            theme: { brandColor: '#24453A' },
             heroTitle: 'LIVE_PUBLISHED_HERO',
             contactPhone: '024 1111 1111',
             blocks: [
@@ -945,7 +899,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
         body: JSON.stringify({
           mode: 'draft',
           siteConfig: {
-            themeId: 'minimal',
+            theme: { brandColor: '#0F172A' },
             heroTitle: 'UNPUBLISHED_DRAFT',
             blocks: [
               {
@@ -978,7 +932,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     const liveAfterLegacy = await getCmsState();
     expect(liveAfterLegacy.siteConfig.contactPhone).toBe('024 2222 2222');
     expect(liveAfterLegacy.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
-    expect(liveAfterLegacy.siteConfig.themeId).toBe('boutique');
+    expect(liveAfterLegacy.siteConfig.theme.brandColor).toBe('#24453A');
     expect(liveAfterLegacy.siteConfig.blocks?.[0]?.props.title).toBe('LIVE_PUBLISHED_HERO');
 
     const wsAfterLegacy = await getStudioWorkspaceData();
@@ -1002,33 +956,16 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(liveAfterBrand.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
     expect((await getStudioWorkspaceData()).draft?.siteConfig.heroTitle).toBe('UNPUBLISHED_DRAFT');
 
-    // 5. Lọc chặt locationCode (/^[A-Z0-9_-]{1,24}$/) và giới hạn tối đa 50 cơ sở
-    const locPayload: Record<string, { themeId: string }> = {
-      '../HN': { themeId: 'minimal' },
-      'HN/EVIL': { themeId: 'minimal' },
-      'BAD CODE': { themeId: 'minimal' },
-      ['A'.repeat(30)]: { themeId: 'minimal' },
-    };
-    for (let i = 1; i <= 60; i++) {
-      locPayload[`LOC_${i}`] = { themeId: 'homestay' };
-    }
-
+    // 5. Dữ liệu giao diện theo cơ sở gửi lên bị bỏ qua (mỗi bản cài chỉ có một cơ sở)
     const locSave = await putAdminTheme(
       new Request('http://localhost/api/admin/theme', {
         method: 'PUT',
         headers: adminHeaders(),
-        body: JSON.stringify({
-          siteConfig: {},
-          locationThemes: locPayload,
-        }),
+        body: JSON.stringify({ siteConfig: {}, locationThemes: { HN: { themeId: 'minimal' } } }),
       }),
     );
     expect(locSave.status).toBe(200);
-    const locJson = await locSave.json();
-    const keys = Object.keys(locJson.locationThemes as Record<string, unknown>);
-    expect(keys).toHaveLength(MAX_LOCATION_THEMES);
-    expect(keys.some((k) => k.includes('/') || k.includes(' ') || k.includes('.'))).toBe(false);
-    expect(locJson.locationThemes.LOC_1.themeId).toBe('homestay');
+    expect((await locSave.json()).locationThemes).toBeUndefined();
 
     // 6. Kiểm tra protocol guard delta === -1 | 1 cho postMessage move
     expect(
@@ -1065,8 +1002,8 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
   });
 });
 
-describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Footer Builder', () => {
-  it('chuyển đổi OKLCH <-> Hex chính xác, gamut-clamp không NaN & generateShadcnPaletteFromSeed đạt WCAG AA cả Light/Dark', () => {
+describe('Màu OKLCH, giao diện gốc & trình dựng Header/Footer', () => {
+  it('chuyển đổi OKLCH <-> Hex chính xác và gamut-clamp không NaN', () => {
     const samples = ['#234232', '#B57B3C', '#A84B32', '#C99352', '#0F172A', '#F8F5EF', '#000000', '#FFFFFF'];
     for (const hex of samples) {
       const oklch = hexToOklch(hex);
@@ -1087,10 +1024,6 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
         const b = Number.parseInt(roundTripped.slice(offset, offset + 2), 16);
         expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
       }
-
-      const css = formatOklchCss(oklch);
-      expect(css).toMatch(/^oklch\(\d+\.\d{3} \d+\.\d{3} \d+\.\d\)$/);
-      expect(parseOklchCss(css)).not.toBeNull();
     }
 
     // Gamut clamping cho chroma vượt ngoài sRGB -> không NaN, vẫn ra hex hợp lệ
@@ -1099,123 +1032,24 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     const clampedOklch = hexToOklch(clamped);
     expect(Math.abs(clampedOklch.h - 145)).toBeLessThan(15);
 
-    // Sinh bảng màu WCAG AA từ nhiều brand seed ở cả 2 chế độ light & dark
-    const seeds = ['#234232', '#E11D48', '#FACC15', '#777777', '#050505', '#1D4ED8'];
-    for (const seed of seeds) {
-      for (const mode of ['light', 'dark'] as const) {
-        const palette = generateShadcnPaletteFromSeed(seed, mode, '#B57B3C');
-        expect(palette.colorMode).toBe(mode);
-        expect(isWcagAaPass(palette.ink!, palette.bg!)).toBe(true);
-        expect(isWcagAaPass(palette.ink!, palette.surface!)).toBe(true);
-        expect(isWcagAaPass(palette.ink!, palette.surfaceAlt!)).toBe(true);
-        expect(isWcagAaPass(palette.primaryInk!, palette.primary!)).toBe(true);
-        expect(isWcagAaPass(palette.accentInk!, palette.accent!)).toBe(true);
-        expect(isWcagAaPass(palette.muted!, palette.bg!)).toBe(true);
-        expect(palette.ring).toBe(palette.primary);
-        expect(palette.destructive).toMatch(/^#[0-9A-F]{6}$/);
-        expect(palette.success).toMatch(/^#[0-9A-F]{6}$/);
-        expect(palette.warning).toMatch(/^#[0-9A-F]{6}$/);
-      }
-    }
   });
 
-  it('xuất/nhập W3C DTCG 2025.10 (hỗ trợ oklch() và #RRGGBB), tương thích Legacy JSON và chặn prototype pollution / input xấu', () => {
-    const dtcg = exportThemeToDtcgJson(THEME_PRESETS.nocturne, {
-      name: 'Indochine Đêm Test',
-      description: 'Export test',
-    });
-    expect(dtcg.$schema).toBe('https://tr.designtokens.org/format/');
-    expect(dtcg.color.semantic.primary.$type).toBe('color');
-    expect(dtcg.color.semantic.primary.$value).toBe('#C99352');
-    expect(dtcg.color.semantic.primary.$extensions?.['com.the18thplace.oklch']).toMatch(/^oklch\(/);
-    expect(dtcg.layout.colorMode.$value).toBe('dark');
-
-    // Nhập lại file DTCG vừa xuất
-    const reimported = importThemeFromDtcgJson(dtcg);
-    expect(reimported.ok).toBe(true);
-    if (reimported.ok) {
-      expect(reimported.format).toBe('w3c_dtcg');
-      expect(reimported.themeId).toBe('nocturne');
-      expect(reimported.customTheme.primary).toBe('#C99352');
-      expect(reimported.customTheme.colorMode).toBe('dark');
-      expect(reimported.customTheme.fontPairing).toBe('luxury_cormorant');
-      expect(reimported.importedCount).toBeGreaterThanOrEqual(15);
-    }
-
-    // Nhập W3C DTCG có giá trị oklch(...) trực tiếp
-    const oklchDtcg = {
-      $schema: 'https://tr.designtokens.org/format/',
-      color: {
-        semantic: {
-          background: { $type: 'color', $value: 'oklch(0.970 0.010 90.0)' },
-          primary: { $type: 'color', $value: 'oklch(0.352 0.044 156.2)' },
-          destructive: { $type: 'color', $value: '#DC2626' },
-        },
-      },
-      layout: {
-        colorMode: { $type: 'string', $value: 'light' },
-      },
-    };
-    const oklchRes = importThemeFromDtcgJson(oklchDtcg);
-    expect(oklchRes.ok).toBe(true);
-    if (oklchRes.ok) {
-      expect(oklchRes.format).toBe('w3c_dtcg');
-      expect(oklchRes.customTheme.bg).toMatch(/^#[0-9A-F]{6}$/);
-      expect(oklchRes.customTheme.primary).toMatch(/^#[0-9A-F]{6}$/);
-      expect(oklchRes.customTheme.destructive).toBe('#DC2626');
-    }
-
-    // Tương thích CMS Legacy JSON
-    const legacyRes = importThemeFromDtcgJson({
-      baseThemeId: 'homestay',
-      overrides: { primary: '#A84B32', radius: 'pill' },
-    });
-    expect(legacyRes.ok).toBe(true);
-    if (legacyRes.ok) {
-      expect(legacyRes.format).toBe('legacy_cms');
-      expect(legacyRes.themeId).toBe('homestay');
-      expect(legacyRes.customTheme.primary).toBe('#A84B32');
-      expect(legacyRes.customTheme.radius).toBe('pill');
-    }
-
-    // Chặn primitive, null, array, prototype pollution
-    expect(importThemeFromDtcgJson(null).ok).toBe(false);
-    expect(importThemeFromDtcgJson('str').ok).toBe(false);
-    expect(importThemeFromDtcgJson(123).ok).toBe(false);
-    expect(importThemeFromDtcgJson([]).ok).toBe(false);
-    expect(importThemeFromDtcgJson({}).ok).toBe(false);
-
-    const polluted = JSON.parse('{"__proto__": {"polluted": true}, "color": {"semantic": {"primary": {"$type": "color", "$value": "#234232"}}}}');
-    expect(importThemeFromDtcgJson(polluted).ok).toBe(false);
-    expect(({} as Record<string, unknown>).polluted).toBeUndefined();
-    expect(importThemeFromDtcgJson({ constructor: { prototype: {} }, themeId: 'boutique' }).ok).toBe(false);
-  });
-
-  it('themeToCssVariables xuất đủ biến shadcn/ui & --theme-* cho preset Dark Mode nocturne', () => {
-    const resolved = resolveEffectiveTheme({ themeId: 'nocturne', customTheme: {} });
+  it('themeToCssVariables xuất đủ biến --theme-* cho nền tối', () => {
+    const resolved = resolveTheme({ brandColor: '#C99352', colorMode: 'dark' });
     expect(resolved.colorMode).toBe('dark');
-    expect(resolved.bg).toBe('#121613');
+    expect(resolved.bg).toBe(BASE_PALETTES.dark.bg);
 
     const vars = themeToCssVariables(resolved);
-    expect(vars['--background']).toBe('#121613');
-    expect(vars['--foreground']).toBe('#F4F0E8');
-    expect(vars['--card']).toBe('#1A201C');
-    expect(vars['--primary']).toBe('#C99352');
-    expect(vars['--primary-foreground']).toBe('#141814');
-    expect(vars['--accent']).toBe('#5E9B76');
-    expect(vars['--accent-foreground']).toBe('#0E1712');
-    expect(vars['--destructive']).toBe('#EF4444');
-    expect(vars['--success']).toBe('#22C55E');
-    expect(vars['--warning']).toBe('#F59E0B');
-    expect(vars['--ring']).toBe('#C99352');
-    expect(vars['--border']).toBe('#2E3831');
-    expect(vars['--input']).toBe('#2E3831');
-    expect(vars['--radius']).toBe('10px');
-    expect(vars['--theme-accent-ink']).toBe('#0E1712');
-    expect(vars['--theme-destructive']).toBe('#EF4444');
-    expect(vars['--theme-success']).toBe('#22C55E');
-    expect(vars['--theme-warning']).toBe('#F59E0B');
-    expect(vars['--theme-ring']).toBe('#C99352');
+    expect(vars['--theme-bg']).toBe(BASE_PALETTES.dark.bg);
+    expect(vars['--theme-ink']).toBe(BASE_PALETTES.dark.ink);
+    expect(vars['--theme-surface']).toBe(BASE_PALETTES.dark.surface);
+    expect(vars['--theme-destructive']).toBe(BASE_PALETTES.dark.destructive);
+    expect(vars['--theme-success']).toBe(BASE_PALETTES.dark.success);
+    expect(vars['--theme-warning']).toBe(BASE_PALETTES.dark.warning);
+    expect(vars['--theme-ring']).toBe(resolved.primary);
+    expect(vars['--theme-accent']).toBe(resolved.primary);
+    expect(vars['--theme-primary-ink']).toBe(resolved.primaryInk);
+    expect(vars['--background']).toBeUndefined();
   });
 
   it('làm sạch Header/Footer config: chặn XSS URL, giới hạn số lượng, format copyright & resolve overlay theo surfaceMode', () => {
@@ -1318,15 +1152,15 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     const heroBlocks: PageBlock[] = [
       { instanceId: 'h1', type: 'hero', enabled: true, variant: 'full_bleed', props: {} },
     ];
-    expect(isHeroFullBleedOverlay(heroBlocks, THEME_PRESETS.boutique, { surfaceMode: 'auto' })).toBe(true);
-    expect(isHeroFullBleedOverlay(heroBlocks, THEME_PRESETS.boutique, { surfaceMode: 'solid' })).toBe(false);
-    expect(isHeroFullBleedOverlay(heroBlocks, THEME_PRESETS.boutique, { surfaceMode: 'tinted' })).toBe(false);
-    expect(isHeroFullBleedOverlay(heroBlocks, THEME_PRESETS.boutique, { surfaceMode: 'dark_primary' })).toBe(false);
-    expect(isHeroFullBleedOverlay(heroBlocks, THEME_PRESETS.minimal, { surfaceMode: 'auto' })).toBe(false);
-    expect(isHeroFullBleedOverlay(heroBlocks, THEME_PRESETS.minimal, { surfaceMode: 'overlay' })).toBe(true);
+    expect(isHeroFullBleedOverlay(heroBlocks, { surfaceMode: 'auto' })).toBe(true);
+    expect(isHeroFullBleedOverlay(heroBlocks, { surfaceMode: 'overlay' })).toBe(true);
+    expect(isHeroFullBleedOverlay(heroBlocks, { surfaceMode: 'solid' })).toBe(false);
+    expect(isHeroFullBleedOverlay(heroBlocks, { surfaceMode: 'tinted' })).toBe(false);
+    expect(isHeroFullBleedOverlay(heroBlocks, { surfaceMode: 'dark_primary' })).toBe(false);
+    expect(isHeroFullBleedOverlay([{ ...heroBlocks[0], variant: 'split' }], { surfaceMode: 'auto' })).toBe(false);
   });
 
-  it('API PUT /api/admin/theme lưu & khôi phục headerConfig/footerConfig trên draft, publish, locationThemes và cô lập khi mode=brand', async () => {
+  it('API PUT /api/admin/theme lưu & khôi phục headerConfig/footerConfig trên draft, publish và cô lập khi mode=brand', async () => {
     // 1. Xuất bản V1 với header/footer chuẩn ban đầu
     const pubV1 = await putAdminTheme(
       new Request('http://localhost/api/admin/theme', {
@@ -1336,7 +1170,7 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
           mode: 'publish',
           snapshotLabel: 'Chrome V1',
           siteConfig: {
-            themeId: 'boutique',
+            theme: { brandColor: '#24453A' },
             headerConfig: {
               layout: 'editorial_3col',
               surfaceMode: 'auto',
@@ -1347,13 +1181,6 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
               tone: 'surface_alt',
             },
           },
-          locationThemes: {
-            HN: {
-              themeId: 'nocturne',
-              headerConfig: { layout: 'minimal_glass', surfaceMode: 'overlay' },
-              footerConfig: { layout: 'minimal_compact', tone: 'accent_dark' },
-            },
-          },
         }),
       }),
     );
@@ -1362,9 +1189,6 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     const v1SnapId = pubV1Json.snapshot.id as string;
     expect(pubV1Json.siteConfig.headerConfig.layout).toBe('editorial_3col');
     expect(pubV1Json.siteConfig.footerConfig.layout).toBe('editorial_giant');
-    expect(pubV1Json.locationThemes.HN.themeId).toBe('nocturne');
-    expect(pubV1Json.locationThemes.HN.headerConfig.layout).toBe('minimal_glass');
-    expect(pubV1Json.locationThemes.HN.footerConfig.layout).toBe('minimal_compact');
 
     // 2. Lưu bản nháp với two_tier_announcement & cta_split + socials
     const draftRes = await putAdminTheme(
@@ -1374,7 +1198,7 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
         body: JSON.stringify({
           mode: 'draft',
           siteConfig: {
-            themeId: 'nocturne',
+            theme: { brandColor: '#C99352', colorMode: 'dark' },
             headerConfig: {
               layout: 'two_tier_announcement',
               surfaceMode: 'dark_primary',
@@ -1393,12 +1217,12 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
 
     // Live state vẫn là V1, draft là nocturne + two_tier_announcement + cta_split
     const liveDuringDraft = await getCmsState();
-    expect(liveDuringDraft.siteConfig.themeId).toBe('boutique');
+    expect(liveDuringDraft.siteConfig.theme.brandColor).toBe('#24453A');
     expect(liveDuringDraft.siteConfig.headerConfig?.layout).toBe('editorial_3col');
     expect(liveDuringDraft.siteConfig.footerConfig?.layout).toBe('editorial_giant');
 
     const ws = await getStudioWorkspaceData();
-    expect(ws.draft?.siteConfig.themeId).toBe('nocturne');
+    expect(ws.draft?.siteConfig.theme.brandColor).toBe('#C99352');
     expect(ws.draft?.siteConfig.headerConfig?.layout).toBe('two_tier_announcement');
     expect(ws.draft?.siteConfig.footerConfig?.layout).toBe('cta_split');
     expect(ws.draft?.siteConfig.footerConfig?.socials.facebook).toBe('https://facebook.com/draft18');
@@ -1419,7 +1243,7 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     expect(brandSave.status).toBe(200);
     const liveAfterBrand = await getCmsState();
     expect(liveAfterBrand.siteConfig.brandName).toBe('The 18th Place Updated Brand');
-    expect(liveAfterBrand.siteConfig.themeId).toBe('boutique');
+    expect(liveAfterBrand.siteConfig.theme.brandColor).toBe('#24453A');
     expect(liveAfterBrand.siteConfig.headerConfig?.layout).toBe('editorial_3col');
     expect((await getStudioWorkspaceData()).draft?.siteConfig.headerConfig?.layout).toBe(
       'two_tier_announcement',
@@ -1434,7 +1258,7 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
           mode: 'publish',
           snapshotLabel: 'Chrome V2',
           siteConfig: {
-            themeId: 'minimal',
+            theme: { brandColor: '#0F172A' },
             headerConfig: { layout: 'centered_logo', surfaceMode: 'tinted' },
             footerConfig: { layout: 'multi_column', tone: 'paper' },
           },
@@ -1455,59 +1279,9 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
     const restoredLive = await getCmsState();
     expect(restoredLive.siteConfig.headerConfig?.layout).toBe('editorial_3col');
     expect(restoredLive.siteConfig.footerConfig?.layout).toBe('editorial_giant');
-    expect(restoredLive.locationThemes.HN.headerConfig?.layout).toBe('minimal_glass');
   });
 
-  it('chống hồi quy Major-2/4 & Minor-1/3: seed WCAG AA khắc nghiệt, khôi phục snapshot về Header/Footer mặc định, DTCG radius.preset string & parseOklchCss grad', async () => {
-    // 1. Major-2: Kiểm tra seed khắc nghiệt & vô sắc (#FACC15, #39FF14, #FFFFFF, #000000, #808080) ở cả Light & Dark
-    const harshSeeds = ['#FACC15', '#39FF14', '#FFFFFF', '#000000', '#808080'];
-    for (const seed of harshSeeds) {
-      for (const mode of ['light', 'dark'] as const) {
-        const pal = generateShadcnPaletteFromSeed(seed, mode);
-        expect(isWcagAaPass(pal.ink!, pal.bg!)).toBe(true);
-        expect(isWcagAaPass(pal.ink!, pal.surface!)).toBe(true);
-        expect(isWcagAaPass(pal.ink!, pal.surfaceAlt!)).toBe(true);
-        expect(isWcagAaPass(pal.muted!, pal.bg!)).toBe(true);
-        expect(isWcagAaPass(pal.muted!, pal.surface!)).toBe(true);
-        expect(isWcagAaPass(pal.muted!, pal.surfaceAlt!)).toBe(true);
-        expect(isWcagAaPass(pal.primaryInk!, pal.primary!)).toBe(true);
-        expect(isWcagAaPass(pal.primary!, pal.bg!)).toBe(true);
-        expect(isWcagAaPass(pal.primary!, pal.surface!)).toBe(true);
-        expect(isWcagAaPass(pal.primary!, pal.surfaceAlt!)).toBe(true);
-        expect(isWcagAaPass(pal.accentInk!, pal.accent!)).toBe(true);
-        expect(isWcagAaPass(pal.accent!, pal.bg!)).toBe(true);
-        expect(isWcagAaPass(pal.accent!, pal.surface!)).toBe(true);
-        expect(isWcagAaPass(pal.accent!, pal.surfaceAlt!)).toBe(true);
-
-        if (seed === '#000000' || seed === '#808080' || seed === '#FFFFFF') {
-          expect(hexToOklch(pal.primary!).c).toBeLessThanOrEqual(0.01);
-          expect(hexToOklch(pal.bg!).c).toBeLessThanOrEqual(0.01);
-          expect(hexToOklch(pal.accent!).c).toBeLessThanOrEqual(0.01);
-        }
-      }
-    }
-
-    // 2. Minor-1 & Minor-3: Warning light presets >= 4.5:1, DTCG radius.preset = 'string', parseOklchCss chặt + grad
-    for (const lightId of ['boutique', 'homestay', 'minimal'] as const) {
-      const preset = THEME_PRESETS[lightId];
-      expect(isWcagAaPass(preset.warning, preset.surface)).toBe(true);
-      expect(isWcagAaPass(preset.warning, preset.bg)).toBe(true);
-    }
-    const dtcg = exportThemeToDtcgJson(THEME_PRESETS.boutique);
-    expect(dtcg.dimension.radius.preset.$type).toBe('string');
-    expect(dtcg.dimension.radius.sm.$type).toBe('dimension');
-    expect(dtcg.dimension.radius.md.$type).toBe('dimension');
-    expect(dtcg.dimension.radius.lg.$type).toBe('dimension');
-
-    expect(parseOklchCss('oklch(% % deg)')).toBeNull();
-    expect(parseOklchCss('oklch(0.5 % 120deg)')).toBeNull();
-    expect(parseOklchCss('oklch(0.5 0.1 deg)')).toBeNull();
-    const gradParsed = parseOklchCss('oklch(70% 25% 200grad)');
-    expect(gradParsed).not.toBeNull();
-    expect(gradParsed!.l).toBeCloseTo(0.7, 5);
-    expect(gradParsed!.c).toBeCloseTo(0.1, 5);
-    expect(gradParsed!.h).toBeCloseTo(180, 5);
-
+  it('chống hồi quy Major-4: khôi phục snapshot về Header/Footer mặc định', async () => {
     // 3. Major-4: Snapshot V1 có Header/Footer mặc định (undefined) -> sửa & publish V2 -> khôi phục V1 không rò rỉ V2
     const pubDefaultV1 = await putAdminTheme(
       new Request('http://localhost/api/admin/theme', {
@@ -1517,7 +1291,7 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
           mode: 'publish',
           snapshotLabel: 'Chrome Mac Dinh V1',
           siteConfig: {
-            themeId: 'boutique',
+            theme: { brandColor: '#24453A' },
             headerConfig: null,
             footerConfig: null,
           },
@@ -1538,7 +1312,7 @@ describe('Design Token System (W3C DTCG 2025.10 + OKLCH + shadcn/ui) & Header/Fo
           mode: 'publish',
           snapshotLabel: 'Chrome Tuy Chinh V2',
           siteConfig: {
-            themeId: 'nocturne',
+            theme: { brandColor: '#C99352', colorMode: 'dark' },
             headerConfig: { layout: 'two_tier_announcement', surfaceMode: 'dark_primary' },
             footerConfig: { layout: 'cta_split', tone: 'accent_dark' },
           },

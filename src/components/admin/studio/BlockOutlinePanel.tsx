@@ -38,15 +38,12 @@ import {
 import { MAX_BLOCKS_PER_PAGE } from '@/lib/blocks/schema';
 import type {
   BlockType,
-  LocationThemeOverride,
   PageBlock,
-  SavedThemePreset,
   SiteConfig,
   StudioSnapshot,
-  ThemeId,
-  ThemeOverrides,
+  ThemeSettings,
 } from '@/lib/types';
-import { STUDIO_FOOTER_ID, STUDIO_HEADER_ID, type StudioScope } from './protocol';
+import { STUDIO_FOOTER_ID, STUDIO_HEADER_ID } from './protocol';
 import { SnapshotHistoryPanel } from './SnapshotHistoryPanel';
 import { ThemeDesignPanel } from './ThemeDesignPanel';
 
@@ -55,14 +52,8 @@ export type LeftStudioTab = 'blocks' | 'theme' | 'history';
 interface BlockOutlinePanelProps {
   activeTab: LeftStudioTab;
   onChangeTab: (tab: LeftStudioTab) => void;
-  scope: StudioScope;
-  scopeLocationName?: string;
-  hasCustomLocationBlocks: boolean;
-  onToggleCustomLocationBlocks: (enable: boolean) => void;
   headerLayoutLabel: string;
   footerLayoutLabel: string;
-  hasCustomLocationHeader: boolean;
-  hasCustomLocationFooter: boolean;
   blocks: PageBlock[];
   selectedInstanceId: string | null;
   onSelectBlock: (instanceId: string) => void;
@@ -74,20 +65,11 @@ interface BlockOutlinePanelProps {
   onDeleteBlock: (instanceId: string) => void;
   // ThemeDesignPanel props
   siteConfig: SiteConfig;
-  locationThemes: Record<string, LocationThemeOverride>;
-  savedThemes: SavedThemePreset[];
-  savingPresets: boolean;
-  onChangeGlobalTheme: (themeId: ThemeId, customTheme: ThemeOverrides) => void;
-  onChangeLocationTheme: (
-    locationCode: string,
-    override: LocationThemeOverride | null,
-  ) => void;
-  onSavePresets: (nextPresets: SavedThemePreset[]) => Promise<void>;
+  onChangeTheme: (theme: ThemeSettings) => void;
   // SnapshotHistoryPanel props
   snapshots: StudioSnapshot[];
   busy: boolean;
   onRestoreSnapshot: (snapshotId: string, mode: 'draft' | 'publish') => Promise<void>;
-  onNotice: (notice: { tone: 'ok' | 'err'; text: string }) => void;
 }
 
 const CATEGORY_ORDER: BlockCategory[] = ['lom', 'content', 'media', 'conversion', 'layout'];
@@ -357,14 +339,8 @@ function EmptyOutlineDropZone() {
 export function BlockOutlinePanel({
   activeTab,
   onChangeTab,
-  scope,
-  scopeLocationName,
-  hasCustomLocationBlocks,
-  onToggleCustomLocationBlocks,
   headerLayoutLabel,
   footerLayoutLabel,
-  hasCustomLocationHeader,
-  hasCustomLocationFooter,
   blocks,
   selectedInstanceId,
   onSelectBlock,
@@ -375,16 +351,10 @@ export function BlockOutlinePanel({
   onDuplicateBlock,
   onDeleteBlock,
   siteConfig,
-  locationThemes,
-  savedThemes,
-  savingPresets,
-  onChangeGlobalTheme,
-  onChangeLocationTheme,
-  onSavePresets,
+  onChangeTheme,
   snapshots,
   busy,
   onRestoreSnapshot,
-  onNotice,
 }: BlockOutlinePanelProps) {
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [paletteCategory, setPaletteCategory] = useState<BlockCategory | 'all'>('all');
@@ -477,25 +447,6 @@ export function BlockOutlinePanel({
       <div className="studio-col-scroll">
         {activeTab === 'blocks' && (
           <div className="studio-stack">
-            {scope !== 'home' && (
-              <div className="studio-scope-banner">
-                <div>
-                  <strong>Bố cục cơ sở {scope}</strong>
-                  <div style={{ fontSize: '0.75rem', color: '#4b5563' }}>
-                    {hasCustomLocationBlocks
-                      ? 'Đang dùng bố cục khối tùy chỉnh riêng.'
-                      : 'Đang dùng bố cục mặc định tự sinh cho cơ sở.'}
-                  </div>
-                </div>
-                <button
-                  type="button"
-                  className="studio-btn-xs"
-                  onClick={() => onToggleCustomLocationBlocks(!hasCustomLocationBlocks)}
-                >
-                  {hasCustomLocationBlocks ? 'Về mặc định cơ sở' : 'Tùy biến bố cục riêng'}
-                </button>
-              </div>
-            )}
 
             <div className="studio-outline-head">
               <span className="studio-outline-count tabular-nums">
@@ -589,9 +540,6 @@ export function BlockOutlinePanel({
                 <span className="studio-outline-name-row">
                   <span className="studio-outline-name">Đầu trang (Header)</span>
                   <span className="studio-chrome-pin-tag">Cố định</span>
-                  {scope !== 'home' && hasCustomLocationHeader && (
-                    <span className="studio-lom-badge">Riêng</span>
-                  )}
                 </span>
                 <span className="studio-outline-snippet" style={{ display: 'block' }}>
                   {headerLayoutLabel}
@@ -630,9 +578,6 @@ export function BlockOutlinePanel({
                 <span className="studio-outline-name-row">
                   <span className="studio-outline-name">Chân trang (Footer)</span>
                   <span className="studio-chrome-pin-tag">Cố định</span>
-                  {scope !== 'home' && hasCustomLocationFooter && (
-                    <span className="studio-lom-badge">Riêng</span>
-                  )}
                 </span>
                 <span className="studio-outline-snippet" style={{ display: 'block' }}>
                   {footerLayoutLabel}
@@ -643,18 +588,7 @@ export function BlockOutlinePanel({
         )}
 
         {activeTab === 'theme' && (
-          <ThemeDesignPanel
-            siteConfig={siteConfig}
-            locationThemes={locationThemes}
-            scope={scope}
-            scopeLocationName={scopeLocationName}
-            savedThemes={savedThemes}
-            savingPresets={savingPresets}
-            onChangeGlobalTheme={onChangeGlobalTheme}
-            onChangeLocationTheme={onChangeLocationTheme}
-            onSavePresets={onSavePresets}
-            onNotice={onNotice}
-          />
+          <ThemeDesignPanel theme={siteConfig.theme} onChange={onChangeTheme} />
         )}
 
         {activeTab === 'history' && (

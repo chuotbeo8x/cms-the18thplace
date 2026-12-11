@@ -33,16 +33,13 @@ export default async function AdminStudioPreviewPage() {
 
   let cmsState: CmsState;
   let initialSiteConfig;
-  let initialLocationThemes;
   try {
     const [state, workspace] = await Promise.all([getCmsState(), getStudioWorkspaceData()]);
     cmsState = state;
     initialSiteConfig = workspace.draft?.siteConfig ?? workspace.siteConfig;
-    initialLocationThemes = workspace.draft?.locationThemes ?? workspace.locationThemes;
   } catch {
     cmsState = defaultCmsState();
     initialSiteConfig = cmsState.siteConfig;
-    initialLocationThemes = cmsState.locationThemes;
   }
 
   let catalog: MergedCatalogResult;
@@ -66,7 +63,6 @@ export default async function AdminStudioPreviewPage() {
   return (
     <StudioPreviewClient
       initialSiteConfig={initialSiteConfig}
-      initialLocationThemes={initialLocationThemes}
       catalog={catalog}
       lomUnavailable={lomUnavailable}
     />

@@ -8,7 +8,6 @@ export function ContactBannerBlock({
   catalog,
   siteConfig,
   locationScope,
-  previewThemeId,
   isFirstOfType = true,
 }: BlockRenderProps) {
   const { props, variant } = block;
@@ -23,7 +22,7 @@ export function ContactBannerBlock({
     '/images/hero-courtyard.jpg';
 
   const primaryLabel = strProp(props, 'primaryCtaLabel', 'Đặt phòng trực tuyến');
-  const primaryLink = resolveBlockLink(props.primaryCtaHref || '/phong', previewThemeId);
+  const primaryLink = resolveBlockLink(props.primaryCtaHref || '/phong');
   const phone = strProp(props, 'phone', locationScope?.contactPhone || siteConfig.contactPhone || '');
   const email = strProp(props, 'email', siteConfig.contactEmail || '');
   const address = strProp(props, 'address', locationScope?.address || siteConfig.contactAddress || '');
