@@ -4,7 +4,8 @@
  * Gói 1 mới khai báo; từ gói 2 các thành phần (nút, ô nhập, thẻ) bắt đầu dùng.
  * Không đụng tới giao diện web công khai: web dùng biến riêng trong site.css.
  */
-:root {
+:root,
+[data-admin-color-mode="light"] {
   /* Màu: sáng */
   --admin-color-bg: #f7f7f5;
   --admin-color-surface: #ffffff;

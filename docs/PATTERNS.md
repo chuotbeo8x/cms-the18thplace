@@ -14,6 +14,17 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Nạp CSS admin và Studio | Chỉ nạp ở `src/app/admin/layout.tsx`, để khách xem web không phải tải phần này | `src/app/admin/layout.tsx` |
 | Giá trị mặc định khi chạy trên máy | Để trong một file hằng số dùng chung, không lặp ở nhiều nơi | `src/lib/admin-dev-defaults.ts` |
 | Ngày, giờ, tiền | `src/lib/format.ts` | `src/lib/format.ts` |
+| Nút, ô nhập, công tắc, chọn màu, nhãn trạng thái, khung, tiêu đề trang | Dùng thành phần trong `src/components/admin/ui` (nhập từ `@/components/admin/ui`). Không tự dựng nút hay ô nhập ở từng màn hình. Mỗi màn hình tối đa một nút `variant="primary"` | `src/components/admin/ui/` |
+| Ô nhập có nhãn, gợi ý, lỗi | `Field` bọc ô nhập, truyền `id`, `describedBy`, `invalid` cho ô bên trong. Ô không bắt buộc ghi `optional` (hiện chữ "Tuỳ chọn") | `src/components/admin/ui/Field.tsx` |
+| Gọi API của trang quản trị | `adminFetch` / `adminSend` từ `@/lib/admin-api`. Lỗi luôn là `AdminApiError` có mã | `src/lib/admin-api.ts` |
+| Hiện lỗi cho người dùng | `useAdminErrorMessage()` đổi mã lỗi thành câu trong `admin.errors.<mã>`. Mã mới thì thêm câu vào vi và en | `src/components/admin/ui/use-admin-error.ts` |
+| Tải ảnh lên | `ImageInput` (một ảnh), `ImageGallery` (nhiều ảnh, kéo hoặc bấm mũi tên để đổi thứ tự), hoặc `useImageUpload(folder)` nếu cần nút riêng | `src/components/admin/ui/ImageInput.tsx`, `ImageGallery.tsx` |
+| Báo kết quả ngắn | `useToast()` → `success / error / info`. Xoá thì báo "Đã xoá" kèm nút Hoàn tác thay vì hỏi trước | `src/components/admin/ui/Toast.tsx` |
+| Hỏi lại trước việc không hoàn tác được | `ConfirmDialog` với `tone="danger"`, nút ghi rõ việc ("Xoá vĩnh viễn") | `src/components/admin/ui/ConfirmDialog.tsx` |
+| Đang tải, trống, lỗi | `QueryState` (hoặc `Skeleton`, `EmptyState`, `ErrorState` riêng lẻ) | `src/components/admin/ui/QueryState.tsx` |
+| Danh sách bên trái, chi tiết bên phải | `ListDetail` (có ô tìm, nhãn trạng thái, tự xếp chồng trên điện thoại) | `src/components/admin/ui/ListDetail.tsx` |
+| Soạn nội dung dài | `MarkdownEditor` (tab Viết và Xem trước) | `src/components/admin/ui/MarkdownEditor.tsx` |
+| Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 
 ## Biến thiết kế của trang quản trị
 

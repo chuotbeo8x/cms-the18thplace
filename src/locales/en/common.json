@@ -1,6 +1,10 @@
 {
   "actions": {
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "cancel": "Cancel",
+    "save": "Save",
+    "delete": "Delete",
+    "undo": "Undo"
   },
   "status": {
     "checking": "Checking..."
