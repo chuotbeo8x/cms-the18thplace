@@ -2,6 +2,14 @@
 
 Mới nhất ở trên cùng.
 
+## 11/12/2026: Bộ thành phần dùng chung (gói 2)
+- **Tự viết thành phần nhỏ trên CSS thuần và biến `--admin-*`**, không cài thư viện giao diện.
+  - Lý do: dự án đang dùng CSS thuần, số thành phần cần ít; không thêm thư viện thì không thêm chi phí tải và bảo trì.
+  - Đã loại: shadcn/ui hoặc Radix (cần Tailwind hoặc thêm nhiều gói), React Native Reusables (dành cho app Expo, không phải Next.js).
+- **Hộp hỏi lại dùng thẻ `<dialog>` có sẵn của trình duyệt**: tự giữ focus trong hộp và đóng bằng Esc, không cần thư viện.
+- **Đổi thứ tự ảnh có hai cách**: kéo thả và nút mũi tên (cho bàn phím và điện thoại).
+- **Trang mẫu `/admin/ui-kit` không có trên bản chạy thật** (trả về trang không tìm thấy).
+
 ## 11/12/2026: Nền móng cho trang quản trị (gói 1)
 - **Tách CSS theo khu vực:** `globals.css` (5.850 dòng) chia thành `site.css`, `admin.css`, `studio.css`. Admin và Studio chỉ nạp trong `/admin`.
   - Lý do: khách xem web không phải tải phần của trang quản trị; mỗi khu vực sửa độc lập, không đè nhau.

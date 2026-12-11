@@ -1,0 +1,122 @@
+'use client';
+
+import { useRef, useState } from 'react';
+import { ImagePlus, Trash2, Upload } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { uploadAdminImage } from '@/lib/admin-api';
+import type { MediaFolder } from '@/lib/media-upload';
+import { Button } from './Button';
+import { useToast } from './Toast';
+import { useAdminErrorMessage } from './use-admin-error';
+
+export const IMAGE_ACCEPT = 'image/png,image/jpeg,image/webp,image/gif';
+
+/** Tải một ảnh lên rồi trả về đường link; báo lỗi bằng thông báo chung. */
+export function useImageUpload(folder: MediaFolder) {
+  const [uploading, setUploading] = useState(false);
+  const toast = useToast();
+  const errorMessage = useAdminErrorMessage();
+  const t = useTranslations('admin.ui');
+
+  async function upload(file: File | undefined): Promise<string | null> {
+    if (!file) return null;
+    setUploading(true);
+    try {
+      const result = await uploadAdminImage(file, folder);
+      toast.success(t('imageUploaded'));
+      return result.url;
+    } catch (error) {
+      toast.error(errorMessage(error));
+      return null;
+    } finally {
+      setUploading(false);
+    }
+  }
+  return { upload, uploading };
+}
+
+/** Nút mở hộp chọn tệp ảnh. */
+export function UploadButton({
+  folder,
+  onUploaded,
+  label,
+  size = 'md',
+}: {
+  folder: MediaFolder;
+  onUploaded: (url: string) => void;
+  label?: string;
+  size?: 'sm' | 'md';
+}) {
+  const t = useTranslations('admin.ui');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { upload, uploading } = useImageUpload(folder);
+  return (
+    <>
+      <Button
+        size={size}
+        icon={<Upload size={16} aria-hidden="true" />}
+        loading={uploading}
+        onClick={() => inputRef.current?.click()}
+      >
+        {label ?? t('uploadImage')}
+      </Button>
+      <input
+        ref={inputRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        hidden
+        onChange={async (event) => {
+          const file = event.target.files?.[0];
+          event.target.value = '';
+          const url = await upload(file);
+          if (url) onUploaded(url);
+        }}
+      />
+    </>
+  );
+}
+
+export interface ImageInputProps {
+  id?: string;
+  value: string;
+  onChange: (url: string) => void;
+  folder: MediaFolder;
+  describedBy?: string;
+}
+
+/** Một ảnh: xem ảnh, tải ảnh khác, dán đường link, hoặc xoá. */
+export function ImageInput({ id, value, onChange, folder, describedBy }: ImageInputProps) {
+  const t = useTranslations('admin.ui');
+  return (
+    <div className="aui-image">
+      <div className="aui-image__preview">
+        {value ? (
+          <img src={value} alt="" />
+        ) : (
+          <span className="aui-image__empty">
+            <ImagePlus size={24} aria-hidden="true" />
+            {t('noImage')}
+          </span>
+        )}
+      </div>
+      <div className="aui-image__controls">
+        <input
+          id={id}
+          className="aui-input"
+          value={value}
+          placeholder={t('imageUrlPlaceholder')}
+          aria-describedby={describedBy}
+          onChange={(event) => onChange(event.target.value.trim())}
+        />
+        <div className="aui-row">
+          <UploadButton folder={folder} onUploaded={onChange} size="sm" />
+          {value ? (
+            <Button size="sm" variant="ghost" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => onChange('')}>
+              {t('removeImage')}
+            </Button>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}

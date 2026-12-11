@@ -1,6 +1,10 @@
 {
   "actions": {
-    "logout": "Đăng xuất"
+    "logout": "Đăng xuất",
+    "cancel": "Huỷ",
+    "save": "Lưu",
+    "delete": "Xoá",
+    "undo": "Hoàn tác"
   },
   "status": {
     "checking": "Đang kiểm tra..."
