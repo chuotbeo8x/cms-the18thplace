@@ -19,6 +19,7 @@ import {
   ImageInput,
   ListDetail,
   MarkdownEditor,
+  Menu,
   PageHeader,
   Panel,
   Select,
@@ -150,6 +151,14 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
             <Button variant="danger" onClick={() => setConfirmOpen(true)}>
               {t('openConfirm')}
             </Button>
+            <Menu
+              label={t('menuLabel')}
+              items={[
+                { key: 'copy', label: t('menuCopy'), onSelect: () => toast.info(t('menuCopy')) },
+                { key: 'remove', label: t('menuRemove'), danger: true, onSelect: () => setConfirmOpen(true) },
+                { key: 'off', label: t('menuDisabled'), disabled: true },
+              ]}
+            />
           </div>
           <Skeleton lines={3} />
           <EmptyState title={t('emptyTitle')} action={<Button variant="primary">{t('primaryAction')}</Button>} />

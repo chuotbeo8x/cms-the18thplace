@@ -10,7 +10,7 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Thêm nhóm chữ mới (namespace) | Tạo file json ở mọi ngôn ngữ rồi thêm tên vào `MESSAGE_NAMESPACES` | `src/i18n/config.ts` |
 | Kiểu dáng web công khai | Chỉ sửa trong `site.css`. File này nạp ở layout gốc nên mọi trang đều có | `src/styles/site.css` |
 | Kiểu dáng trang quản trị | Chỉ sửa trong `admin.css`; lấy màu, cỡ chữ, khoảng cách từ biến `--admin-*`, không viết cứng mã màu | `src/styles/admin.css`, `src/styles/admin-tokens.css` |
-| Kiểu dáng Theme Studio | Chỉ sửa trong `studio.css` | `src/styles/studio.css` |
+| Kiểu dáng Theme Studio | Chỉ sửa trong `studio.css`, cũng chỉ dùng biến `--admin-*` (không mã màu viết cứng) | `src/styles/studio.css` |
 | Tính màu và biến CSS cho web công khai | `resolveTheme(siteConfig.theme)` rồi `themeToCssVariables()`; không tự đặt màu trong component, chỉ dùng `var(--theme-*)` | `src/lib/themes.ts` |
 | Màu: kiểm tra mã màu, tương phản, chỉnh màu cho dễ đọc | `isHexColor`, `computeContrastRatio`, `makeReadableFill` (màu nút), `makeReadableText` (màu chữ) | `src/lib/color.ts` |
 | Kiểm tra và sửa chữ khó đọc trong giao diện | `findContrastIssues(resolveTheme(theme))` để báo; `fixThemeContrast(theme)` cho nút "Chỉnh cho dễ đọc" | `src/lib/themes.ts` |
@@ -34,6 +34,12 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Dữ liệu chung của trang quản trị | `useAdminWorkspace()` → `data`, `loading`, `error`, `reload()`, `patch()`. Tải một lần cho mọi trang, không tự gọi `/api/admin/state` ở từng trang | `src/components/admin/workspace/AdminWorkspace.tsx` |
 | Form còn thay đổi chưa lưu | `useUnsavedChanges(key, dirty)`; trước khi đổi mục trong danh sách thì `await confirmLeave()`. Thanh bên và Đăng xuất tự hỏi lại | `src/components/admin/workspace/AdminWorkspace.tsx` |
 | Đăng nhập | Layout `src/app/admin/(app)/layout.tsx` kiểm tra phiên; chưa đăng nhập thì hiện `LoginScreen`. Đăng nhập, đăng xuất xong gọi `router.refresh()` | `src/app/admin/(app)/layout.tsx` |
+| Menu "Việc khác" cho việc phụ (nhân bản, xoá, mở trang) | `Menu` với danh sách `items`; mục xoá đặt `danger`, mục mở trang đặt `href` (mở thẻ mới) | `src/components/admin/ui/Menu.tsx` |
+| Vài lựa chọn có tên dài hoặc cần giải thích | `ChoiceGroup layout="stack"`, mỗi lựa chọn có `description` | `src/components/admin/ui/Field.tsx` |
+| Cột phải của Studio (sửa khối, đầu trang, chân trang) | `InspectorShell` (tên, mô tả, nút nhanh, thẻ), bên trong là `InspectorGroup`, `TextField`, `HrefField`, `LinkItemFields` | `src/components/admin/studio/InspectorShell.tsx`, `chrome-fields.tsx` |
+| Thêm ô sửa cho một loại khối | Khai báo trong `BLOCK_FIELDS`, nhãn ở `admin.blocks.types.<loại>.fields.<key>` (hoặc `admin.blocks.fields.<key>` dùng chung). Không viết JSX riêng cho từng khối | `src/components/admin/studio/block-fields.ts` |
+| Tên, mô tả, kiểu của khối và bố cục đầu/chân trang | Chỉ để mã trong code (`BLOCK_REGISTRY`, `HEADER_LAYOUT_IDS`, `FOOTER_LAYOUT_IDS`); chữ ở `admin.blocks.types.*` và `admin.studio.header/footer.layouts.*` | `src/lib/blocks/registry.ts`, `src/lib/chrome-config.ts` |
+| Danh sách kéo thả trong một khối (câu hỏi, ảnh, mục menu) | `SortableNestedList` (có `max`, nút lên/xuống cho người dùng bàn phím) | `src/components/admin/studio/SortableNestedList.tsx` |
 | Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 
 ## Biến thiết kế của trang quản trị

@@ -3,80 +3,47 @@ import { sanitizePageBlocks } from './schema';
 
 export type BlockCategory = 'lom' | 'content' | 'media' | 'conversion' | 'layout';
 
-export interface BlockVariantOption {
-  id: string;
-  label: string;
-}
-
-export interface BlockFieldHint {
-  key: string;
-  label: string;
-  help: string;
-}
-
 export interface BlockRegistryEntry {
   type: BlockType;
-  label: string;
   category: BlockCategory;
-  categoryLabel: string;
-  description: string;
   icon: string;
   isLomBound: boolean;
   allowMultiple: boolean;
-  variants: BlockVariantOption[];
-  fields: BlockFieldHint[];
+  /** Mã các kiểu hiển thị; kiểu đầu tiên là mặc định. Tên hiển thị nằm trong admin.blocks.types.<loại>.variants. */
+  variants: readonly string[];
   defaultProps: (ctx?: { siteConfig?: Partial<SiteConfig>; locationCode?: string }) => Record<string, unknown>;
 }
 
-export const BLOCK_CATEGORY_LABELS: Record<BlockCategory, string> = {
-  lom: 'Dữ liệu LOM trực tiếp',
-  content: 'Nội dung & Câu chuyện',
-  media: 'Hình ảnh & Bản đồ',
-  conversion: 'Ưu đãi & Liên hệ',
-  layout: 'Bố cục & Phân tách',
-};
+export const BLOCK_CATEGORIES: readonly BlockCategory[] = ['lom', 'content', 'media', 'conversion', 'layout'];
 
-export const FEATURE_ICON_OPTIONS: Array<{ id: string; label: string }> = [
-  { id: 'sparkles', label: 'Nổi bật (Sparkles)' },
-  { id: 'wifi', label: 'Wifi tốc độ cao' },
-  { id: 'coffee', label: 'Trà & Cà phê' },
-  { id: 'trees', label: 'Sân vườn xanh' },
-  { id: 'shield', label: 'An ninh & Riêng tư' },
-  { id: 'clock', label: 'Hỗ trợ linh hoạt' },
-  { id: 'map-pin', label: 'Vị trí trung tâm' },
-  { id: 'sun', label: 'Ánh sáng tự nhiên' },
-  { id: 'utensils', label: 'Bếp & Ẩm thực' },
-  { id: 'car', label: 'Đỗ xe / Đưa đón' },
-  { id: 'bath', label: 'Bồn tắm thư giãn' },
-  { id: 'mountain', label: 'Cảnh quan đồi núi' },
-  { id: 'heart', label: 'Chăm sóc tận tâm' },
-  { id: 'award', label: 'Chuẩn Boutique' },
-  { id: 'key', label: 'Nhận phòng nhanh' },
-  { id: 'phone', label: 'Lễ tân 24/7' },
-];
+/** Biểu tượng cho khối Tiện ích. Tên hiển thị nằm trong admin.blocks.icons. */
+export const FEATURE_ICON_IDS = [
+  'sparkles',
+  'wifi',
+  'coffee',
+  'trees',
+  'shield',
+  'clock',
+  'map-pin',
+  'sun',
+  'utensils',
+  'car',
+  'bath',
+  'mountain',
+  'heart',
+  'award',
+  'key',
+  'phone',
+] as const;
 
 export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
   hero: {
     type: 'hero',
-    label: 'Hero đầu trang',
     category: 'lom',
-    categoryLabel: BLOCK_CATEGORY_LABELS.lom,
-    description: 'Ảnh bìa lớn đầu trang kèm tiêu đề chính, huy hiệu và nút điều hướng.',
     icon: 'image',
     isLomBound: false,
     allowMultiple: false,
-    variants: [
-      { id: 'full_bleed', label: 'Toàn màn hình Editorial' },
-      { id: 'split_editorial', label: 'Chia 2 cột chữ & ảnh' },
-      { id: 'minimal_compact', label: 'Gọn nhẹ tối giản' },
-    ],
-    fields: [
-      { key: 'badge', label: 'Huy hiệu nhỏ', help: 'Dòng nhãn phía trên tiêu đề lớn' },
-      { key: 'title', label: 'Tiêu đề chính (H1)', help: 'Khẩu hiệu nổi bật nhất của trang' },
-      { key: 'subtitle', label: 'Mô tả ngắn', help: 'Giải thích ngắn gọn giá trị lưu trú' },
-      { key: 'imageUrl', label: 'Ảnh nền Hero', help: 'Tải lên hoặc dán đường dẫn ảnh HTTPS' },
-      { key: 'overlayOpacity', label: 'Độ tối lớp phủ (%)', help: 'Giúp chữ trắng nổi bật trên ảnh nền' },
-    ],
+    variants: ['full_bleed', 'split_editorial', 'minimal_compact'],
     defaultProps: (ctx) => ({
       badge: ctx?.siteConfig?.heroBadge || 'Đồng bộ phòng & bảng giá trực tiếp từ LOM',
       title: ctx?.siteConfig?.heroTitle || 'Chạm vào sự bình yên bản địa, đặt phòng chuẩn giá từng đêm',
@@ -95,23 +62,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   booking_bar: {
     type: 'booking_bar',
-    label: 'Thanh tìm phòng LOM',
     category: 'lom',
-    categoryLabel: BLOCK_CATEGORY_LABELS.lom,
-    description: 'Kiểm tra lịch trống, sức chứa và báo giá thật từ LOM theo ngày và mã ưu đãi.',
     icon: 'calendar-search',
     isLomBound: true,
     allowMultiple: false,
-    variants: [
-      { id: 'floating', label: 'Nổi đè nhẹ lên Hero' },
-      { id: 'card', label: 'Thẻ tiêu chuẩn có tiêu đề' },
-      { id: 'compact', label: 'Thanh ngang gọn' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề mục', help: 'Hiển thị khi không ở chế độ nổi đè Hero' },
-      { key: 'subtitle', label: 'Mô tả ngắn', help: 'Gợi ý hướng dẫn khách tra cứu giá' },
-      { key: 'defaultLocationCode', label: 'Cơ sở mặc định', help: 'Để trống để chọn cơ sở đầu tiên từ LOM' },
-    ],
+    variants: ['floating', 'card', 'compact'],
     defaultProps: (ctx) => ({
       title: 'Tìm phòng trống & nhận báo giá chuẩn',
       subtitle: 'Kiểm tra lịch thật và giá theo ngày thường, cuối tuần, Lễ/Khuyến mãi và mã ưu đãi trực tiếp từ LOM.',
@@ -121,24 +76,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   rooms: {
     type: 'rooms',
-    label: 'Danh sách phòng LOM',
     category: 'lom',
-    categoryLabel: BLOCK_CATEGORY_LABELS.lom,
-    description: 'Hiển thị cơ sở và hạng phòng thật đồng bộ 1 chiều từ LOM (khóa giá & sức chứa gốc).',
     icon: 'bed-double',
     isLomBound: true,
     allowMultiple: true,
-    variants: [
-      { id: 'properties_and_grid', label: 'Thẻ cơ sở + Lưới phòng' },
-      { id: 'grid_only', label: 'Chỉ lưới phòng' },
-      { id: 'featured_spotlight', label: 'Phòng tiêu điểm + Lưới' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề khối', help: 'Ví dụ: Hệ thống phòng & không gian lưu trú' },
-      { key: 'locationCode', label: 'Lọc theo cơ sở LOM', help: 'Chọn tất cả hoặc giới hạn 1 mã cơ sở' },
-      { key: 'columns', label: 'Số cột hiển thị', help: '2 cột (rộng) hoặc 3 cột (nhiều phòng)' },
-      { key: 'maxItems', label: 'Số phòng tối đa', help: 'Giới hạn từ 1 đến 24 phòng' },
-    ],
+    variants: ['properties_and_grid', 'grid_only', 'featured_spotlight'],
     defaultProps: (ctx) => ({
       title: 'Hệ thống phòng & không gian lưu trú',
       subtitle: 'Danh mục phòng được đồng bộ trực tiếp từ hệ thống vận hành LOM, luôn đúng sức chứa và bảng giá hiện hành.',
@@ -153,23 +95,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   promotions: {
     type: 'promotions',
-    label: 'Ưu đãi & Đợt Lễ LOM',
     category: 'lom',
-    categoryLabel: BLOCK_CATEGORY_LABELS.lom,
-    description: 'Tự động lấy các quy tắc giá activeRateRules đang hiệu lực từ hệ thống LOM.',
     icon: 'percent',
     isLomBound: true,
     allowMultiple: true,
-    variants: [
-      { id: 'cards_photo', label: 'Thẻ ảnh Editorial' },
-      { id: 'compact_list', label: 'Danh sách tóm tắt gọn' },
-      { id: 'banner_strip', label: 'Dải thẻ nổi bật' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề khối', help: 'Tiêu đề hiển thị phía trên các đợt ưu đãi' },
-      { key: 'locationCode', label: 'Lọc theo cơ sở LOM', help: 'Để trống để hiển thị toàn bộ cơ sở' },
-      { key: 'maxItems', label: 'Số quy tắc tối đa', help: 'Giới hạn từ 1 đến 12 mục' },
-    ],
+    variants: ['cards_photo', 'compact_list', 'banner_strip'],
     defaultProps: (ctx) => ({
       title: 'Chính sách ưu đãi & Đợt Lễ đang áp dụng',
       subtitle: 'Cập nhật minh bạch các đợt Lễ, khuyến mãi theo cơ sở và phụ thu khách thêm.',
@@ -180,22 +110,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   articles: {
     type: 'articles',
-    label: 'Bài viết tạp chí CMS',
     category: 'lom',
-    categoryLabel: BLOCK_CATEGORY_LABELS.lom,
-    description: 'Hiển thị các bài viết đã xuất bản từ CMS (hỗ trợ lọc theo cơ sở LOM).',
     icon: 'newspaper',
     isLomBound: true,
     allowMultiple: true,
-    variants: [
-      { id: 'editorial_grid', label: 'Lưới 3 cột Tạp chí' },
-      { id: 'featured_plus_list', label: '1 bài nổi bật + Danh sách' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề khối', help: 'Ví dụ: Tạp chí điểm đến & trải nghiệm' },
-      { key: 'locationCode', label: 'Lọc theo cơ sở', help: 'Chỉ lấy bài viết gắn mã cơ sở (nếu chọn)' },
-      { key: 'maxItems', label: 'Số bài tối đa', help: 'Từ 1 đến 12 bài viết' },
-    ],
+    variants: ['editorial_grid', 'featured_plus_list'],
     defaultProps: (ctx) => ({
       title: 'Tạp chí điểm đến & trải nghiệm',
       subtitle: 'Gợi ý lịch trình, ẩm thực địa phương và câu chuyện kiến trúc tại từng cơ sở.',
@@ -206,23 +125,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   story: {
     type: 'story',
-    label: 'Câu chuyện thương hiệu',
     category: 'content',
-    categoryLabel: BLOCK_CATEGORY_LABELS.content,
-    description: 'Khối biên tập Markdown an toàn kết hợp ảnh minh họa và giờ nhận/trả các cơ sở LOM.',
     icon: 'book-open',
     isLomBound: true,
     allowMultiple: true,
-    variants: [
-      { id: 'photo_right', label: 'Chữ trái · Ảnh phải' },
-      { id: 'photo_left', label: 'Ảnh trái · Chữ phải' },
-      { id: 'centered_editorial', label: 'Căn giữa trang editorial' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề câu chuyện', help: 'Tiêu đề lớn của phần giới thiệu' },
-      { key: 'markdown', label: 'Nội dung (Markdown)', help: 'Hỗ trợ **đậm**, tiêu đề ##, danh sách - và trích dẫn >' },
-      { key: 'imageUrl', label: 'Ảnh minh họa', help: 'Để trống sẽ tự chọn ảnh đẹp từ cơ sở LOM' },
-    ],
+    variants: ['photo_right', 'photo_left', 'centered_editorial'],
     defaultProps: (ctx) => ({
       title: ctx?.siteConfig?.storyTitle || 'Không gian lưu trú được chăm chút như ngôi nhà thứ hai',
       markdown:
@@ -235,23 +142,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   rich_text: {
     type: 'rich_text',
-    label: 'Khối nội dung tự do',
     category: 'content',
-    categoryLabel: BLOCK_CATEGORY_LABELS.content,
-    description: 'Khối Markdown tự do kèm ảnh minh họa và nút CTA chuyển hướng.',
     icon: 'file-text',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'centered', label: 'Cột chữ căn giữa' },
-      { id: 'split_media_left', label: 'Ảnh bên trái · Chữ phải' },
-      { id: 'split_media_right', label: 'Chữ bên trái · Ảnh phải' },
-    ],
-    fields: [
-      { key: 'eyebrow', label: 'Nhãn nhỏ phía trên', help: 'Ví dụ: Đặc quyền đặt trực tiếp' },
-      { key: 'title', label: 'Tiêu đề mục', help: 'Tiêu đề chính của đoạn nội dung' },
-      { key: 'markdown', label: 'Nội dung Markdown', help: 'Soạn thảo tự do bằng Markdown an toàn' },
-    ],
+    variants: ['centered', 'split_media_left', 'split_media_right'],
     defaultProps: () => ({
       eyebrow: 'Trải nghiệm bản địa',
       title: 'Dịch vụ chăm chút cho từng kỳ nghỉ',
@@ -265,22 +160,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   features: {
     type: 'features',
-    label: 'Tiện ích & Điểm nổi bật',
     category: 'content',
-    categoryLabel: BLOCK_CATEGORY_LABELS.content,
-    description: 'Lưới biểu tượng Lucide giới thiệu tiện nghi, dịch vụ và cam kết chất lượng.',
     icon: 'sparkles',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'grid_3', label: 'Lưới 3 cột' },
-      { id: 'grid_4', label: 'Lưới 4 cột' },
-      { id: 'minimal_list', label: 'Danh sách tối giản' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề mục', help: 'Ví dụ: Tiện ích chuẩn mực tại mọi cơ sở' },
-      { key: 'items', label: 'Danh sách tiện ích', help: 'Kéo thả để sắp xếp tối đa 12 mục' },
-    ],
+    variants: ['grid_3', 'grid_4', 'minimal_list'],
     defaultProps: () => ({
       title: 'Tiện ích chuẩn mực tại mọi cơ sở',
       subtitle: 'Những chi tiết nhỏ tạo nên sự thư thái trọn vẹn trong suốt kỳ lưu trú của bạn.',
@@ -295,21 +179,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   testimonials: {
     type: 'testimonials',
-    label: 'Đánh giá từ khách hàng',
     category: 'content',
-    categoryLabel: BLOCK_CATEGORY_LABELS.content,
-    description: 'Trích dẫn nhận xét thực tế, số sao và cơ sở đã lưu trú.',
     icon: 'quote',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'cards_grid', label: 'Lưới thẻ đánh giá' },
-      { id: 'spotlight_quote', label: 'Trích dẫn tiêu điểm' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề mục', help: 'Ví dụ: Cảm nhận từ những vị khách đã ghé thăm' },
-      { key: 'items', label: 'Danh sách đánh giá', help: 'Thêm hoặc kéo thả sắp xếp tối đa 12 nhận xét' },
-    ],
+    variants: ['cards_grid', 'spotlight_quote'],
     defaultProps: () => ({
       title: 'Cảm nhận từ những vị khách đã lưu trú',
       subtitle: 'Hơn 1.200 lượt đặt trực tiếp qua cổng LOM với trải nghiệm hài lòng.',
@@ -344,21 +218,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   faq: {
     type: 'faq',
-    label: 'Câu hỏi thường gặp (FAQ)',
     category: 'content',
-    categoryLabel: BLOCK_CATEGORY_LABELS.content,
-    description: 'Giải đáp chính sách nhận trả phòng, hủy đổi, phụ thu khách và hóa đơn.',
     icon: 'help-circle',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'accordion', label: 'Đóng/Mở Accordion' },
-      { id: 'two_column', label: 'Lưới 2 cột' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề mục', help: 'Ví dụ: Câu hỏi thường gặp trước khi đặt phòng' },
-      { key: 'items', label: 'Danh sách câu hỏi', help: 'Thêm tối đa 12 câu hỏi và kéo thả sắp xếp' },
-    ],
+    variants: ['accordion', 'two_column'],
     defaultProps: () => ({
       title: 'Câu hỏi thường gặp',
       subtitle: 'Thông tin nhanh về quy trình giữ chỗ, giá cuối tuần và phụ thu tại The 18th Place.',
@@ -384,22 +248,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   gallery: {
     type: 'gallery',
-    label: 'Album ảnh không gian',
     category: 'media',
-    categoryLabel: BLOCK_CATEGORY_LABELS.media,
-    description: 'Trưng bày bộ sưu tập ảnh kiến trúc, phòng nghỉ và góc check-in.',
     icon: 'images',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'bento', label: 'Bento nổi bật ảnh đầu' },
-      { id: 'grid_3', label: 'Lưới 3 cột đồng đều' },
-      { id: 'masonry_strip', label: 'Dải ảnh nghệ thuật' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề album', help: 'Ví dụ: Khoảnh khắc kiến trúc & ánh sáng' },
-      { key: 'items', label: 'Danh sách ảnh', help: 'Tải lên hoặc dán URL ảnh và kéo thả sắp xếp' },
-    ],
+    variants: ['bento', 'grid_3', 'masonry_strip'],
     defaultProps: () => ({
       title: 'Góc nhìn kiến trúc & không gian',
       subtitle: 'Ánh nắng sớm xuyên qua hàng hiên gỗ, sân vườn nhiệt đới và nội thất thủ công.',
@@ -413,21 +266,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   video_showcase: {
     type: 'video_showcase',
-    label: 'Video giới thiệu (YouTube/Vimeo)',
     category: 'media',
-    categoryLabel: BLOCK_CATEGORY_LABELS.media,
-    description: 'Nhúng video YouTube hoặc Vimeo an toàn kèm mô tả câu chuyện không gian.',
     icon: 'play-circle',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'cinematic_wide', label: 'Khung rộng 16:9 điện ảnh' },
-      { id: 'split_story', label: 'Chia đôi Video & Mô tả' },
-    ],
-    fields: [
-      { key: 'videoUrl', label: 'Liên kết YouTube / Vimeo', help: 'Chỉ chấp nhận URL YouTube hoặc Vimeo hợp lệ' },
-      { key: 'posterUrl', label: 'Ảnh bìa dự phòng', help: 'Hiển thị khi chưa gắn URL video' },
-    ],
+    variants: ['cinematic_wide', 'split_story'],
     defaultProps: () => ({
       eyebrow: 'Thước phim không gian',
       title: 'Nhịp sống chậm tại The 18th Place',
@@ -441,21 +284,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   map_embed: {
     type: 'map_embed',
-    label: 'Bản đồ & Chỉ đường',
     category: 'media',
-    categoryLabel: BLOCK_CATEGORY_LABELS.media,
-    description: 'Nhúng Google Maps an toàn kèm địa chỉ, giờ mở cửa và số điện thoại cơ sở.',
     icon: 'map-pin',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'split_info', label: 'Thông tin trái · Bản đồ phải' },
-      { id: 'full_width', label: 'Bản đồ rộng toàn khung' },
-    ],
-    fields: [
-      { key: 'address', label: 'Địa chỉ cơ sở', help: 'Tự động tạo bản đồ Google Maps nếu bỏ trống link nhúng' },
-      { key: 'embedUrl', label: 'URL Google Maps Embed (tùy chọn)', help: 'Chỉ chấp nhận google.com/maps/embed hoặc maps.google.com/maps?...output=embed' },
-    ],
+    variants: ['split_info', 'full_width'],
     defaultProps: (ctx) => ({
       title: 'Vị trí & Hướng dẫn di chuyển',
       subtitle: 'Thuận tiện kết nối tới trung tâm phố cổ và các điểm tham quan địa phương.',
@@ -469,21 +302,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   promo_countdown: {
     type: 'promo_countdown',
-    label: 'Đếm ngược ưu đãi & Voucher',
     category: 'conversion',
-    categoryLabel: BLOCK_CATEGORY_LABELS.conversion,
-    description: 'Đồng hồ đếm ngược thời gian thực kèm nút sao chép mã voucher LOM.',
     icon: 'timer',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'banner_moss', label: 'Banner nền màu chủ đạo' },
-      { id: 'card_warm', label: 'Thẻ nền ấm tinh tế' },
-    ],
-    fields: [
-      { key: 'endAt', label: 'Thời điểm kết thúc', help: 'Định dạng YYYY-MM-DD hoặc ISO datetime' },
-      { key: 'voucherCode', label: 'Mã ưu đãi', help: 'Khách có thể bấm 1 chạm để sao chép' },
-    ],
+    variants: ['banner_moss', 'card_warm'],
     defaultProps: () => {
       const target = new Date(Date.now() + 14 * 86_400_000).toISOString().slice(0, 10);
       return {
@@ -500,21 +323,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   contact: {
     type: 'contact',
-    label: 'Banner liên hệ & Đặt phòng',
     category: 'conversion',
-    categoryLabel: BLOCK_CATEGORY_LABELS.conversion,
-    description: 'Lời kêu gọi đặt phòng cuối trang kèm số hotline, email và địa chỉ.',
     icon: 'phone-call',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'photo_banner', label: 'Banner ảnh phủ tối Editorial' },
-      { id: 'warm_card', label: 'Thẻ thông tin liên hệ 2 cột' },
-    ],
-    fields: [
-      { key: 'title', label: 'Tiêu đề kêu gọi', help: 'Ví dụ: Khám phá & Đặt phòng The 18th Place' },
-      { key: 'phone', label: 'Hotline', help: 'Để trống sẽ dùng số điện thoại chung của thương hiệu' },
-    ],
+    variants: ['photo_banner', 'warm_card'],
     defaultProps: (ctx) => ({
       title: `Khám phá & Đặt phòng ${ctx?.siteConfig?.brandName || 'The 18th Place'}`,
       subtitle: 'Đơn đặt gửi từ website ở trạng thái chờ xác nhận để lễ tân cơ sở kiểm tra và phản hồi nhanh nhất.',
@@ -529,22 +342,11 @@ export const BLOCK_REGISTRY: Record<BlockType, BlockRegistryEntry> = {
 
   spacer_divider: {
     type: 'spacer_divider',
-    label: 'Khoảng trống & Đường kẻ',
     category: 'layout',
-    categoryLabel: BLOCK_CATEGORY_LABELS.layout,
-    description: 'Tạo nhịp thở khoảng cách hoặc đường phân cách trang nhã giữa các khối.',
     icon: 'minus',
     isLomBound: false,
     allowMultiple: true,
-    variants: [
-      { id: 'hairline', label: 'Đường kẻ mảnh tinh tế' },
-      { id: 'ornament', label: 'Đường kẻ có điểm nhấn' },
-      { id: 'space_only', label: 'Chỉ khoảng trống' },
-    ],
-    fields: [
-      { key: 'label', label: 'Chữ giữa đường kẻ (tùy chọn)', help: 'Hiển thị ở kiểu Đường kẻ có điểm nhấn' },
-      { key: 'heightPx', label: 'Chiều cao đệm (px)', help: 'Từ 8px đến 160px' },
-    ],
+    variants: ['hairline', 'ornament', 'space_only'],
     defaultProps: () => ({
       label: '',
       heightPx: 32,
@@ -564,7 +366,7 @@ export function createBlockInstance(
     instanceId: `blk_${type}_${Date.now().toString(36)}_${randomSuffix}`,
     type,
     enabled: true,
-    variant: entry.variants[0].id,
+    variant: entry.variants[0],
     props: entry.defaultProps(ctx),
   };
   return sanitizePageBlocks([raw])[0];

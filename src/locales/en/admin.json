@@ -122,7 +122,11 @@
     "calloutAction": "Make it readable",
     "disclosureTitle": "Advanced",
     "disclosureText": "Closed by default, click to open.",
-    "disclosureBody": "Options you rarely need live here."
+    "disclosureBody": "Options you rarely need live here.",
+    "menuLabel": "More actions",
+    "menuCopy": "Duplicate",
+    "menuRemove": "Delete",
+    "menuDisabled": "Not available"
   },
   "unsaved": {
     "title": "Discard unsaved changes?",
@@ -377,7 +381,10 @@
     "preview": {
       "header": "Header",
       "footer": "Footer",
-      "empty": "This page has no blocks yet. Press <strong>Add block</strong> on the left to start."
+      "empty": "This page has no blocks yet. Press <strong>Add block</strong> on the left to start.",
+      "aria": "Home page preview",
+      "frame": "Home page in preview",
+      "zoom": "{width}px · {percent}%"
     },
     "blockTone": {
       "label": "Section background",
@@ -391,6 +398,540 @@
       "surface": "Like the page",
       "surface_alt": "Soft",
       "accent_dark": "Strong"
+    },
+    "inspector": {
+      "aria": "Edit section",
+      "emptyTitle": "No section selected",
+      "emptyText": "Click a section on the left or in the preview to edit it.",
+      "tabContent": "Content",
+      "tabStyle": "Display",
+      "lomBadge": "From LOM",
+      "lomNote": "Rooms, prices and availability come from LOM. Here you only choose how they look.",
+      "variant": "Style",
+      "paddingY": {
+        "label": "Space above and below",
+        "default": "Default",
+        "none": "None",
+        "sm": "Small",
+        "md": "Medium",
+        "lg": "Large"
+      },
+      "width": {
+        "label": "Width",
+        "default": "Default",
+        "narrow": "Narrow",
+        "normal": "Medium",
+        "wide": "Wide",
+        "full": "Full width"
+      },
+      "reset": "Reset this section"
+    },
+    "actions": {
+      "hide": "Hide section",
+      "show": "Show section",
+      "duplicate": "Duplicate section",
+      "remove": "Delete section",
+      "moveUp": "Move up",
+      "moveDown": "Move down",
+      "more": "More for {name}",
+      "named": "{action}: {name}"
+    },
+    "outline": {
+      "aria": "Sections and design",
+      "tabBlocks": "Sections",
+      "tabTheme": "Colours and type",
+      "tabHistory": "History",
+      "count": "{count}/{max} sections",
+      "add": "Add section",
+      "closeLibrary": "Close",
+      "libraryHint": "Click to add after the selected section, or drag it into place.",
+      "all": "All",
+      "tileUsed": "The page already has this section.",
+      "header": "Header",
+      "footer": "Footer",
+      "pinned": "Always shown",
+      "listAria": "Sections on the page",
+      "hidden": "Hidden",
+      "drag": "Drag to move {name}",
+      "emptyDrop": "Drop here to add the first section.",
+      "empty": "No sections yet. Click Add section or drag one here."
+    },
+    "history": {
+      "emptyTitle": "No history yet",
+      "emptyText": "Each time you publish, a copy is kept here (the last 10) so you can go back.",
+      "intro": "The last 10 versions you published. Open one to keep editing, or publish it again.",
+      "blocks": "{count, plural, one {# section} other {# sections}}",
+      "toDraft": "Open to edit",
+      "publish": "Publish again"
+    },
+    "chrome": {
+      "layout": "Layout",
+      "linkLabel": "Text",
+      "linkHref": "Links to",
+      "linkHrefHint": "For example: /rooms, #contact or https://...",
+      "linkBad": "This address isn't valid. Use /..., #..., tel:... or https://...",
+      "newTab": "Open in a new tab",
+      "logo": "Logo",
+      "logoHint": "Leave empty to show the name as text.",
+      "showAdminLink": "Show a link to the admin",
+      "reset": "Reset to default",
+      "extras": "More"
+    },
+    "header": {
+      "aria": "Edit page top",
+      "title": "Page top",
+      "description": "The bar at the top of every page: logo, menu and booking button.",
+      "tabLayout": "Layout and menu",
+      "tabBrand": "Logo and button",
+      "layouts": {
+        "editorial_3col": {
+          "name": "Balanced three columns",
+          "description": "Logo on the left, menu in the middle, booking button on the right."
+        },
+        "classic_left": {
+          "name": "Aligned left",
+          "description": "Logo and menu together on the left, booking button on the right."
+        },
+        "centered_logo": {
+          "name": "Centred logo",
+          "description": "Menu on the left, logo in the middle, booking button on the right."
+        },
+        "minimal_glass": {
+          "name": "Rounded bar",
+          "description": "A small rounded bar with a soft see-through background."
+        },
+        "two_tier_announcement": {
+          "name": "Two rows with a notice",
+          "description": "A notice on the top row, logo and menu below."
+        }
+      },
+      "surface": {
+        "label": "Background",
+        "auto": "Match the first block",
+        "overlay": "See-through, over the large image",
+        "solid": "Plain background",
+        "tinted": "Light tint",
+        "dark_primary": "Brand colour"
+      },
+      "sticky": "Stay visible when scrolling",
+      "menu": "Menu items",
+      "autoLocations": "Add locations to the menu automatically",
+      "addMenuItem": "Add menu item",
+      "logoAlt": "Logo description for screen readers",
+      "logoHeight": "Logo height: {value}px",
+      "showTagline": "Show the tagline under the name",
+      "notice": {
+        "title": "Notice line",
+        "enabled": "Show a notice line at the top",
+        "enabledHint": "The two-row layout always shows it.",
+        "badge": "Small label",
+        "text": "Notice text",
+        "linkLabel": "Link text"
+      },
+      "button": {
+        "title": "Booking button",
+        "enabled": "Show the button on the right",
+        "label": "Button text",
+        "style": "Button style",
+        "primary": "Brand colour",
+        "accent": "Accent colour",
+        "outline": "Outline only"
+      },
+      "showPhone": "Show the phone number"
+    },
+    "footer": {
+      "aria": "Edit page bottom",
+      "title": "Page bottom",
+      "description": "The end of every page: about, contact, links and social media.",
+      "tabLayout": "Layout and content",
+      "tabColumns": "Links",
+      "layouts": {
+        "editorial_giant": {
+          "name": "Large name",
+          "description": "Information columns with the name in very large letters below."
+        },
+        "multi_column": {
+          "name": "Columns",
+          "description": "About, up to 4 link columns, locations and social media."
+        },
+        "cta_split": {
+          "name": "With a booking strip",
+          "description": "A booking strip on top, link columns below."
+        },
+        "minimal_compact": {
+          "name": "Single row",
+          "description": "Short and simple: name, main links, contact and copyright."
+        }
+      },
+      "brand": "Logo and about",
+      "about": "Short about text",
+      "banner": {
+        "title": "Booking strip",
+        "enabled": "Show the booking strip",
+        "enabledHint": "Only shown in the \"With a booking strip\" layout.",
+        "heading": "Heading",
+        "subtitle": "Subheading",
+        "buttonLabel": "Button text"
+      },
+      "contact": "Contact",
+      "showContact": "Show address, phone and email",
+      "supportHours": "Reception hours",
+      "copyright": "Copyright line",
+      "copyrightHint": "Write {year} for the current year and {brand} for the name.",
+      "showWordmark": "Show the name in large letters",
+      "showWordmarkHint": "Only shown in the \"Large name\" layout.",
+      "showBackToTop": "Show a back-to-top button",
+      "columns": "Link columns",
+      "autoLocations": "Add a locations column automatically",
+      "addColumn": "Add column",
+      "columnHeading": "Column name",
+      "links": "Links in this column",
+      "addLink": "Add link",
+      "socials": "Social media",
+      "socialsHint": "Paste the page address, starting with https://",
+      "socialBad": "The address needs to start with https://"
+    },
+    "toolbar": {
+      "aria": "Studio actions",
+      "hasDraft": "Unpublished draft",
+      "unsaved": "Unsaved changes",
+      "viewport": "Preview on device",
+      "desktop": "Computer ({width}px)",
+      "tablet": "Tablet ({width}px)",
+      "mobile": "Phone ({width}px)",
+      "undo": "Undo (Ctrl+Z)",
+      "redo": "Redo (Ctrl+Shift+Z)",
+      "fullscreenOn": "Full screen",
+      "fullscreenOff": "Exit full screen",
+      "more": "More actions",
+      "viewDraft": "Open the draft in a new tab",
+      "discardDraft": "Discard draft",
+      "saveDraft": "Save draft",
+      "publish": "Publish",
+      "publishTitle": "Publish your changes?",
+      "publishText": "Guests see the new look right away. The current version stays in History.",
+      "publishName": "Name for this version",
+      "publishNamePlaceholder": "For example: Summer look",
+      "publishNow": "Publish now",
+      "discardTitle": "Discard the draft?",
+      "discardText": "Unpublished changes will be lost. The live site stays the same."
+    },
+    "notice": {
+      "tooManyBlocks": "A page can have up to {max} blocks.",
+      "alreadyOnPage": "The page already has a {name} block, so it's selected.",
+      "noDuplicate": "The {name} block can only be used once per page.",
+      "draftSaved": "Draft saved. The site won't change until you publish.",
+      "draftDiscarded": "Draft discarded.",
+      "published": "Published.",
+      "restoredPublished": "The older version is live again.",
+      "restoredDraft": "The older version is open for editing. Publish when you're ready."
+    }
+  },
+  "blocks": {
+    "categories": {
+      "lom": "From LOM",
+      "content": "Content",
+      "media": "Photos, video, maps",
+      "conversion": "Offers and contact",
+      "layout": "Spacing"
+    },
+    "icons": {
+      "sparkles": "Highlight",
+      "wifi": "Wi-Fi",
+      "coffee": "Tea and coffee",
+      "trees": "Garden",
+      "shield": "Safe and private",
+      "clock": "Flexible hours",
+      "map-pin": "Location",
+      "sun": "Natural light",
+      "utensils": "Kitchen and dining",
+      "car": "Parking and transfers",
+      "bath": "Bathtub",
+      "mountain": "Mountain view",
+      "heart": "Caring service",
+      "award": "Quality",
+      "key": "Quick check-in",
+      "phone": "24/7 front desk"
+    },
+    "fields": {
+      "title": "Heading",
+      "subtitle": "Short description",
+      "badge": "Small label above the heading",
+      "eyebrow": "Small text above the heading",
+      "description": "Description",
+      "markdown": "Text",
+      "imageUrl": "Image",
+      "ctaLabel": "Button text",
+      "ctaHref": "Button goes to",
+      "locationCode": "Only from property",
+      "maxItems": "Show at most",
+      "address": "Address",
+      "phone": "Phone",
+      "email": "Email",
+      "hours": "Opening hours",
+      "note": "Note"
+    },
+    "hints": {
+      "ctaHref": "For example: /phong or #tim-phong",
+      "imageOptional": "You can leave this empty."
+    },
+    "options": {
+      "allLocations": "All properties",
+      "firstLocation": "The first property",
+      "alignLeft": "Left",
+      "alignCenter": "Centre",
+      "columns": "{count} columns",
+      "stars": "{count, plural, one {# star} other {# stars}}"
+    },
+    "list": {
+      "count": "Items ({count}/{max})",
+      "item": "Item {position}",
+      "add": "Add item",
+      "full": "You've reached {max} items.",
+      "empty": "No items yet.",
+      "drag": "Drag to move item {position}",
+      "moveUp": "Move item {position} up",
+      "moveDown": "Move item {position} down",
+      "remove": "Remove item {position}"
+    },
+    "check": {
+      "mapBad": "This isn't a Google map embed link. The page shows a map from the address instead.",
+      "mapOk": "The map link works.",
+      "videoBad": "Only YouTube or Vimeo links work.",
+      "videoOk": "The video link works."
+    },
+    "types": {
+      "hero": {
+        "name": "Cover image",
+        "description": "A large image at the top with a heading and buttons.",
+        "variants": {
+          "full_bleed": "Full-width image",
+          "split_editorial": "Text beside image",
+          "minimal_compact": "Compact"
+        },
+        "fields": {
+          "title": "Main heading",
+          "imageUrl": "Cover image",
+          "primaryCtaText": "Main button text",
+          "primaryCtaHref": "Main button goes to",
+          "secondaryCtaText": "Second button text",
+          "secondaryCtaHref": "Second button goes to",
+          "overlayOpacity": "Darken the image",
+          "align": "Text alignment"
+        },
+        "hints": {
+          "secondaryCtaText": "Leave empty to show the number of rooms.",
+          "overlayOpacity": "A darker image makes white text easier to read."
+        }
+      },
+      "booking_bar": {
+        "name": "Room search",
+        "description": "Guests pick dates and see real prices.",
+        "variants": {
+          "floating": "Over the cover image",
+          "card": "Card with a heading",
+          "compact": "Slim bar"
+        },
+        "fields": {
+          "defaultLocationCode": "Property chosen first"
+        },
+        "hints": {
+          "title": "Hidden when the box sits over the cover image."
+        }
+      },
+      "rooms": {
+        "name": "Room list",
+        "description": "Rooms from LOM, with prices and how many guests fit.",
+        "variants": {
+          "properties_and_grid": "Property photo and room grid",
+          "grid_only": "Room grid only",
+          "featured_spotlight": "One featured room and grid"
+        },
+        "fields": {
+          "columns": "Columns",
+          "maxItems": "Most rooms to show",
+          "showProperties": "Show the property photo above",
+          "showCta": "Show the all rooms button"
+        },
+        "hints": {
+          "showProperties": "Only in the Property photo and room grid style.",
+          "ctaLabel": "Leave empty to show the number of rooms."
+        }
+      },
+      "promotions": {
+        "name": "Offers",
+        "description": "Current offers from LOM.",
+        "variants": {
+          "cards_photo": "Photo cards",
+          "compact_list": "Compact list",
+          "banner_strip": "Banner strip"
+        }
+      },
+      "articles": {
+        "name": "Articles",
+        "description": "The latest articles.",
+        "variants": {
+          "editorial_grid": "Article grid",
+          "featured_plus_list": "One large article and a list"
+        }
+      },
+      "story": {
+        "name": "About us",
+        "description": "An introduction with one photo.",
+        "variants": {
+          "photo_right": "Photo on the right",
+          "photo_left": "Photo on the left",
+          "centered_editorial": "Centred text"
+        },
+        "fields": {
+          "showLocations": "Show the list of properties"
+        },
+        "hints": {
+          "imageUrl": "Leave empty to use the photo from LOM."
+        }
+      },
+      "rich_text": {
+        "name": "Text section",
+        "description": "Your own text, with an optional photo and button.",
+        "variants": {
+          "centered": "Centred",
+          "split_media_left": "Photo on the left",
+          "split_media_right": "Photo on the right"
+        }
+      },
+      "features": {
+        "name": "Amenities",
+        "description": "A grid of amenities, each with an icon.",
+        "variants": {
+          "grid_3": "3-column grid",
+          "grid_4": "4-column grid",
+          "minimal_list": "Compact list"
+        },
+        "items": {
+          "add": "Add amenity",
+          "icon": "Icon",
+          "title": "Amenity name",
+          "description": "Short description"
+        }
+      },
+      "testimonials": {
+        "name": "Guest reviews",
+        "description": "Reviews from past guests.",
+        "variants": {
+          "cards_grid": "Card grid",
+          "spotlight_quote": "One featured quote"
+        },
+        "items": {
+          "add": "Add review",
+          "quote": "Review",
+          "author": "Guest name",
+          "rating": "Stars",
+          "roleOrStay": "Extra detail",
+          "roleOrStayHint": "For example: 3 nights, double room",
+          "locationCode": "Property code"
+        }
+      },
+      "faq": {
+        "name": "Common questions",
+        "description": "Questions and answers for guests.",
+        "variants": {
+          "accordion": "Open one at a time",
+          "two_column": "Two columns"
+        },
+        "items": {
+          "add": "Add question",
+          "question": "Question",
+          "answer": "Answer"
+        }
+      },
+      "gallery": {
+        "name": "Photo gallery",
+        "description": "Several photos in a grid.",
+        "variants": {
+          "bento": "Mixed sizes",
+          "grid_3": "3-column grid",
+          "masonry_strip": "Photo strip"
+        },
+        "items": {
+          "add": "Add photo",
+          "imageUrl": "Photo",
+          "caption": "Caption",
+          "tag": "Corner label"
+        }
+      },
+      "video_showcase": {
+        "name": "Video",
+        "description": "A YouTube or Vimeo video with a short intro.",
+        "variants": {
+          "cinematic_wide": "Wide video",
+          "split_story": "Text beside video"
+        },
+        "fields": {
+          "videoUrl": "Video link",
+          "posterUrl": "Image shown when there's no video"
+        }
+      },
+      "map_embed": {
+        "name": "Map",
+        "description": "A Google map with address and opening hours.",
+        "variants": {
+          "split_info": "Map beside details",
+          "full_width": "Full-width map"
+        },
+        "fields": {
+          "embedUrl": "Google map link"
+        },
+        "hints": {
+          "embedUrl": "In Google Maps, choose Share then Embed a map, and copy the link from there."
+        }
+      },
+      "promo_countdown": {
+        "name": "Offer countdown",
+        "description": "A limited offer with a discount code and a countdown.",
+        "variants": {
+          "banner_moss": "Brand colour strip",
+          "card_warm": "Light card"
+        },
+        "fields": {
+          "endAt": "End date",
+          "voucherCode": "Discount code"
+        },
+        "hints": {
+          "voucherCode": "Guests can tap it to copy."
+        }
+      },
+      "contact": {
+        "name": "Contact",
+        "description": "A booking invite at the bottom, with phone, email and address.",
+        "variants": {
+          "photo_banner": "Photo background",
+          "warm_card": "Two-column card"
+        },
+        "fields": {
+          "imageUrl": "Background image",
+          "primaryCtaLabel": "Button text",
+          "primaryCtaHref": "Button goes to"
+        },
+        "hints": {
+          "phone": "Leave empty to use the number in Details."
+        }
+      },
+      "spacer_divider": {
+        "name": "Space or line",
+        "description": "Adds space or a line between two sections.",
+        "variants": {
+          "hairline": "Thin line",
+          "ornament": "Line with a label",
+          "space_only": "Space only"
+        },
+        "fields": {
+          "label": "Label on the line",
+          "heightPx": "Height"
+        },
+        "hints": {
+          "label": "Only in the Line with a label style. Leave empty to show ✦."
+        }
+      }
     }
   }
 }

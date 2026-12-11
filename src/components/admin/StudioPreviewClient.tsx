@@ -10,8 +10,6 @@ import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
-  FOOTER_LAYOUT_OPTIONS,
-  HEADER_LAYOUT_OPTIONS,
   resolveEffectiveFooterConfig,
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
@@ -89,6 +87,7 @@ export function StudioPreviewClient({
   lomUnavailable = false,
 }: StudioPreviewClientProps) {
   const t = useTranslations('admin.studio.preview');
+  const tLayouts = useTranslations('admin.studio');
   const [siteConfig, setSiteConfig] = useState<SiteConfig>(initialSiteConfig);
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(null);
   const lastScrolledIdRef = useRef<string | null>(null);
@@ -181,12 +180,8 @@ export function StudioPreviewClient({
     },
   };
 
-  const headerLayoutLabel =
-    HEADER_LAYOUT_OPTIONS.find((o) => o.id === effectiveHeaderConfig.layout)?.label ??
-    effectiveHeaderConfig.layout;
-  const footerLayoutLabel =
-    FOOTER_LAYOUT_OPTIONS.find((o) => o.id === effectiveFooterConfig.layout)?.label ??
-    effectiveFooterConfig.layout;
+  const headerLayoutLabel = tLayouts(`header.layouts.${effectiveHeaderConfig.layout}.name`);
+  const footerLayoutLabel = tLayouts(`footer.layouts.${effectiveFooterConfig.layout}.name`);
 
   const wrapHeaderForStudio = (node: React.ReactNode) => (
     <StudioChromeOverlay

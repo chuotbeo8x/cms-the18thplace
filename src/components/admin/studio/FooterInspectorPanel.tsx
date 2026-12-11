@@ -2,531 +2,282 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChoiceGroup } from '@/components/admin/ui';
+import { RotateCcw } from 'lucide-react';
+import { Button, ChoiceGroup, Field, ImageInput, Switch, TextInput } from '@/components/admin/ui';
 import {
-  LayoutTemplate,
-  Link2,
-  PanelBottom,
-  RotateCcw,
-  Upload,
-} from 'lucide-react';
-import {
-  FOOTER_LAYOUT_OPTIONS,
+  FOOTER_LAYOUT_IDS,
   MAX_FOOTER_COLUMNS,
   MAX_FOOTER_LINKS_PER_COLUMN,
-  sanitizeLinkHref,
   sanitizeSocialUrl,
   type FooterColumn,
-  type FooterLayoutId,
   type FooterLinkItem,
   type FooterTone,
   type SiteFooterConfig,
 } from '@/lib/chrome-config';
-import { sanitizeUrl } from '@/lib/format';
+import { HrefField, InspectorGroup, LinkCheck, LinkItemFields, makeChromeId, TextField } from './chrome-fields';
+import { InspectorShell } from './InspectorShell';
 import { SortableNestedList } from './SortableNestedList';
 
 interface FooterInspectorPanelProps {
   footerConfig: SiteFooterConfig;
   onChangeFooterConfig: (next: SiteFooterConfig) => void;
   onResetDefault: () => void;
-  onNotice: (notice: { tone: 'ok' | 'err'; text: string }) => void;
 }
 
 type FooterTab = 'layout' | 'columns';
-
-function makeColId(): string {
-  return `col_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
-}
-
-function makeLinkId(): string {
-  return `lnk_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 5)}`;
-}
-
-const SOCIAL_FIELDS: Array<{
-  key: keyof SiteFooterConfig['socials'];
-  label: string;
-  placeholder: string;
-}> = [
-  { key: 'facebook', label: 'Facebook', placeholder: 'https://facebook.com/...' },
-  { key: 'instagram', label: 'Instagram', placeholder: 'https://instagram.com/...' },
-  { key: 'tiktok', label: 'TikTok', placeholder: 'https://tiktok.com/@...' },
-  { key: 'youtube', label: 'YouTube', placeholder: 'https://youtube.com/@...' },
-  { key: 'zalo', label: 'Zalo OA', placeholder: 'https://zalo.me/...' },
-];
+type SocialKey = keyof SiteFooterConfig['socials'];
 
 const FOOTER_TONES: FooterTone[] = ['surface', 'surface_alt', 'accent_dark'];
+/** Tên mạng xã hội là tên riêng, không cần dịch. */
+const SOCIAL_FIELDS: Array<{ key: SocialKey; name: string; placeholder: string }> = [
+  { key: 'facebook', name: 'Facebook', placeholder: 'https://facebook.com/...' },
+  { key: 'instagram', name: 'Instagram', placeholder: 'https://instagram.com/...' },
+  { key: 'tiktok', name: 'TikTok', placeholder: 'https://tiktok.com/@...' },
+  { key: 'youtube', name: 'YouTube', placeholder: 'https://youtube.com/@...' },
+  { key: 'zalo', name: 'Zalo', placeholder: 'https://zalo.me/...' },
+];
+/** Nội dung mẫu cho cột và liên kết mới: là chữ trên web của cơ sở, người dùng sửa lại ngay. */
+const NEW_COLUMN_HEADING = 'Khám phá';
+const NEW_COLUMN_LINK = { label: 'Trang chủ', href: '/' };
+const NEW_LINK = { label: 'Liên kết mới', href: '/phong' };
 
-export function FooterInspectorPanel({
-  footerConfig,
-  onChangeFooterConfig,
-  onResetDefault,
-  onNotice,
-}: FooterInspectorPanelProps) {
+export function FooterInspectorPanel({ footerConfig, onChangeFooterConfig, onResetDefault }: FooterInspectorPanelProps) {
+  const t = useTranslations('admin.studio.footer');
+  const tChrome = useTranslations('admin.studio.chrome');
   const tTone = useTranslations('admin.studio.footerTone');
   const [tab, setTab] = useState<FooterTab>('layout');
-  const [uploading, setUploading] = useState(false);
 
-  function patchConfig(partial: Partial<SiteFooterConfig>) {
-    onChangeFooterConfig({
-      ...footerConfig,
-      ...partial,
-    });
+  function patch(partial: Partial<SiteFooterConfig>) {
+    onChangeFooterConfig({ ...footerConfig, ...partial });
   }
 
-  async function handleLogoUpload(file: File | undefined) {
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.set('file', file);
-      fd.set('folder', 'blocks');
-      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không tải ảnh logo footer lên được.' });
-      } else {
-        patchConfig({ logoUrl: String(json.url) });
-        onNotice({ tone: 'ok', text: 'Đã tải logo chân trang lên thành công.' });
-      }
-    } catch {
-      onNotice({ tone: 'err', text: 'Lỗi kết nối khi tải ảnh logo footer.' });
-    } finally {
-      setUploading(false);
-    }
+  function setColumns(columns: FooterColumn[]) {
+    patch({ columns });
   }
+
+  function setColumnLinks(columnIndex: number, links: FooterLinkItem[]) {
+    setColumns(footerConfig.columns.map((col, i) => (i === columnIndex ? { ...col, links } : col)));
+  }
+
+  const banner = footerConfig.ctaBanner;
 
   return (
-    <aside className="studio-col studio-col-right" aria-label="Tùy chỉnh Chân trang (Footer)">
-      <div className="studio-inspector-head">
-        <div>
-          <div className="studio-inspector-title-row">
-            <PanelBottom size={15} aria-hidden="true" />
-            <strong>Chân trang (Footer)</strong>
-          </div>
-          <div className="studio-inspector-sub">
-            {'Áp dụng mặc định cho toàn bộ website'}
-          </div>
-        </div>
-        <div className="studio-inspector-quick">
-          <button
-            type="button"
-            className="studio-icon-btn"
-            title="Khôi phục mặc định Footer"
-            aria-label="Khôi phục mặc định Footer"
-            onClick={onResetDefault}
-          >
-            <RotateCcw size={14} />
-          </button>
-        </div>
-      </div>
+    <InspectorShell<FooterTab>
+      ariaLabel={t('aria')}
+      title={t('title')}
+      description={t('description')}
+      actions={
+        <Button size="sm" variant="ghost" iconOnly icon={<RotateCcw size={16} aria-hidden="true" />} onClick={onResetDefault}>
+          {tChrome('reset')}
+        </Button>
+      }
+      tabs={[
+        { key: 'layout', label: t('tabLayout') },
+        { key: 'columns', label: t('tabColumns') },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+    >
+      {tab === 'layout' ? (
+        <>
+          <InspectorGroup>
+            <ChoiceGroup
+              layout="stack"
+              label={tChrome('layout')}
+              value={footerConfig.layout}
+              options={FOOTER_LAYOUT_IDS.map((id) => ({
+                value: id,
+                label: t(`layouts.${id}.name`),
+                description: t(`layouts.${id}.description`),
+              }))}
+              onValueChange={(layout) => patch({ layout })}
+            />
+            <ChoiceGroup<FooterTone>
+              label={tTone('label')}
+              value={footerConfig.tone}
+              options={FOOTER_TONES.map((value) => ({ value, label: tTone(value) }))}
+              onValueChange={(tone) => patch({ tone })}
+            />
+          </InspectorGroup>
 
-      <div className="studio-subtabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'layout'}
-          className={`studio-subtab${tab === 'layout' ? ' is-active' : ''}`}
-          onClick={() => setTab('layout')}
-        >
-          <LayoutTemplate size={13} aria-hidden="true" />
-          <span>Bố cục &amp; CTA</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'columns'}
-          className={`studio-subtab${tab === 'columns' ? ' is-active' : ''}`}
-          onClick={() => setTab('columns')}
-        >
-          <Link2 size={13} aria-hidden="true" />
-          <span>Cột link &amp; MXH</span>
-        </button>
-      </div>
-
-      <div className="studio-col-scroll">
-        <div className="studio-stack">
-
-          {tab === 'layout' ? (
-            <>
-              <div className="studio-field">
-                <span className="studio-label">1. Kiểu bố cục Footer (4 mẫu)</span>
-                <div className="studio-variant-list">
-                  {FOOTER_LAYOUT_OPTIONS.map((opt) => {
-                    const active = footerConfig.layout === opt.id;
-                    return (
-                      <button
-                        key={opt.id}
-                        type="button"
-                        className={`studio-variant-pill${active ? ' is-active' : ''}`}
-                        onClick={() => patchConfig({ layout: opt.id as FooterLayoutId })}
-                      >
-                        <div style={{ fontWeight: 600 }}>{opt.label}</div>
-                        <div style={{ fontSize: '0.7rem', color: '#6b7280', fontWeight: 400, marginTop: '2px' }}>
-                          {opt.description}
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <ChoiceGroup
-                label={tTone('label')}
-                value={footerConfig.tone}
-                options={FOOTER_TONES.map((value) => ({ value, label: tTone(value) }))}
-                onValueChange={(tone) => patchConfig({ tone })}
-              />
-
-              {/* Brand & Logo */}
-              <div className="studio-group">
-                <div className="studio-group-head">
-                  <span className="studio-group-title">Thương hiệu &amp; Mô tả</span>
-                  <label className="studio-btn-xs" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
-                    <Upload size={11} aria-hidden="true" />
-                    <span>{uploading ? 'Đang tải...' : 'Tải logo'}</span>
-                    <input
-                      type="file"
-                      accept="image/png,image/jpeg,image/webp,image/gif"
-                      style={{ display: 'none' }}
-                      disabled={uploading}
-                      onChange={(e) => {
-                        const file = e.target.files?.[0];
-                        e.currentTarget.value = '';
-                        void handleLogoUpload(file);
-                      }}
-                    />
-                  </label>
-                </div>
-
-                <div className="studio-field">
-                  <label className="studio-label">URL logo Footer (tùy chọn)</label>
-                  <input
-                    className="studio-input-sm"
-                    placeholder="Để trống để dùng tên thương hiệu"
-                    value={footerConfig.logoUrl}
-                    onChange={(e) => patchConfig({ logoUrl: e.target.value })}
-                  />
-                  {sanitizeUrl(footerConfig.logoUrl) && (
-                    <div className="studio-img-preview" style={{ padding: '0.5rem', background: '#f8fafc' }}>
-                      <img
-                        src={sanitizeUrl(footerConfig.logoUrl)}
-                        alt="Footer logo"
-                        style={{ height: '40px', width: 'auto', objectFit: 'contain', marginInline: 'auto' }}
-                      />
-                    </div>
-                  )}
-                </div>
-
-                <div className="studio-field">
-                  <label className="studio-label">Mô tả ngắn dưới thương hiệu</label>
-                  <textarea
-                    className="studio-textarea"
-                    rows={2}
-                    value={footerConfig.description}
-                    onChange={(e) => patchConfig({ description: e.target.value })}
-                  />
-                </div>
-              </div>
-
-              {/* CTA Banner (cho cta_split) */}
-              <div className="studio-group">
-                <div className="studio-group-title">Banner CTA đầu Footer (cho kiểu CTA Split)</div>
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={footerConfig.ctaBanner.enabled}
-                    onChange={(e) =>
-                      patchConfig({
-                        ctaBanner: { ...footerConfig.ctaBanner, enabled: e.target.checked },
-                      })
-                    }
-                  />
-                  <span>Hiển thị khung CTA nổi bật ở kiểu CTA Split</span>
-                </label>
-                <div className="studio-field">
-                  <label className="studio-label">Tiêu đề CTA</label>
-                  <input
-                    className="studio-input-sm"
-                    value={footerConfig.ctaBanner.title}
-                    onChange={(e) =>
-                      patchConfig({
-                        ctaBanner: { ...footerConfig.ctaBanner, title: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-                <div className="studio-field">
-                  <label className="studio-label">Mô tả phụ CTA</label>
-                  <textarea
-                    className="studio-textarea"
-                    rows={2}
-                    value={footerConfig.ctaBanner.subtitle}
-                    onChange={(e) =>
-                      patchConfig({
-                        ctaBanner: { ...footerConfig.ctaBanner, subtitle: e.target.value },
-                      })
-                    }
-                  />
-                </div>
-                <div className="studio-grid-2">
-                  <div className="studio-field">
-                    <label className="studio-label">Chữ nút CTA</label>
-                    <input
-                      className="studio-input-sm"
-                      value={footerConfig.ctaBanner.buttonLabel}
-                      onChange={(e) =>
-                        patchConfig({
-                          ctaBanner: { ...footerConfig.ctaBanner, buttonLabel: e.target.value },
-                        })
-                      }
-                    />
-                  </div>
-                  <div className="studio-field">
-                    <label className="studio-label">Đường dẫn CTA</label>
-                    <input
-                      className="studio-input-sm"
-                      value={footerConfig.ctaBanner.buttonHref}
-                      onChange={(e) =>
-                        patchConfig({
-                          ctaBanner: { ...footerConfig.ctaBanner, buttonHref: e.target.value },
-                        })
-                      }
-                    />
-                  </div>
-                </div>
-              </div>
-
-              {/* Contact & Bottom Bar */}
-              <div className="studio-group">
-                <div className="studio-group-title">Liên hệ, Bản quyền &amp; Wordmark</div>
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={footerConfig.showContactBlock}
-                    onChange={(e) => patchConfig({ showContactBlock: e.target.checked })}
-                  />
-                  <span>Hiển thị cột thông tin liên hệ (địa chỉ, hotline, email)</span>
-                </label>
-
-                <div className="studio-field">
-                  <label className="studio-label">Giờ hỗ trợ lễ tân</label>
-                  <input
-                    className="studio-input-sm"
-                    value={footerConfig.supportHours}
-                    onChange={(e) => patchConfig({ supportHours: e.target.value })}
-                  />
-                </div>
-
-                <div className="studio-field">
-                  <label className="studio-label">
-                    Dòng bản quyền (hỗ trợ <code>{'{year}'}</code> và <code>{'{brand}'}</code>)
-                  </label>
-                  <input
-                    className="studio-input-sm"
-                    value={footerConfig.copyrightText}
-                    onChange={(e) => patchConfig({ copyrightText: e.target.value })}
-                  />
-                </div>
-
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={footerConfig.showGiantWordmark}
-                    onChange={(e) => patchConfig({ showGiantWordmark: e.target.checked })}
-                  />
-                  <span>Hiện Wordmark khổ lớn (cho kiểu Editorial Wordmark)</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={footerConfig.showBackToTop}
-                    onChange={(e) => patchConfig({ showBackToTop: e.target.checked })}
-                  />
-                  <span>Hiện nút &ldquo;Trở về đầu trang&rdquo;</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={footerConfig.showAdminLink}
-                    onChange={(e) => patchConfig({ showAdminLink: e.target.checked })}
-                  />
-                  <span>Hiện liên kết &ldquo;Quản trị CMS&rdquo;</span>
-                </label>
-              </div>
-            </>
-          ) : (
-            <>
-              {/* Columns */}
-              <div className="studio-group">
-                <div className="studio-group-title">
-                  Các cột liên kết ({footerConfig.columns.length}/{MAX_FOOTER_COLUMNS})
-                </div>
-
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={footerConfig.autoIncludeLocationsColumn}
-                    onChange={(e) => patchConfig({ autoIncludeLocationsColumn: e.target.checked })}
-                  />
-                  <span>Tự thêm cột danh sách cơ sở LOM</span>
-                </label>
-
-                <SortableNestedList<FooterColumn>
-                  listKey="footer-columns"
-                  items={footerConfig.columns}
-                  addLabel="Thêm cột liên kết"
-                  onAdd={() => {
-                    if (footerConfig.columns.length >= MAX_FOOTER_COLUMNS) {
-                      onNotice({
-                        tone: 'err',
-                        text: `Footer hỗ trợ tối đa ${MAX_FOOTER_COLUMNS} cột liên kết tùy chỉnh.`,
-                      });
-                      return;
-                    }
-                    patchConfig({
-                      columns: [
-                        ...footerConfig.columns,
-                        {
-                          id: makeColId(),
-                          heading: `Cột ${footerConfig.columns.length + 1}`,
-                          links: [{ id: makeLinkId(), label: 'Trang chủ', href: '/' }],
-                        },
-                      ],
-                    });
-                  }}
-                  onReorder={(nextCols) => patchConfig({ columns: nextCols })}
-                  onDelete={(colIdx) => {
-                    const copy = [...footerConfig.columns];
-                    copy.splice(colIdx, 1);
-                    patchConfig({ columns: copy });
-                  }}
-                  renderFields={(col, colIdx) => {
-                    const updateCol = (nextCol: FooterColumn) => {
-                      const copy = footerConfig.columns.map((c, i) => (i === colIdx ? nextCol : c));
-                      patchConfig({ columns: copy });
-                    };
-                    return (
-                      <div className="studio-stack" style={{ gap: '0.5rem' }}>
-                        <div className="studio-field">
-                          <label className="studio-label">Tiêu đề cột</label>
-                          <input
-                            className="studio-input-sm"
-                            value={col.heading}
-                            onChange={(e) => updateCol({ ...col, heading: e.target.value })}
-                          />
-                        </div>
-
-                        <SortableNestedList<FooterLinkItem>
-                          listKey={`footer-links-${col.id}`}
-                          items={col.links}
-                          addLabel="Thêm link"
-                          onAdd={() => {
-                            if (col.links.length >= MAX_FOOTER_LINKS_PER_COLUMN) {
-                              onNotice({
-                                tone: 'err',
-                                text: `Mỗi cột tối đa ${MAX_FOOTER_LINKS_PER_COLUMN} liên kết.`,
-                              });
-                              return;
-                            }
-                            updateCol({
-                              ...col,
-                              links: [
-                                ...col.links,
-                                { id: makeLinkId(), label: 'Liên kết mới', href: '/phong' },
-                              ],
-                            });
-                          }}
-                          onReorder={(nextLinks) => updateCol({ ...col, links: nextLinks })}
-                          onDelete={(linkIdx) => {
-                            const nextLinks = [...col.links];
-                            nextLinks.splice(linkIdx, 1);
-                            updateCol({ ...col, links: nextLinks });
-                          }}
-                          renderFields={(lnk, linkIdx) => {
-                            const updateLink = (patch: Partial<FooterLinkItem>) => {
-                              const nextLinks = col.links.map((item, j) =>
-                                j === linkIdx ? { ...item, ...patch } : item,
-                              );
-                              updateCol({ ...col, links: nextLinks });
-                            };
-                            const safeHref = lnk.href ? sanitizeLinkHref(lnk.href, '') : '';
-                            return (
-                              <>
-                                <div className="studio-grid-2">
-                                  <div className="studio-field">
-                                    <label className="studio-label">Nhãn</label>
-                                    <input
-                                      className="studio-input-sm"
-                                      value={lnk.label}
-                                      onChange={(e) => updateLink({ label: e.target.value })}
-                                    />
-                                  </div>
-                                  <div className="studio-field">
-                                    <label className="studio-label">URL</label>
-                                    <input
-                                      className="studio-input-sm"
-                                      value={lnk.href}
-                                      onChange={(e) => updateLink({ href: e.target.value })}
-                                    />
-                                  </div>
-                                </div>
-                                {lnk.href && !safeHref && (
-                                  <div className="studio-validation-msg is-warn">
-                                    URL không hợp lệ.
-                                  </div>
-                                )}
-                              </>
-                            );
-                          }}
-                        />
-                      </div>
-                    );
-                  }}
+          <InspectorGroup title={t('brand')}>
+            <Field label={tChrome('logo')} hint={tChrome('logoHint')} optional>
+              {(ids) => (
+                <ImageInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  folder="blocks"
+                  value={footerConfig.logoUrl}
+                  onChange={(logoUrl) => patch({ logoUrl })}
                 />
-              </div>
+              )}
+            </Field>
+            <TextField
+              label={t('about')}
+              multiline
+              value={footerConfig.description}
+              onChange={(description) => patch({ description })}
+            />
+          </InspectorGroup>
 
-              {/* Social Links */}
-              <div className="studio-group">
-                <div className="studio-group-title">Mạng xã hội (chỉ nhận https://)</div>
-                {SOCIAL_FIELDS.map(({ key, label, placeholder }) => {
-                  const val = footerConfig.socials[key];
-                  const isInvalid = Boolean(val.trim()) && !sanitizeSocialUrl(val);
-                  return (
-                    <div key={key} className="studio-field">
-                      <label className="studio-label" htmlFor={`ftr-soc-${key}`}>
-                        {label}
-                      </label>
-                      <input
-                        id={`ftr-soc-${key}`}
-                        className="studio-input-sm"
-                        placeholder={placeholder}
-                        value={val}
-                        onChange={(e) =>
-                          patchConfig({
-                            socials: { ...footerConfig.socials, [key]: e.target.value },
-                          })
+          <InspectorGroup title={t('banner.title')}>
+            <Switch
+              label={t('banner.enabled')}
+              hint={t('banner.enabledHint')}
+              checked={banner.enabled}
+              onCheckedChange={(enabled) => patch({ ctaBanner: { ...banner, enabled } })}
+            />
+            {banner.enabled ? (
+              <>
+                <TextField
+                  label={t('banner.heading')}
+                  value={banner.title}
+                  onChange={(title) => patch({ ctaBanner: { ...banner, title } })}
+                />
+                <TextField
+                  label={t('banner.subtitle')}
+                  multiline
+                  value={banner.subtitle}
+                  onChange={(subtitle) => patch({ ctaBanner: { ...banner, subtitle } })}
+                />
+                <TextField
+                  label={t('banner.buttonLabel')}
+                  value={banner.buttonLabel}
+                  onChange={(buttonLabel) => patch({ ctaBanner: { ...banner, buttonLabel } })}
+                />
+                <HrefField
+                  value={banner.buttonHref}
+                  onChange={(buttonHref) => patch({ ctaBanner: { ...banner, buttonHref } })}
+                />
+              </>
+            ) : null}
+          </InspectorGroup>
+
+          <InspectorGroup title={t('contact')}>
+            <Switch
+              label={t('showContact')}
+              checked={footerConfig.showContactBlock}
+              onCheckedChange={(showContactBlock) => patch({ showContactBlock })}
+            />
+            <TextField
+              label={t('supportHours')}
+              value={footerConfig.supportHours}
+              onChange={(supportHours) => patch({ supportHours })}
+            />
+            <TextField
+              label={t('copyright')}
+              hint={t('copyrightHint', { year: '{year}', brand: '{brand}' })}
+              value={footerConfig.copyrightText}
+              onChange={(copyrightText) => patch({ copyrightText })}
+            />
+          </InspectorGroup>
+
+          <InspectorGroup title={tChrome('extras')}>
+            <Switch
+              label={t('showWordmark')}
+              hint={t('showWordmarkHint')}
+              checked={footerConfig.showGiantWordmark}
+              onCheckedChange={(showGiantWordmark) => patch({ showGiantWordmark })}
+            />
+            <Switch
+              label={t('showBackToTop')}
+              checked={footerConfig.showBackToTop}
+              onCheckedChange={(showBackToTop) => patch({ showBackToTop })}
+            />
+            <Switch
+              label={tChrome('showAdminLink')}
+              checked={footerConfig.showAdminLink}
+              onCheckedChange={(showAdminLink) => patch({ showAdminLink })}
+            />
+          </InspectorGroup>
+        </>
+      ) : (
+        <>
+          <InspectorGroup title={t('columns')}>
+            <Switch
+              label={t('autoLocations')}
+              checked={footerConfig.autoIncludeLocationsColumn}
+              onCheckedChange={(autoIncludeLocationsColumn) => patch({ autoIncludeLocationsColumn })}
+            />
+            <SortableNestedList<FooterColumn>
+              listKey="footer-columns"
+              max={MAX_FOOTER_COLUMNS}
+              items={footerConfig.columns}
+              addLabel={t('addColumn')}
+              onAdd={() =>
+                setColumns([
+                  ...footerConfig.columns,
+                  {
+                    id: makeChromeId('col'),
+                    heading: NEW_COLUMN_HEADING,
+                    links: [{ id: makeChromeId('lnk'), ...NEW_COLUMN_LINK }],
+                  },
+                ])
+              }
+              onReorder={setColumns}
+              onDelete={(index) => setColumns(footerConfig.columns.filter((_, i) => i !== index))}
+              renderFields={(col, colIndex) => (
+                <div className="studio-stack">
+                  <TextField
+                    label={t('columnHeading')}
+                    value={col.heading}
+                    onChange={(heading) =>
+                      setColumns(footerConfig.columns.map((c, i) => (i === colIndex ? { ...c, heading } : c)))
+                    }
+                  />
+                  <SortableNestedList<FooterLinkItem>
+                    listKey={`footer-links-${col.id}`}
+                    label={t('links')}
+                    max={MAX_FOOTER_LINKS_PER_COLUMN}
+                    items={col.links}
+                    addLabel={t('addLink')}
+                    onAdd={() => setColumnLinks(colIndex, [...col.links, { id: makeChromeId('lnk'), ...NEW_LINK }])}
+                    onReorder={(links) => setColumnLinks(colIndex, links)}
+                    onDelete={(index) => setColumnLinks(colIndex, col.links.filter((_, i) => i !== index))}
+                    renderFields={(link, linkIndex) => (
+                      <LinkItemFields
+                        item={link}
+                        onChange={(change) =>
+                          setColumnLinks(
+                            colIndex,
+                            col.links.map((l, i) => (i === linkIndex ? { ...l, ...change } : l)),
+                          )
                         }
                       />
-                      {isInvalid && (
-                        <div className="studio-validation-msg is-warn">
-                          Chỉ chấp nhận đường dẫn https:// hoặc http:// hợp lệ.
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </>
-          )}
+                    )}
+                  />
+                </div>
+              )}
+            />
+          </InspectorGroup>
 
-          <div style={{ paddingTop: '0.65rem', borderTop: '1px solid #e5e7eb' }}>
-            <button type="button" className="studio-btn-sm" onClick={onResetDefault}>
-              <RotateCcw size={13} aria-hidden="true" />
-              <span>Khôi phục mặc định Footer</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </aside>
+          <InspectorGroup title={t('socials')}>
+            <p className="aui-field__hint">{t('socialsHint')}</p>
+            {SOCIAL_FIELDS.map(({ key, name, placeholder }) => {
+              const value = footerConfig.socials[key];
+              const invalid = Boolean(value.trim()) && !sanitizeSocialUrl(value);
+              return (
+                <div key={key} className="studio-stack">
+                  <Field label={name} optional>
+                    {(ids) => (
+                      <TextInput
+                        id={ids.id}
+                        describedBy={ids.describedBy}
+                        type="url"
+                        inputMode="url"
+                        placeholder={placeholder}
+                        value={value}
+                        onChange={(e) => patch({ socials: { ...footerConfig.socials, [key]: e.target.value } })}
+                      />
+                    )}
+                  </Field>
+                  <LinkCheck state={invalid ? 'bad' : 'none'} bad={t('socialBad')} />
+                </div>
+              );
+            })}
+          </InspectorGroup>
+        </>
+      )}
+    </InspectorShell>
   );
 }

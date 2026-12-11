@@ -126,13 +126,12 @@ export function PageBlockRenderer({
 
         if (studioPreview) {
           const meta = BLOCK_REGISTRY[block.type];
-          const variantMeta = meta?.variants.find((v) => v.id === block.variant);
           return (
             <StudioBlockOverlay
               key={block.instanceId}
               instanceId={block.instanceId}
-              blockLabel={meta?.label ?? block.type}
-              variantLabel={variantMeta?.label ?? block.variant}
+              blockType={block.type}
+              variant={block.variant}
               enabled={block.enabled}
               isFirst={index === 0}
               isLast={index === renderList.length - 1}

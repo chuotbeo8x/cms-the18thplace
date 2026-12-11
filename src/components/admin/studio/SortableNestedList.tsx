@@ -13,10 +13,16 @@ import {
   type Edge,
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { Button, moveItem } from '@/components/admin/ui';
 import { MAX_NESTED_ITEMS } from '@/lib/blocks/schema';
 
 interface SortableNestedListProps<T extends { id: string }> {
   listKey: string;
+  /** Nhãn của cả danh sách, ví dụ "Các câu hỏi". */
+  label?: string;
+  /** Số mục tối đa; mặc định theo giới hạn chung của khối. */
+  max?: number;
   items: T[];
   addLabel: string;
   onAdd: () => void;
@@ -42,6 +48,8 @@ function SortableItemCard<T extends { id: string }>({
   onDelete: () => void;
   children: React.ReactNode;
 }) {
+  const t = useTranslations('admin.blocks.list');
+  const position = index + 1;
   const cardRef = useRef<HTMLDivElement | null>(null);
   const handleRef = useRef<HTMLButtonElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -99,45 +107,49 @@ function SortableItemCard<T extends { id: string }>({
       {edge === 'top' && <div className="studio-drop-indicator is-top" aria-hidden="true" />}
 
       <div className="studio-nested-item-head">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '0.35rem' }}>
+        <div className="studio-nested-item-title">
           <button
             ref={handleRef}
             type="button"
             className="studio-drag-handle"
-            aria-label={`Kéo thả mục #${index + 1}`}
+            aria-label={t('drag', { position })}
+            title={t('drag', { position })}
           >
-            <GripVertical size={13} aria-hidden="true" />
+            <GripVertical size={16} aria-hidden="true" />
           </button>
-          <span className="studio-nested-idx">Mục #{index + 1}</span>
+          <span className="studio-nested-idx">{t('item', { position })}</span>
         </div>
 
-        <div style={{ display: 'flex', gap: '0.2rem' }}>
-          <button
-            type="button"
-            className="studio-icon-btn"
+        <div className="studio-nested-item-actions">
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={<ArrowUp size={16} aria-hidden="true" />}
             disabled={index === 0}
-            aria-label="Di chuyển lên"
             onClick={() => onMove(-1)}
           >
-            <ArrowUp size={12} />
-          </button>
-          <button
-            type="button"
-            className="studio-icon-btn"
+            {t('moveUp', { position })}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={<ArrowDown size={16} aria-hidden="true" />}
             disabled={index === total - 1}
-            aria-label="Di chuyển xuống"
             onClick={() => onMove(1)}
           >
-            <ArrowDown size={12} />
-          </button>
-          <button
-            type="button"
-            className="studio-icon-btn is-danger"
-            aria-label="Xóa mục"
+            {t('moveDown', { position })}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={<Trash2 size={16} aria-hidden="true" />}
             onClick={onDelete}
           >
-            <Trash2 size={12} />
-          </button>
+            {t('remove', { position })}
+          </Button>
         </div>
       </div>
 
@@ -150,6 +162,8 @@ function SortableItemCard<T extends { id: string }>({
 
 export function SortableNestedList<T extends { id: string }>({
   listKey,
+  label,
+  max = MAX_NESTED_ITEMS,
   items,
   addLabel,
   onAdd,
@@ -157,6 +171,8 @@ export function SortableNestedList<T extends { id: string }>({
   onDelete,
   renderFields,
 }: SortableNestedListProps<T>) {
+  const t = useTranslations('admin.blocks.list');
+  const full = items.length >= max;
   useEffect(() => {
     return monitorForElements({
       onDrop: ({ source, location }) => {
@@ -182,31 +198,21 @@ export function SortableNestedList<T extends { id: string }>({
     });
   }, [listKey, items, onReorder]);
 
-  function moveItem(index: number, delta: -1 | 1) {
-    const nextIdx = index + delta;
-    if (nextIdx < 0 || nextIdx >= items.length) return;
-    const copy = [...items];
-    const [moved] = copy.splice(index, 1);
-    copy.splice(nextIdx, 0, moved);
-    onReorder(copy);
+  function moveBy(index: number, delta: -1 | 1) {
+    const next = moveItem(items, index, index + delta);
+    if (next !== items) onReorder(next);
   }
 
   return (
-    <div className="studio-stack" style={{ gap: '0.6rem' }}>
-      <div className="studio-group-head">
-        <span className="studio-label">
-          Danh sách mục ({items.length}/{MAX_NESTED_ITEMS})
+    <div className="studio-nested-list">
+      <div className="studio-nested-list-head">
+        <span className="aui-field__label">
+          {label ? `${label} · ` : ''}
+          {t('count', { count: items.length, max })}
         </span>
-        <button
-          type="button"
-          className="studio-btn-xs is-primary"
-          disabled={items.length >= MAX_NESTED_ITEMS}
-          onClick={onAdd}
-        >
-          <Plus size={12} aria-hidden="true" />
-          <span>{addLabel}</span>
-        </button>
       </div>
+
+      {items.length === 0 ? <p className="studio-nested-empty">{t('empty')}</p> : null}
 
       {items.map((item, idx) => (
         <SortableItemCard
@@ -215,12 +221,17 @@ export function SortableNestedList<T extends { id: string }>({
           item={item}
           index={idx}
           total={items.length}
-          onMove={(delta) => moveItem(idx, delta)}
+          onMove={(delta) => moveBy(idx, delta)}
           onDelete={() => onDelete(idx)}
         >
           {renderFields(item, idx)}
         </SortableItemCard>
       ))}
+
+      <Button size="sm" icon={<Plus size={16} aria-hidden="true" />} disabled={full} onClick={onAdd}>
+        {addLabel}
+      </Button>
+      {full ? <p className="studio-nested-empty">{t('full', { max })}</p> : null}
     </div>
   );
 }

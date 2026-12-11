@@ -52,3 +52,11 @@ Mới nhất ở trên cùng.
 - Mỗi bản cài phục vụ một cơ sở. Trong bản cài, cơ sở lưu được nhiều phiên bản giao diện và đổi bản đang chạy. Giao diện lưu được thành gói để cơ sở mới dùng lại.
 - Chữ và ảnh của block trang chủ thuộc về phiên bản giao diện. Gói giao diện chép một lần, không tự cập nhật theo bản gốc.
 - Làm theo 7 gói, mỗi gói một PR, chờ duyệt rồi mới sang gói sau.
+
+## 11/12/2026: Làm gọn Studio (gói 6)
+- **Thanh trên cùng chỉ nổi bật hai nút "Lưu nháp" và "Đăng lên web".** Xem bản nháp và bỏ bản nháp vào menu "Việc khác"; bỏ bản nháp phải xác nhận vì không hoàn tác được. Đăng lên web mở một dải nhỏ để đặt tên (tuỳ chọn) rồi bấm "Đăng ngay".
+  - Lý do: một màn hình một hành động chính; việc ít dùng hoặc nguy hiểm không nằm sát tay.
+  - Đã loại: giữ 5–6 nút ngang hàng như trước (dễ bấm nhầm, chật trên laptop 13 inch).
+- **Bố cục đầu/chân trang và loại khối chỉ lưu mã trong code**, tên và mô tả nằm trong file ngôn ngữ. Ô sửa của khối khai báo một lần trong `BLOCK_FIELDS` thay vì viết JSX riêng cho từng khối.
+  - Lý do: thêm ngôn ngữ hay đổi chữ không phải sửa code; thêm khối chỉ cần khai báo.
+- **Thông báo trong Studio dùng toast chung**, lỗi từ máy chủ đổi qua `useAdminErrorMessage`, không hiện nguyên văn.

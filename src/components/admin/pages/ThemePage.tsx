@@ -1,7 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { QueryState, useAdminErrorMessage, useToast } from '@/components/admin/ui';
+import { QueryState, useAdminErrorMessage } from '@/components/admin/ui';
 import { ThemeBlockStudio, type StudioWorkspacePatch } from '@/components/admin/studio/ThemeBlockStudio';
 import { useAdminWorkspace } from '../workspace/AdminWorkspace';
 
@@ -10,7 +10,6 @@ export function ThemePage() {
   const t = useTranslations('admin.theme');
   const { data, loading, error, reload, patch } = useAdminWorkspace();
   const errorMessage = useAdminErrorMessage();
-  const toast = useToast();
 
   function handleWorkspaceUpdated(update: StudioWorkspacePatch) {
     patch(
@@ -35,11 +34,6 @@ export function ThemePage() {
             initialSnapshots={data.snapshots ?? []}
             onWorkspaceUpdated={handleWorkspaceUpdated}
             onStateChanged={reload}
-            onNotice={(notice) => {
-              if (!notice) return;
-              if (notice.tone === 'ok') toast.success(notice.text);
-              else toast.error(notice.text);
-            }}
           />
         </div>
       ) : null}
