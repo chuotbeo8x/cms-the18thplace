@@ -51,6 +51,8 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Địa chỉ web và có mở cho Google không | `getPublicSiteInfo()` (đọc `SITE_URL`, `VERCEL_*`) | `src/lib/site-url.ts` |
 | Chữ trên web công khai | `getTranslations('storefront')`, file `storefront.json` | `src/locales/<ngôn ngữ>/storefront.json` |
 | Dữ liệu web trong một lần tải trang | `getCmsStateForRequest()` và `loadStorefrontData()` (gọi nhiều lần trong một lần tải chỉ đọc một lần) | `src/lib/page-data.ts` |
+| Đếm một việc khách làm trên web công khai | `trackEvent({ e: ... })` từ `@/lib/analytics-client`. Sự kiện mới thì thêm vào `ANALYTICS_EVENTS` và `incrementsForEvent`. Lượt xem trang và lượt bấm link liên hệ đã tự đếm ở `AnalyticsBeacon`, không đếm lại | `src/lib/analytics.ts`, `src/components/AnalyticsBeacon.tsx` |
+| Đọc, ghi số liệu theo ngày | `recordAnalytics`, `readAnalyticsDays`, `getAnalyticsReport` | `src/lib/analytics-store.ts` |
 | Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 
 ## Biến thiết kế của trang quản trị

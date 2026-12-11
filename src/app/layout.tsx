@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import { getLocale } from "next-intl/server";
+import { AnalyticsBeacon } from "@/components/AnalyticsBeacon";
 import { defaultCmsState } from "@/lib/cms-store";
 import { getCmsStateForRequest } from "@/lib/page-data";
 import { buildRootMetadata } from "@/lib/page-metadata";
@@ -40,7 +41,10 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       lang={locale}
       className={`${lora.variable} ${beVietnamPro.variable}`}
     >
-      <body>{children}</body>
+      <body>
+        {children}
+        <AnalyticsBeacon />
+      </body>
     </html>
   );
 }

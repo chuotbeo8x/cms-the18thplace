@@ -13,7 +13,8 @@
 **Tính năng chính:**
 - Trang chủ dựng từ block, danh sách và trang chi tiết phòng, bài viết, trang cơ sở.
 - Đặt phòng qua proxy tới LOM.
-- Trang quản trị: phòng, bài viết, Theme Studio, thương hiệu và kết nối LOM.
+- Trang quản trị: phòng, bài viết, Theme Studio, thương hiệu, số liệu và kết nối LOM.
 - Lên Google: tiêu đề, mô tả, ảnh chia sẻ từng trang, bản đồ trang, dữ liệu cho Google; mở cho Google khi có tên miền riêng (`SITE_URL`).
+- Số liệu: tự đếm lượt ghé, nguồn khách, các bước đặt phòng, lượt bấm nhắn tin; không cookie.
 
-**Trạng thái (11/12/2026):** đã xong làm lại trang quản trị và Theme Studio (7 gói). Đang làm 4 việc còn thiếu, xong việc 1 (lên Google). Xem [PROGRESS.md](PROGRESS.md).
+**Trạng thái (11/12/2026):** đã xong làm lại trang quản trị và Theme Studio (7 gói). Đang làm 4 việc còn thiếu, xong việc 1 (lên Google) và việc 3 (đếm khách). Xem [PROGRESS.md](PROGRESS.md).

@@ -69,7 +69,9 @@
     "package_wrong_kind": "This file isn't a theme package. Pick a .theme.json file exported from Studio.",
     "package_newer_format": "This package comes from a newer version. Update this site and try again.",
     "package_too_large": "The package file is too large (500 KB at most).",
-    "package_not_found": "This package is no longer available. Pick another one."
+    "package_not_found": "This package is no longer available. Pick another one.",
+    "analytics_unavailable": "Couldn't load the numbers. Please try again in a few minutes.",
+    "invalid_range": "That time range is not valid. Please pick another."
   },
   "kit": {
     "lightTitle": "Admin components: light",
@@ -155,6 +157,7 @@
     "posts": "Posts",
     "theme": "Theme",
     "brand": "General info",
+    "analytics": "Insights",
     "settings": "Settings"
   },
   "theme": {
@@ -1046,5 +1049,82 @@
         }
       }
     }
+  },
+  "analytics": {
+    "title": "Insights",
+    "description": "How many people visit the site, where they come from and where they stop when booking.",
+    "rangeLabel": "Time range",
+    "ranges": {
+      "today": "Today",
+      "7d": "7 days",
+      "30d": "30 days"
+    },
+    "previous": {
+      "today": "yesterday",
+      "7d": "the 7 days before",
+      "30d": "the 30 days before"
+    },
+    "empty": "No visits yet",
+    "emptyText": "Counting starts from the moment this feature is turned on.",
+    "cards": {
+      "visits": "Visits",
+      "pageviews": "Page views",
+      "booked": "Booking requests",
+      "contacts": "Message taps"
+    },
+    "change": {
+      "up": "Up {percent}% on {period}",
+      "down": "Down {percent}% on {period}",
+      "same": "Same as {period}",
+      "none": "No numbers for {period} to compare"
+    },
+    "sourcesTitle": "Where visitors come from",
+    "sourcesText": "Counted per visit.",
+    "sources": {
+      "google": "Google",
+      "facebook": "Facebook",
+      "zalo": "Zalo",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "direct": "Typed the address",
+      "other": "Other sites"
+    },
+    "campaignsTitle": "By campaign",
+    "campaignsText": "Visits from links tagged with a campaign name.",
+    "pagesTitle": "Most viewed pages",
+    "pages": {
+      "home": "Home page",
+      "rooms": "Room list",
+      "posts": "Post list",
+      "room": "Room {slug}",
+      "post": "Post {slug}",
+      "location": "Location {code}"
+    },
+    "devicesTitle": "Phone or computer",
+    "devices": {
+      "mobile": "Phone",
+      "tablet": "Tablet",
+      "desktop": "Computer"
+    },
+    "funnelTitle": "Booking steps",
+    "funnelText": "How many times visitors reached each step.",
+    "funnel": {
+      "view": "Viewed a room",
+      "quote": "Picked dates, saw the price",
+      "submit": "Pressed send",
+      "booked": "Sent successfully"
+    },
+    "dropOff": "{percent}% of visitors stop at this step",
+    "bookErrors": "{count, plural, =0 {No booking request failed.} one {# booking request failed.} other {# booking requests failed.}}",
+    "contactsTitle": "Message taps",
+    "contactsText": "Taps on call, Zalo, Messenger and WhatsApp links on the site.",
+    "contacts": {
+      "zalo": "Zalo",
+      "phone": "Call",
+      "messenger": "Messenger",
+      "whatsapp": "WhatsApp"
+    },
+    "noRows": "No numbers in this range yet.",
+    "footnote": "Views by signed-in admins and search engines are not counted. The site uses no cookies and keeps nothing that identifies a visitor."
   }
 }

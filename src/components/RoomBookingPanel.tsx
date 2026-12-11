@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Tag, Users } from 'lucide-react';
+import { trackEvent } from '@/lib/analytics-client';
 import { formatCurrency, formatIsoDateVi } from '@/lib/format';
 import type {
   LomBookingConfirmation,
@@ -73,6 +74,20 @@ export function RoomBookingPanel({
 
   const idempotencyRef = useRef<string | null>(null);
 
+  // Đếm các bước đặt phòng (xem src/lib/analytics.ts). Giá tự hiện theo ngày mặc định khi mở trang,
+  // nên bước "chọn ngày, thấy giá" chỉ tính khi khách đã chọn ngày (ở ô tìm phòng hoặc tại đây).
+  const initialDatesRef = useRef({ checkIn, checkOut, chosen: Boolean(initialCheckIn) });
+  const quoteTrackedRef = useRef(false);
+  const submitTrackedRef = useRef(false);
+
+  function trackQuoteShown(quotedCheckIn: string, quotedCheckOut: string) {
+    if (quoteTrackedRef.current) return;
+    const initial = initialDatesRef.current;
+    if (!initial.chosen && quotedCheckIn === initial.checkIn && quotedCheckOut === initial.checkOut) return;
+    quoteTrackedRef.current = true;
+    trackEvent({ e: 'quote' });
+  }
+
   useEffect(() => {
     let active = true;
     const qs = new URLSearchParams({
@@ -118,6 +133,7 @@ export function RoomBookingPanel({
         setQuoteError(json.message || 'Không tính được báo giá từ LOM.');
       } else {
         setQuote((json as { quote: LomQuoteResult }).quote);
+        trackQuoteShown(checkIn, checkOut);
       }
     } catch {
       setQuoteError('Không thể kết nối máy chủ báo giá LOM.');
@@ -151,6 +167,7 @@ export function RoomBookingPanel({
         } else {
           setQuoteError(null);
           setQuote((json as { quote: LomQuoteResult }).quote);
+          trackQuoteShown(checkIn, checkOut);
         }
       } catch {
         if (active) setQuoteError('Không thể kết nối máy chủ báo giá LOM.');
@@ -174,6 +191,10 @@ export function RoomBookingPanel({
     setSubmitting(true);
     setSubmitError(null);
     const idempotencyKey = idempotencyRef.current ?? (idempotencyRef.current = nextIdempotencyKey());
+    if (!submitTrackedRef.current) {
+      submitTrackedRef.current = true;
+      trackEvent({ e: 'submit' });
+    }
     try {
       const res = await fetch('/api/lom/bookings', {
         method: 'POST',
@@ -199,15 +220,18 @@ export function RoomBookingPanel({
       const json = await res.json();
       if (!res.ok) {
         setSubmitError(json.message || 'Không thể gửi yêu cầu đặt phòng.');
+        trackEvent({ e: 'book_error' });
         if (res.status === 409) {
           idempotencyRef.current = nextIdempotencyKey();
         }
       } else {
         setConfirmation((json as { booking: LomBookingConfirmation }).booking);
+        trackEvent({ e: 'booked' });
         idempotencyRef.current = nextIdempotencyKey();
       }
     } catch {
       setSubmitError('Kết nối gặp gián đoạn khi gửi đơn. Bạn có thể bấm gửi lại mà không lo trùng đơn.');
+      trackEvent({ e: 'book_error' });
     } finally {
       setSubmitting(false);
     }

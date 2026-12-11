@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
-import { BedDouble, ExternalLink, FileText, Info, LogOut, Menu, Palette, Settings, X } from 'lucide-react';
+import { BedDouble, ChartColumn, ExternalLink, FileText, Info, LogOut, Menu, Palette, Settings, X } from 'lucide-react';
 import { Button, ButtonLink, cx } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
 import { ADMIN_ROUTES, sectionFromPath, type AdminSection } from '@/lib/admin-state';
@@ -15,11 +15,12 @@ const NAV_ITEMS: { section: AdminSection; icon: typeof BedDouble }[] = [
   { section: 'posts', icon: FileText },
   { section: 'theme', icon: Palette },
   { section: 'brand', icon: Info },
+  { section: 'analytics', icon: ChartColumn },
   { section: 'settings', icon: Settings },
 ];
 
 /**
- * Khung chung của trang quản trị: thanh bên 5 mục (thành menu trên điện thoại) và thanh trên cùng.
+ * Khung chung của trang quản trị: thanh bên 6 mục (thành menu trên điện thoại) và thanh trên cùng.
  * Trang Giao diện cần rộng nên thanh bên thu lại chỉ còn biểu tượng.
  */
 export function AdminShell({ children }: { children: ReactNode }) {
