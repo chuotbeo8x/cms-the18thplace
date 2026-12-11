@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PageBlockRenderer } from '@/components/blocks/PageBlockRenderer';
 import { isHeroFullBleedOverlay } from '@/components/blocks/types';
@@ -12,9 +14,36 @@ import {
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
+import { buildPageMetadata } from '@/lib/page-metadata';
+import { clipText } from '@/lib/seo';
 import { getLockedLocationCode } from '@/lib/lom-client';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ code: string }>;
+  searchParams: Promise<{ preview?: string }>;
+}): Promise<Metadata> {
+  const [{ code }, sp] = await Promise.all([params, searchParams]);
+  const lockedCode = getLockedLocationCode();
+  const { catalog, cmsState } = await loadStorefrontData({ locationCode: code });
+  const loc = catalog.locations[0];
+  if (!loc || (lockedCode && code.trim().toUpperCase() !== lockedCode)) {
+    const t = await getTranslations('storefront.seo');
+    return { title: t('locationNotFound'), robots: { index: false, follow: false } };
+  }
+  return buildPageMetadata({
+    site: cmsState.siteConfig,
+    path: `/co-so/${encodeURIComponent(loc.code.toLowerCase())}`,
+    title: loc.name,
+    description: clipText(loc.description),
+    imageUrl: loc.coverImageUrl,
+    noIndex: Boolean(sp.preview),
+  });
+}
 
 export default async function LocationShowcasePage({
   params,

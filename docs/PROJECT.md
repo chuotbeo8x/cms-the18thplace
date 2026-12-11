@@ -14,5 +14,6 @@
 - Trang chủ dựng từ block, danh sách và trang chi tiết phòng, bài viết, trang cơ sở.
 - Đặt phòng qua proxy tới LOM.
 - Trang quản trị: phòng, bài viết, Theme Studio, thương hiệu và kết nối LOM.
+- Lên Google: tiêu đề, mô tả, ảnh chia sẻ từng trang, bản đồ trang, dữ liệu cho Google; mở cho Google khi có tên miền riêng (`SITE_URL`).
 
-**Trạng thái (11/12/2026):** đang làm lại trang quản trị và Theme Studio theo kế hoạch 7 gói. Đang ở gói 1 (nền móng). Xem [PROGRESS.md](PROGRESS.md).
+**Trạng thái (11/12/2026):** đã xong làm lại trang quản trị và Theme Studio (7 gói). Đang làm 4 việc còn thiếu, xong việc 1 (lên Google). Xem [PROGRESS.md](PROGRESS.md).

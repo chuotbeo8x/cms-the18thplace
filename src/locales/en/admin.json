@@ -357,7 +357,39 @@
     "errors": {
       "nameRequired": "Please enter a business name."
     },
-    "themeNote": "The homepage cover, headline and story are edited in <link>Theme</link>."
+    "themeNote": "The homepage cover, headline and story are edited in <link>Theme</link>.",
+    "seo": {
+      "title": "Showing on Google",
+      "description": "How the site looks in Google results and when a link is shared on Zalo or Facebook.",
+      "statusOff": "The site is not open to Google yet. Connect your own domain to turn it on.",
+      "statusOffHint": "Once you have a domain, enter it as SITE_URL in the Vercel settings and deploy again. Links shared on Zalo or Facebook already show a picture and a description.",
+      "statusOn": "The site is open to Google",
+      "statusOnHint": "Submit this sitemap address in Google Search Console: {url}",
+      "propertyKind": {
+        "label": "Type of place",
+        "hint": "Helps Google understand what kind of stay this is.",
+        "hotel": "Hotel",
+        "resort": "Resort"
+      },
+      "fields": {
+        "title": "Title on Google",
+        "description": "Short description",
+        "image": "Picture for shared links",
+        "imageHint": "Leave empty to use the homepage cover picture.",
+        "verification": "Google verification code",
+        "verificationHint": "Paste the HTML verification tag from Google Search Console, or just the code."
+      },
+      "defaultHint": "Leave empty to use the name and tagline.",
+      "titleTooLong": "The title is longer than {max} characters, so Google will shorten it.",
+      "descriptionTooLong": "The description is longer than {max} characters, so Google will shorten it.",
+      "verificationInvalid": "We could not read the code. Paste the whole verification tag or just the code.",
+      "missingImages": "{count} rooms or stories have no picture of their own",
+      "missingImagesHint": "When their links are shared, these pages use the site's main picture.",
+      "preview": {
+        "google": "On Google",
+        "social": "Shared on Zalo or Facebook"
+      }
+    }
   },
   "settings": {
     "title": "Settings",

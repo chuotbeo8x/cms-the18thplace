@@ -72,3 +72,15 @@ Mới nhất ở trên cùng.
 - **Gói là tệp JSON nhỏ, ảnh để dạng đường dẫn**, khi nhập thì báo có bao nhiêu ảnh lấy từ web khác. Gói không mang số điện thoại, email, địa chỉ của web xuất ra. Nhập gói thì chép một lần, không tự cập nhật theo gói gốc. Gói đọc qua cùng bộ làm sạch như khi lưu.
   - Đã loại: chép cả ảnh vào gói (tệp nặng, dễ vượt giới hạn tải lên).
 - **Bỏ phần xuất, nhập tệp màu cũ**: đã bỏ ở gói 4, gói giao diện thay cho nó.
+
+## 11/12/2026: Bốn việc còn thiếu của CMS (đặc tả đã duyệt)
+- Bạn duyệt đặc tả 4 việc (lên Google, nhiều người quản trị, đếm khách xem và đặt, nút Zalo/Messenger) với 6 lựa chọn mặc định: ẩn khỏi Google đến khi có tên miền riêng; người viết bài chỉ lưu nháp; 3 vai trò; tự đếm số liệu, không dùng Google Analytics; nút Zalo, Gọi, Messenger bật, WhatsApp tắt; Zalo dùng số điện thoại.
+- Thứ tự làm: lên Google → đếm khách → nút liên hệ → nhiều người quản trị. Mỗi việc một PR, hỏi lại trước khi sang việc sau.
+
+## 11/12/2026: Lên Google (việc 1)
+- **Chỉ mở cho Google khi có biến `SITE_URL`** và không phải bản xem trước. Chưa có thì thẻ "noindex", không đưa bản đồ trang.
+  - Lý do: địa chỉ tạm `*.vercel.app` lên Google rồi khó gỡ, và sẽ tranh chỗ với tên miền thật.
+  - Đã loại: chặn hết trong `robots.txt` (Zalo, Facebook cũng không đọc được ảnh chia sẻ).
+- **Phần "Hiện trên Google" thuộc về web**, lưu trong `siteConfig.seo`, sửa ở Thông tin chung; không đi theo giao diện hay gói giao diện.
+- **Ô để trống thì tự lấy từ nội dung có sẵn** (tên, khẩu hiệu, ảnh bìa, ảnh phòng), nên web có tiêu đề và ảnh tốt ngay cả khi chưa ai điền.
+- **Chữ của web công khai bắt đầu dùng file ngôn ngữ** (nhóm `storefront`), mới có phần tiêu đề trang.

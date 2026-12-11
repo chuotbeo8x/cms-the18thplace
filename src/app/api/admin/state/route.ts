@@ -8,6 +8,7 @@ import {
   getThemeVersionsData,
 } from '@/lib/cms-store';
 import { fetchLomCatalog } from '@/lib/lom-client';
+import { getPublicSiteInfo } from '@/lib/site-url';
 import { BUILTIN_THEME_PACKAGES } from '@/theme-packages';
 
 export async function GET(req: Request) {
@@ -35,6 +36,7 @@ export async function GET(req: Request) {
         activeThemeVersionId: themeVersions.activeId,
         themePackages: BUILTIN_THEME_PACKAGES,
         storage: getStorageDiagnostics(),
+        publicSite: getPublicSiteInfo(),
       },
       { headers: { 'Cache-Control': 'no-store' } },
     );

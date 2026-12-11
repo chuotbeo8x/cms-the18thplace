@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { ToastProvider } from '@/components/admin/ui';
@@ -5,6 +6,11 @@ import { ToastProvider } from '@/components/admin/ui';
 import '@/styles/admin-tokens.css';
 import '@/styles/admin.css';
 import '@/styles/studio.css';
+
+/** Trang quản trị không bao giờ hiện trên Google. */
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default async function AdminLayout({ children }: LayoutProps<'/admin'>) {
   const messages = await getMessages();

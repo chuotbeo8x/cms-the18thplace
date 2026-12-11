@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { JsonLd } from '@/components/JsonLd';
 import { RoomBookingPanel } from '@/components/RoomBookingPanel';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -12,8 +14,21 @@ import {
 } from '@/lib/chrome-config';
 import { formatCurrency, formatWeekendDays, translateSpaceType } from '@/lib/format';
 import { loadStorefrontData } from '@/lib/page-data';
+import { buildPageMetadata } from '@/lib/page-metadata';
+import { buildRoomJsonLd, clipText } from '@/lib/seo';
+import { getPublicSiteInfo } from '@/lib/site-url';
+import type { MergedSpace } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
+
+/** Mô tả của phòng: ô mô tả Google, không có thì phụ đề, rồi mô tả từ LOM. */
+function roomDescription(space: MergedSpace): string {
+  return (
+    space.editorial?.seoDescription?.trim() ||
+    space.editorial?.subtitle?.trim() ||
+    clipText(space.description)
+  );
+}
 
 export async function generateMetadata({
   params,
@@ -21,16 +36,19 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { catalog } = await loadStorefrontData();
+  const { catalog, cmsState } = await loadStorefrontData();
   const space = catalog.spaces.find((s) => s.slug === slug || s.id === slug);
-  if (!space) return { title: 'Không tìm thấy phòng' };
-  return {
-    title: space.editorial?.seoTitle || `${space.displayName} — ${space.locationName}`,
-    description:
-      space.editorial?.seoDescription ||
-      space.editorial?.subtitle ||
-      space.description,
-  };
+  if (!space) {
+    const t = await getTranslations('storefront.seo');
+    return { title: t('roomNotFound'), robots: { index: false, follow: false } };
+  }
+  return buildPageMetadata({
+    site: cmsState.siteConfig,
+    path: `/phong/${space.slug}`,
+    title: space.editorial?.seoTitle?.trim() || space.displayName,
+    description: roomDescription(space),
+    imageUrl: space.galleryUrls[0],
+  });
 }
 
 export default async function RoomDetailPage({
@@ -76,6 +94,15 @@ export default async function RoomDetailPage({
         theme={theme}
         headerConfig={headerConfig}
         activePath="/phong"
+      />
+
+      <JsonLd
+        data={buildRoomJsonLd({
+          site: initialLoad.cmsState.siteConfig,
+          space,
+          description: roomDescription(space),
+          baseUrl: getPublicSiteInfo().baseUrl,
+        })}
       />
 
       <main className="container">

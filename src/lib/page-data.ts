@@ -1,3 +1,4 @@
+import { cache } from 'react';
 import { mergeLomCatalogWithCms } from './catalog-merge';
 import {
   defaultCmsState,
@@ -9,6 +10,15 @@ import { applyDesignToSite, designFromSite } from './theme-versions';
 import { fetchLomCatalog } from './lom-client';
 import { resolveTheme } from './themes';
 import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
+
+/**
+ * Trong một lượt mở trang, phần tiêu đề (metadata) và nội dung trang cùng cần dữ liệu web và danh sách phòng.
+ * Gói bằng cache() để mỗi lượt chỉ đọc Firebase và gọi LOM một lần, đỡ tốn hạn mức miễn phí.
+ */
+export const getCmsStateForRequest = cache(getCmsState);
+const fetchLomCatalogForRequest = cache((locationCode: string | null) =>
+  fetchLomCatalog({ locationCode }),
+);
 
 export async function loadStorefrontData(options?: {
   locationCode?: string | null;
@@ -28,7 +38,7 @@ export async function loadStorefrontData(options?: {
   let isDraftPreview = false;
   let isVersionPreview = false;
   try {
-    cmsState = await getCmsState();
+    cmsState = await getCmsStateForRequest();
     if (options?.previewVersionId) {
       const site = await getThemeVersionPreviewSite(options.previewVersionId);
       if (site) {
@@ -54,7 +64,7 @@ export async function loadStorefrontData(options?: {
   const theme = resolveTheme(cmsState.siteConfig.theme);
 
   try {
-    const rawCatalog = await fetchLomCatalog({ locationCode: requestedLoc });
+    const rawCatalog = await fetchLomCatalogForRequest(requestedLoc);
     const merged = mergeLomCatalogWithCms(rawCatalog, cmsState, {
       includeDraftPosts: options?.includeDraftPosts ?? false,
     });
