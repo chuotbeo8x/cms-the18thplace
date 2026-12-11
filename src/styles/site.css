@@ -2115,14 +2115,6 @@ textarea {
   position: relative;
 }
 
-.cms-block-wrapper[data-tone="paper"] {
-  background-color: var(--theme-bg);
-}
-
-.cms-block-wrapper[data-tone="surface"] {
-  background-color: var(--theme-surface);
-}
-
 .cms-block-wrapper[data-tone="surface_alt"] {
   background-color: var(--theme-surface-alt);
 }
@@ -2134,7 +2126,8 @@ textarea {
   --theme-surface: color-mix(in srgb, var(--theme-primary-ink) 11%, var(--theme-primary));
   --theme-surface-alt: color-mix(in srgb, var(--theme-primary-ink) 18%, var(--theme-primary));
   --theme-ink: var(--theme-primary-ink);
-  --theme-muted: color-mix(in srgb, var(--theme-primary-ink) 78%, transparent);
+  /* Chữ phụ dùng đúng màu chữ trên nền đậm để luôn đọc rõ, kể cả khi màu thương hiệu nhạt. */
+  --theme-muted: var(--theme-primary-ink);
   --theme-border: color-mix(in srgb, var(--theme-primary-ink) 26%, transparent);
 }
 
@@ -2167,10 +2160,6 @@ textarea {
 .cms-block-wrapper[data-tone="accent_dark"] .editorial-btn-booking {
   background-color: var(--theme-primary-ink);
   color: var(--theme-primary);
-}
-
-.cms-block-wrapper.has-custom-bg {
-  background-color: var(--block-custom-bg);
 }
 
 .cms-block-wrapper[data-pad="none"] > section {
@@ -2240,8 +2229,7 @@ textarea {
   background: var(--theme-surface);
 }
 
-.cms-block-wrapper[data-tone]:not([data-tone="inherit"]) .blk-hero-minimal,
-.cms-block-wrapper.has-custom-bg .blk-hero-minimal {
+.cms-block-wrapper[data-tone]:not([data-tone="inherit"]) .blk-hero-minimal {
   background: transparent;
 }
 
@@ -4168,16 +4156,12 @@ textarea {
   background-color: var(--theme-surface);
 }
 
-.site-footer.is-footer-tone-paper {
-  background-color: var(--theme-bg);
-}
-
 .site-footer.is-footer-tone-accent_dark {
   background-color: var(--theme-primary);
   color: var(--theme-primary-ink);
   border-top-color: color-mix(in srgb, var(--theme-primary-ink) 24%, transparent);
   --theme-ink: var(--theme-primary-ink);
-  --theme-muted: color-mix(in srgb, var(--theme-primary-ink) 88%, transparent);
+  --theme-muted: var(--theme-primary-ink);
   --theme-border: color-mix(in srgb, var(--theme-primary-ink) 26%, transparent);
 }
 
@@ -4318,12 +4302,6 @@ textarea {
   border: 1px solid color-mix(in srgb, var(--theme-primary-ink) 28%, transparent);
 }
 
-.site-footer.has-custom-footer-bg .footer-cta-split-band {
-  background: color-mix(in srgb, var(--theme-ink) 8%, transparent);
-  color: var(--theme-ink);
-  border: 1px solid var(--theme-border);
-}
-
 .footer-cta-split-copy {
   max-width: 640px;
 }
@@ -4342,8 +4320,7 @@ textarea {
   opacity: 0.88;
 }
 
-.site-footer.is-footer-tone-accent_dark .footer-cta-split-sub,
-.site-footer.has-custom-footer-bg .footer-cta-split-sub {
+.site-footer.is-footer-tone-accent_dark .footer-cta-split-sub {
   opacity: 0.94;
 }
 
@@ -4366,13 +4343,7 @@ textarea {
   color: var(--theme-primary);
 }
 
-.site-footer.has-custom-footer-bg .footer-cta-split-btn {
-  background: var(--theme-ink);
-  color: var(--theme-primary-ink);
-}
-
-.site-footer.is-footer-tone-accent_dark .footer-cta-split-btn:hover,
-.site-footer.has-custom-footer-bg .footer-cta-split-btn:hover {
+.site-footer.is-footer-tone-accent_dark .footer-cta-split-btn:hover {
   opacity: 0.92;
 }
 

@@ -1,5 +1,4 @@
 import { sanitizeUrl } from '@/lib/format';
-import { sanitizeHexColor } from '@/lib/color';
 import { DEFAULT_HOMEPAGE_SECTIONS } from '@/lib/themes';
 import type {
   BlockPadding,
@@ -60,7 +59,7 @@ export const BLOCK_VARIANTS: Record<BlockType, readonly string[]> = {
 };
 
 const ALLOWED_BLOCK_TYPES = new Set<string>(Object.keys(BLOCK_VARIANTS));
-const ALLOWED_TONES = new Set<BlockTone>(['inherit', 'paper', 'surface', 'surface_alt', 'accent_dark']);
+const ALLOWED_TONES = new Set<BlockTone>(['inherit', 'surface_alt', 'accent_dark']);
 const ALLOWED_PADDINGS = new Set<BlockPadding>(['none', 'sm', 'md', 'lg']);
 const ALLOWED_WIDTHS = new Set<BlockWidth>(['narrow', 'normal', 'wide', 'full']);
 const LEGACY_SECTION_IDS = new Set<HomepageSectionId>([
@@ -201,10 +200,6 @@ export function sanitizeBlockStyle(raw: unknown): BlockStyleTokens | undefined {
   }
   if (ALLOWED_WIDTHS.has(obj.containerWidth as BlockWidth)) {
     out.containerWidth = obj.containerWidth as BlockWidth;
-  }
-  const cleanBg = sanitizeHexColor(obj.customBg, '');
-  if (cleanBg) {
-    out.customBg = cleanBg;
   }
 
   return Object.keys(out).length > 0 ? out : undefined;

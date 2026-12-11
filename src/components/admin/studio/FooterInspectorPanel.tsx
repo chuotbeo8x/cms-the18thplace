@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ChoiceGroup } from '@/components/admin/ui';
 import {
   LayoutTemplate,
   Link2,
@@ -21,7 +23,6 @@ import {
   type SiteFooterConfig,
 } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
-import { HexColorInput } from './HexColorInput';
 import { SortableNestedList } from './SortableNestedList';
 
 interface FooterInspectorPanelProps {
@@ -53,12 +54,15 @@ const SOCIAL_FIELDS: Array<{
   { key: 'zalo', label: 'Zalo OA', placeholder: 'https://zalo.me/...' },
 ];
 
+const FOOTER_TONES: FooterTone[] = ['surface', 'surface_alt', 'accent_dark'];
+
 export function FooterInspectorPanel({
   footerConfig,
   onChangeFooterConfig,
   onResetDefault,
   onNotice,
 }: FooterInspectorPanelProps) {
+  const tTone = useTranslations('admin.studio.footerTone');
   const [tab, setTab] = useState<FooterTab>('layout');
   const [uploading, setUploading] = useState(false);
 
@@ -166,48 +170,12 @@ export function FooterInspectorPanel({
                 </div>
               </div>
 
-              <div className="studio-field">
-                <label className="studio-label" htmlFor="ftr-tone">
-                  Tông nền chân trang
-                </label>
-                <select
-                  id="ftr-tone"
-                  className="studio-select"
-                  value={footerConfig.tone}
-                  onChange={(e) => patchConfig({ tone: e.target.value as FooterTone })}
-                >
-                  <option value="surface_alt">Nền phụ dịu mắt (Surface Alt)</option>
-                  <option value="surface">Nền thẻ chính (Surface)</option>
-                  <option value="paper">Nền trang (Paper / Background)</option>
-                  <option value="accent_dark">Nền màu chủ đạo đậm (Accent Dark)</option>
-                </select>
-              </div>
-
-              <div className="studio-field">
-                <div className="studio-group-head">
-                  <label className="studio-label" htmlFor="ftr-custom-bg">
-                    Màu nền Hex riêng cho Footer
-                  </label>
-                  {footerConfig.customBg && (
-                    <button
-                      type="button"
-                      className="studio-link-btn"
-                      onClick={() => patchConfig({ customBg: '' })}
-                    >
-                      Xóa màu riêng
-                    </button>
-                  )}
-                </div>
-                <HexColorInput
-                  id="ftr-custom-bg"
-                  value={footerConfig.customBg}
-                  pickerFallback="#EFE8DA"
-                  allowEmpty
-                  placeholder="Để trống để theo Tông nền"
-                  ariaLabel="Màu nền Hex riêng cho Footer"
-                  onCommit={(hex) => patchConfig({ customBg: hex })}
-                />
-              </div>
+              <ChoiceGroup
+                label={tTone('label')}
+                value={footerConfig.tone}
+                options={FOOTER_TONES.map((value) => ({ value, label: tTone(value) }))}
+                onValueChange={(tone) => patchConfig({ tone })}
+              />
 
               {/* Brand & Logo */}
               <div className="studio-group">

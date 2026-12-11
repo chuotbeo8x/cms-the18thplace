@@ -2,6 +2,14 @@
 
 Mới nhất ở trên cùng.
 
+## 11/12/2026: Màu nâng cao và màu nền khối (gói 5)
+- Màu nền, chữ, viền riêng nằm trong phần "Màu nâng cao", đóng sẵn và tắt sẵn. Bật lên thì bắt đầu từ màu gốc.
+- Khi có cặp chữ và nền dưới 4,5:1, bảng Giao diện báo ngay và có nút "Chỉnh cho dễ đọc". Nút này đổi ít nhất có thể: chỉnh màu chữ trước, chưa đủ thì bỏ nền thẻ và nền phụ riêng, cuối cùng mới về màu gốc.
+- Đổi giữa nền sáng và nền tối thì màu riêng quay về màu gốc, vì một bộ màu không hợp cả hai.
+- Màu nền khối còn 3 lựa chọn: Mặc định, Nhạt, Đậm. Chân trang: Như nền trang, Nhạt, Đậm. Bỏ ô nhập mã màu riêng cho khối và chân trang, vì màu nên đổi ở một chỗ là bảng Giao diện. Giá trị cũ không chuyển đổi, tự về mặc định.
+- Trên nền đậm, chữ phụ dùng đúng màu chữ để luôn đọc rõ, kể cả khi màu thương hiệu nhạt.
+- Phương án đã loại: lưu màu riêng cho từng chế độ sáng/tối (thêm lựa chọn mà ít người cần); chặn không cho lưu khi khó đọc (người dùng có thể đang chỉnh dở).
+
 ## 11/12/2026: Một giao diện gốc thay cho 4 mẫu (gói 4)
 - **Bỏ hẳn 4 mẫu cũ (Indochine Boutique, Homestay, Minimal, Nocturne), thanh đổi giao diện cho khách và giao diện riêng theo cơ sở.** Bạn chọn ngày 11/12: không giữ gì của cái cũ, không chuyển dữ liệu cũ.
   - Lý do: mỗi bản cài chỉ phục vụ một cơ sở, nên giao diện theo cơ sở không còn cần; nhiều mẫu làm Studio rối và khó giữ đồng bộ.

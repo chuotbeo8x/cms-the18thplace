@@ -249,3 +249,32 @@ export function makeReadableFill(
   const safe = isAchromatic ? '#B8B8B8' : oklchToHex(0.76, targetC * 0.55, targetH);
   return { fill: safe, ink: pickBestInkForFill(safe) };
 }
+
+/**
+ * Chỉnh độ sáng của một màu chữ (giữ sắc độ) ít nhất có thể để nó đọc rõ trên mọi nền đã cho.
+ * Trả về null khi không màu chữ nào đọc rõ được trên tất cả các nền cùng lúc.
+ */
+export function makeReadableText(textHex: string, surfaces: string[], minRatio = 4.5): string | null {
+  const target = minRatio + 0.05;
+  const clean = sanitizeHexColor(textHex, '#111827');
+  const passes = (hex: string) => surfaces.every((s) => computeContrastRatio(hex, s) >= target);
+  if (passes(clean)) return clean;
+
+  const { l, c, h } = hexToOklch(clean);
+  // Nền sáng thì chữ cần tối hơn, nền tối thì chữ cần sáng hơn.
+  const towardDark = surfaces.every((s) => pickReadableInk(s) !== '#FFFFFF');
+  const towardLight = surfaces.every((s) => pickReadableInk(s) === '#FFFFFF');
+  const directions = towardDark ? [-1] : towardLight ? [1] : [-1, 1];
+
+  for (const dir of directions) {
+    for (let step = 1; step <= 100; step++) {
+      const nextL = l + dir * step * 0.01;
+      if (nextL < 0 || nextL > 1) break;
+      const candidate = oklchToHex(nextL, c, h);
+      if (passes(candidate)) return candidate;
+    }
+    const extreme = dir < 0 ? '#000000' : '#FFFFFF';
+    if (passes(extreme)) return extreme;
+  }
+  return null;
+}

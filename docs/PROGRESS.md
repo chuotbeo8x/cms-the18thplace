@@ -6,9 +6,10 @@
 ## Việc tiếp theo
 - Logo hiện vẫn nằm trong phần đầu trang của Giao diện (gói 7 quyết định nội dung nào đi theo phiên bản giao diện).
 - Chữ trong Theme Studio chuyển sang file ngôn ngữ ở gói 6.
-- Gói 5 đến 7 theo kế hoạch.
+- Gói 6 và 7 theo kế hoạch.
 
 ## Đã xong
+- 11/12/2026: Gói 5. Bảng Giao diện có phần "Màu nâng cao" đóng sẵn để tự chọn nền, chữ, viền; báo ngay khi chữ khó đọc, kèm nút "Chỉnh cho dễ đọc". Màu nền khối và chân trang còn 3 lựa chọn, bỏ ô mã màu riêng. Thêm thành phần dùng chung `Disclosure` và `Callout`.
 - 11/12/2026: Gói 4. Một giao diện gốc thay cho 4 mẫu: bỏ thanh đổi giao diện cho khách, giao diện riêng theo cơ sở, thư viện giao diện đã lưu và nhập/xuất file màu. Bảng Giao diện trong Studio còn 7 lựa chọn đơn giản, chữ nằm trong file ngôn ngữ. Web công khai chỉ nạp 2 font. Màu nút tự chỉnh cho dễ đọc; kiểm thử thêm phần tương phản cho nền sáng và tối.
 - 11/12/2026: Gói 3. Khung admin mới: thanh bên 5 mục (Phòng, Bài viết, Giao diện, Thông tin chung, Cài đặt), thành menu trên điện thoại, thu còn biểu tượng ở trang Giao diện. Mỗi mục là một trang riêng thay cho file 1.300 dòng. Phòng và Bài viết dạng danh sách kèm chi tiết, có tìm và nhãn trạng thái; ảnh phòng kéo để đổi thứ tự; xoá bài hỏi lại; rời trang khi chưa lưu thì hỏi lại. Thông tin chung chỉ còn tên, khẩu hiệu, liên hệ. Cài đặt nói bằng lời thường web lấy phòng và lưu nội dung ở đâu. Toàn bộ chữ các trang này nằm trong file ngôn ngữ.
 - 11/12/2026: Gói 2. Bộ thành phần dùng chung cho trang quản trị: nút, ô nhập, công tắc, chọn màu, ảnh, bộ ảnh, ô soạn bài, nhãn, khung, thông báo ngắn có Hoàn tác, hộp hỏi lại, trạng thái đang tải/trống/lỗi, danh sách kèm chi tiết. Cách gọi API và đổi lỗi thành câu dễ hiểu. Trang mẫu `/admin/ui-kit` (chỉ bản thử) bày mọi thành phần ở nền sáng và tối.

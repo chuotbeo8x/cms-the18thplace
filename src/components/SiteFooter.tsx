@@ -8,7 +8,6 @@ import {
   type SiteFooterConfig,
 } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
-import { computeContrastRatio, pickReadableInk, sanitizeHexColor } from '@/lib/color';
 import type { MergedLocation, SiteConfig } from '@/lib/types';
 
 interface SiteFooterProps {
@@ -86,7 +85,6 @@ export function SiteFooter({
   const cfg = footerConfig ?? resolveEffectiveFooterConfig(siteConfig);
 
   const safeLogoUrl = sanitizeUrl(cfg.logoUrl);
-  const safeCustomBg = sanitizeHexColor(cfg.customBg, '');
   const copyrightLine = formatFooterCopyright(cfg.copyrightText, siteConfig.brandName);
   const ctaResolved = resolveChromeHref(cfg.ctaBanner.buttonHref, '/');
 
@@ -94,26 +92,6 @@ export function SiteFooter({
     ...item,
     url: sanitizeUrl(cfg.socials[item.key]),
   })).filter((s) => Boolean(s.url));
-
-  let footerToneStyle: React.CSSProperties | undefined;
-  if (safeCustomBg) {
-    const fg = pickReadableInk(safeCustomBg);
-    const isLightFg = fg === '#FFFFFF';
-    const highContrastBg = computeContrastRatio(safeCustomBg, fg) >= 6.2;
-    footerToneStyle = {
-      backgroundColor: safeCustomBg,
-      color: fg,
-      '--theme-ink': fg,
-      '--theme-muted': highContrastBg
-        ? isLightFg
-          ? 'rgba(255, 255, 255, 0.86)'
-          : 'rgba(17, 24, 39, 0.84)'
-        : fg,
-      '--theme-border': isLightFg ? 'rgba(255, 255, 255, 0.28)' : 'rgba(17, 24, 39, 0.22)',
-      '--theme-primary': fg,
-      '--theme-primary-ink': safeCustomBg,
-    } as React.CSSProperties;
-  }
 
   const brandBlock = (
     <div className="footer-brand-col">
@@ -255,7 +233,7 @@ export function SiteFooter({
     'site-footer',
     'editorial-footer',
     `is-footer-${cfg.layout}`,
-    !safeCustomBg ? `is-footer-tone-${cfg.tone}` : 'has-custom-footer-bg',
+    `is-footer-tone-${cfg.tone}`,
     cfg.layout === 'minimal_compact' ? 'is-compact' : '',
   ]
     .filter(Boolean)
@@ -266,7 +244,7 @@ export function SiteFooter({
   if (cfg.layout === 'minimal_compact') {
     const flatLinks = cfg.columns.flatMap((c) => c.links).slice(0, 6);
     footerEl = (
-      <footer className={footerClasses} style={footerToneStyle}>
+      <footer className={footerClasses}>
         <div className="container editorial-footer-compact-inner">
           <div className="editorial-footer-compact-top">
             <div>
@@ -367,7 +345,7 @@ export function SiteFooter({
     );
   } else if (cfg.layout === 'cta_split') {
     footerEl = (
-      <footer className={footerClasses} style={footerToneStyle}>
+      <footer className={footerClasses}>
         <div className="container editorial-footer-inner">
           {cfg.ctaBanner.enabled && (cfg.ctaBanner.title || cfg.ctaBanner.buttonLabel) && (
             <div className="footer-cta-split-band">
@@ -410,7 +388,7 @@ export function SiteFooter({
     );
   } else if (cfg.layout === 'multi_column') {
     footerEl = (
-      <footer className={footerClasses} style={footerToneStyle}>
+      <footer className={footerClasses}>
         <div className="container editorial-footer-inner">
           <div className="footer-multi-grid">
             {brandBlock}
@@ -435,7 +413,7 @@ export function SiteFooter({
   } else {
     // Default: editorial_giant
     footerEl = (
-      <footer className={footerClasses} style={footerToneStyle}>
+      <footer className={footerClasses}>
         <div className="container editorial-footer-inner">
           <div className="footer-multi-grid">
             {brandBlock}

@@ -1,19 +1,33 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import { useTranslations } from 'next-intl';
+import { useFormatter, useTranslations } from 'next-intl';
 import { RotateCcw } from 'lucide-react';
-import { Button, ChoiceGroup, ColorInput, Field, FormSection, Switch, type ChoiceOption } from '@/components/admin/ui';
+import {
+  Button,
+  Callout,
+  ChoiceGroup,
+  ColorInput,
+  Disclosure,
+  Field,
+  FormSection,
+  Switch,
+  type ChoiceOption,
+} from '@/components/admin/ui';
 import { isHexColor } from '@/lib/color';
 import {
+  BASE_PALETTES,
   CORNER_STYLES,
   DEFAULT_THEME_SETTINGS,
+  findContrastIssues,
+  fixThemeContrast,
   HEADING_FONTS,
   resolveTheme,
   SECTION_DENSITIES,
   TEXT_SIZES,
+  THEME_NEUTRAL_COLOR_KEYS,
 } from '@/lib/themes';
-import type { ColorMode, ThemeSettings } from '@/lib/types';
+import type { ColorMode, ThemeNeutralColorKey, ThemeSettings } from '@/lib/types';
 
 interface ThemeDesignPanelProps {
   theme: ThemeSettings;
@@ -69,7 +83,25 @@ function ColorField({
 export function ThemeDesignPanel({ theme, onChange }: ThemeDesignPanelProps) {
   const t = useTranslations('admin.theme.design');
   const tokens = useMemo(() => resolveTheme(theme), [theme]);
+  const format = useFormatter();
   const brandAdjusted = tokens.primary.toUpperCase() !== theme.brandColor.toUpperCase();
+  const issues = useMemo(() => findContrastIssues(tokens), [tokens]);
+  const usesCustomColors = Object.keys(theme.colors).length > 0;
+  const basePalette = BASE_PALETTES[theme.colorMode];
+
+  function setNeutralColor(key: ThemeNeutralColorKey, hex: string) {
+    patch({ colors: { ...theme.colors, [key]: hex } });
+  }
+
+  function toggleCustomColors(on: boolean) {
+    if (!on) {
+      patch({ colors: {} });
+      return;
+    }
+    const seeded: ThemeSettings['colors'] = {};
+    for (const key of THEME_NEUTRAL_COLOR_KEYS) seeded[key] = basePalette[key];
+    patch({ colors: seeded });
+  }
 
   function patch(partial: Partial<ThemeSettings>) {
     onChange({ ...theme, ...partial });
@@ -113,6 +145,52 @@ export function ThemeDesignPanel({ theme, onChange }: ThemeDesignPanelProps) {
           </span>
         </div>
         {brandAdjusted ? <p className="aui-field__hint">{t('brandAdjusted')}</p> : null}
+        {issues.length > 0 ? (
+          <Callout
+            tone="warning"
+            title={t('contrast.title')}
+            action={
+              <Button variant="secondary" size="sm" onClick={() => onChange(fixThemeContrast(theme))}>
+                {t('contrast.fix')}
+              </Button>
+            }
+          >
+            <p>{t('contrast.text')}</p>
+            <ul>
+              {issues.map((issue) => (
+                <li key={`${issue.foreground}-${issue.background}`}>
+                  {t('contrast.pair', {
+                    foreground: t(`contrast.foreground.${issue.foreground}`),
+                    background: t(`contrast.background.${issue.background}`),
+                    ratio: format.number(issue.ratio, { maximumFractionDigits: 1 }),
+                  })}
+                </li>
+              ))}
+            </ul>
+          </Callout>
+        ) : null}
+        <Disclosure title={t('advanced.title')} description={t('advanced.text')} defaultOpen={usesCustomColors}>
+          <Switch
+            label={t('advanced.custom')}
+            hint={t('advanced.customHint')}
+            checked={usesCustomColors}
+            onCheckedChange={toggleCustomColors}
+          />
+          {usesCustomColors ? (
+            <>
+              {THEME_NEUTRAL_COLOR_KEYS.map((key) => (
+                <ColorField
+                  key={key}
+                  label={t(`neutral.${key}`)}
+                  hint={key === 'surfaceAlt' ? t('neutral.surfaceAltHint') : undefined}
+                  value={theme.colors[key] ?? basePalette[key]}
+                  onCommit={(hex) => setNeutralColor(key, hex)}
+                />
+              ))}
+              <p className="aui-field__hint">{t('advanced.modeHint')}</p>
+            </>
+          ) : null}
+        </Disclosure>
       </FormSection>
 
       <FormSection title={t('styleTitle')}>
@@ -120,7 +198,7 @@ export function ThemeDesignPanel({ theme, onChange }: ThemeDesignPanelProps) {
           label={t('colorMode.label')}
           value={theme.colorMode}
           options={options(COLOR_MODES, 'colorMode')}
-          onValueChange={(colorMode) => patch({ colorMode })}
+          onValueChange={(colorMode) => patch({ colorMode, colors: {} })}
         />
         <ChoiceGroup
           label={t('headingFont.label')}

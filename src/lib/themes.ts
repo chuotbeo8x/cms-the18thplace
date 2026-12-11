@@ -1,4 +1,10 @@
-import { isHexColor, makeReadableFill, sanitizeHexColor } from './color';
+import {
+  computeContrastRatio,
+  isHexColor,
+  makeReadableFill,
+  makeReadableText,
+  sanitizeHexColor,
+} from './color';
 import type {
   ColorMode,
   CornerStyle,
@@ -172,6 +178,64 @@ export function resolveTheme(input: unknown): ThemeTokens {
     corners: settings.corners,
     density: settings.density,
   };
+}
+
+export type ContrastForeground = 'ink' | 'muted' | 'primary' | 'accent';
+export type ContrastBackground = 'bg' | 'surface' | 'surfaceAlt';
+
+export interface ContrastIssue {
+  foreground: ContrastForeground;
+  background: ContrastBackground;
+  ratio: number;
+}
+
+/** Mức tương phản tối thiểu cho chữ thường (WCAG AA). */
+export const MIN_TEXT_CONTRAST = 4.5;
+
+const CONTRAST_FOREGROUNDS: ContrastForeground[] = ['ink', 'muted', 'primary', 'accent'];
+const CONTRAST_BACKGROUNDS: ContrastBackground[] = ['bg', 'surface', 'surfaceAlt'];
+
+/** Liệt kê các cặp chữ và nền khó đọc (dưới 4.5:1) của một bộ màu đã tính. */
+export function findContrastIssues(tokens: ThemeTokens): ContrastIssue[] {
+  const issues: ContrastIssue[] = [];
+  for (const foreground of CONTRAST_FOREGROUNDS) {
+    for (const background of CONTRAST_BACKGROUNDS) {
+      const ratio = computeContrastRatio(tokens[foreground], tokens[background]);
+      if (ratio < MIN_TEXT_CONTRAST) issues.push({ foreground, background, ratio });
+    }
+  }
+  return issues;
+}
+
+/**
+ * Sửa bộ màu riêng cho dễ đọc, đổi ít nhất có thể: trước hết chỉnh màu chữ,
+ * chưa đủ thì bỏ màu nền thẻ và nền phụ riêng, cuối cùng mới bỏ hết màu riêng.
+ */
+export function fixThemeContrast(input: unknown): ThemeSettings {
+  const settings = sanitizeThemeSettings(input);
+  if (findContrastIssues(resolveTheme(settings)).length === 0) return settings;
+
+  const withReadableText = (colors: ThemeSettings['colors']): ThemeSettings => {
+    const palette = { ...BASE_PALETTES[settings.colorMode], ...colors };
+    const surfaces = [palette.bg, palette.surface, palette.surfaceAlt];
+    const next = { ...colors };
+    for (const key of ['ink', 'muted'] as const) {
+      const readable = makeReadableText(palette[key], surfaces, MIN_TEXT_CONTRAST);
+      if (readable && readable.toUpperCase() !== palette[key].toUpperCase()) next[key] = readable;
+    }
+    return { ...settings, colors: next };
+  };
+
+  const textOnly = withReadableText(settings.colors);
+  if (findContrastIssues(resolveTheme(textOnly)).length === 0) return textOnly;
+
+  const withoutSurfaces = { ...settings.colors };
+  delete withoutSurfaces.surface;
+  delete withoutSurfaces.surfaceAlt;
+  const plainSurfaces = withReadableText(withoutSurfaces);
+  if (findContrastIssues(resolveTheme(plainSurfaces)).length === 0) return plainSurfaces;
+
+  return { ...settings, colors: {} };
 }
 
 const CORNER_RADII: Record<CornerStyle, { sm: string; md: string; lg: string }> = {

@@ -12,8 +12,11 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Kiểu dáng trang quản trị | Chỉ sửa trong `admin.css`; lấy màu, cỡ chữ, khoảng cách từ biến `--admin-*`, không viết cứng mã màu | `src/styles/admin.css`, `src/styles/admin-tokens.css` |
 | Kiểu dáng Theme Studio | Chỉ sửa trong `studio.css` | `src/styles/studio.css` |
 | Tính màu và biến CSS cho web công khai | `resolveTheme(siteConfig.theme)` rồi `themeToCssVariables()`; không tự đặt màu trong component, chỉ dùng `var(--theme-*)` | `src/lib/themes.ts` |
-| Màu: kiểm tra mã màu, tương phản, chỉnh màu cho dễ đọc | `isHexColor`, `computeContrastRatio`, `makeReadableFill` | `src/lib/color.ts` |
+| Màu: kiểm tra mã màu, tương phản, chỉnh màu cho dễ đọc | `isHexColor`, `computeContrastRatio`, `makeReadableFill` (màu nút), `makeReadableText` (màu chữ) | `src/lib/color.ts` |
+| Kiểm tra và sửa chữ khó đọc trong giao diện | `findContrastIssues(resolveTheme(theme))` để báo; `fixThemeContrast(theme)` cho nút "Chỉnh cho dễ đọc" | `src/lib/themes.ts` |
 | Chọn một trong vài lựa chọn ngắn (admin) | `ChoiceGroup` | `src/components/admin/ui/Field.tsx` |
+| Lựa chọn nâng cao ít khi cần (admin) | `Disclosure`, đóng sẵn | `src/components/admin/ui/Disclosure.tsx` |
+| Cảnh báo ngay trong biểu mẫu, kèm nút sửa (admin) | `Callout tone="warning"`; không dùng thông báo nhanh cho việc cần sửa | `src/components/admin/ui/Panel.tsx` |
 | Nạp CSS admin và Studio | Chỉ nạp ở `src/app/admin/layout.tsx`, để khách xem web không phải tải phần này | `src/app/admin/layout.tsx` |
 | Giá trị mặc định khi chạy trên máy | Để trong một file hằng số dùng chung, không lặp ở nhiều nơi | `src/lib/admin-dev-defaults.ts` |
 | Ngày, giờ, tiền | `src/lib/format.ts` | `src/lib/format.ts` |
