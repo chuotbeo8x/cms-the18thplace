@@ -19,14 +19,9 @@ import {
 } from '@/lib/chrome-config';
 import { sanitizeUrl } from '@/lib/format';
 import { SortableNestedList } from './SortableNestedList';
-import type { StudioScope } from './protocol';
 
 interface HeaderInspectorPanelProps {
   headerConfig: SiteHeaderConfig;
-  scope: StudioScope;
-  scopeLocationName?: string;
-  hasCustomLocationHeader: boolean;
-  onToggleCustomLocationHeader: (enable: boolean) => void;
   onChangeHeaderConfig: (next: SiteHeaderConfig) => void;
   onResetDefault: () => void;
   onNotice: (notice: { tone: 'ok' | 'err'; text: string }) => void;
@@ -40,18 +35,12 @@ function makeNavItemId(): string {
 
 export function HeaderInspectorPanel({
   headerConfig,
-  scope,
-  scopeLocationName,
-  hasCustomLocationHeader,
-  onToggleCustomLocationHeader,
   onChangeHeaderConfig,
   onResetDefault,
   onNotice,
 }: HeaderInspectorPanelProps) {
   const [tab, setTab] = useState<HeaderTab>('layout');
   const [uploading, setUploading] = useState(false);
-  const isLocationScope = scope !== 'home';
-  const locCode = isLocationScope ? scope.toUpperCase() : '';
 
   function patchConfig(partial: Partial<SiteHeaderConfig>) {
     onChangeHeaderConfig({
@@ -91,9 +80,7 @@ export function HeaderInspectorPanel({
             <strong>Đầu trang (Header)</strong>
           </div>
           <div className="studio-inspector-sub">
-            {isLocationScope
-              ? `Phạm vi cơ sở ${locCode} — ${hasCustomLocationHeader ? 'Dùng Header riêng' : 'Dùng chung toàn website'}`
-              : 'Áp dụng mặc định cho toàn bộ website'}
+            {'Áp dụng mặc định cho toàn bộ website'}
           </div>
         </div>
         <div className="studio-inspector-quick">
@@ -134,27 +121,6 @@ export function HeaderInspectorPanel({
 
       <div className="studio-col-scroll">
         <div className="studio-stack">
-          {isLocationScope && (
-            <div className="studio-scope-banner">
-              <div>
-                <strong>Header cho cơ sở {locCode}</strong>
-                <div style={{ fontSize: '0.74rem', color: '#4b5563' }}>
-                  {scopeLocationName || locCode}{' '}
-                  {hasCustomLocationHeader
-                    ? 'đang sử dụng cấu hình Header riêng.'
-                    : 'đang kế thừa Header chung toàn site.'}
-                </div>
-              </div>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  checked={hasCustomLocationHeader}
-                  onChange={(e) => onToggleCustomLocationHeader(e.target.checked)}
-                />
-                <span>Dùng Header riêng cho cơ sở này</span>
-              </label>
-            </div>
-          )}
 
           {tab === 'layout' ? (
             <>
@@ -518,14 +484,6 @@ export function HeaderInspectorPanel({
                     onChange={(e) => patchConfig({ showPhone: e.target.checked })}
                   />
                   <span>Hiện số hotline trên thanh Header</span>
-                </label>
-                <label className="studio-checkbox">
-                  <input
-                    type="checkbox"
-                    checked={headerConfig.showThemeSwitcher}
-                    onChange={(e) => patchConfig({ showThemeSwitcher: e.target.checked })}
-                  />
-                  <span>Hiện thanh chuyển nhanh 4 giao diện (Theme Switcher)</span>
                 </label>
                 <label className="studio-checkbox">
                   <input

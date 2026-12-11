@@ -1,7 +1,5 @@
 import type {
-  LocationThemeOverride,
   MergedCatalogResult,
-  SavedThemePreset,
   SiteConfig,
   StudioDraftPayload,
   StudioSnapshot,
@@ -19,9 +17,7 @@ export interface StorageDiagnostics {
 export interface AdminStatePayload {
   catalog: MergedCatalogResult;
   siteConfig: SiteConfig;
-  locationThemes: Record<string, LocationThemeOverride>;
   draft?: StudioDraftPayload | null;
-  savedThemes?: SavedThemePreset[];
   snapshots?: StudioSnapshot[];
   storage?: StorageDiagnostics;
 }

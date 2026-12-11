@@ -4,19 +4,13 @@ import { sanitizePageBlocks } from '@/lib/blocks/schema';
 import { sanitizeFooterConfig, sanitizeHeaderConfig } from '@/lib/chrome-config';
 import {
   discardStudioDraft,
-  MAX_LOCATION_THEMES,
   publishStudioConfig,
-  saveSiteConfigAndThemes,
+  saveSiteConfig,
   saveStudioDraft,
   type SiteConfigPatch,
-  VALID_LOCATION_CODE_RE,
 } from '@/lib/cms-store';
-import { sanitizeThemeId, sanitizeThemeOverrides } from '@/lib/themes';
-import type {
-  HomepageSectionConfig,
-  HomepageSectionId,
-  LocationThemeOverride,
-} from '@/lib/types';
+import { sanitizeThemeSettings } from '@/lib/themes';
+import type { HomepageSectionConfig, HomepageSectionId } from '@/lib/types';
 
 const ALLOWED_SECTIONS = new Set<HomepageSectionId>([
   'hero',
@@ -49,42 +43,6 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     : undefined;
 
   const blocks = Array.isArray(rawSite.blocks) ? sanitizePageBlocks(rawSite.blocks) : undefined;
-
-  let locationThemes: Record<string, LocationThemeOverride> | undefined;
-  if (body.locationThemes && typeof body.locationThemes === 'object' && !Array.isArray(body.locationThemes)) {
-    locationThemes = {};
-    let count = 0;
-    for (const [rawCode, entry] of Object.entries(body.locationThemes as Record<string, unknown>)) {
-      if (count >= MAX_LOCATION_THEMES) break;
-      const code = rawCode.trim().toUpperCase();
-      if (!VALID_LOCATION_CODE_RE.test(code) || !entry || typeof entry !== 'object') continue;
-      const entryObj = entry as Record<string, unknown>;
-      const locEntry: LocationThemeOverride = {
-        locationCode: code,
-        themeId: sanitizeThemeId(entryObj.themeId, 'boutique'),
-        custom: sanitizeThemeOverrides(entryObj.custom),
-      };
-      if (Array.isArray(entryObj.blocks)) {
-        locEntry.blocks = sanitizePageBlocks(entryObj.blocks);
-      }
-      if (
-        entryObj.headerConfig &&
-        typeof entryObj.headerConfig === 'object' &&
-        !Array.isArray(entryObj.headerConfig)
-      ) {
-        locEntry.headerConfig = sanitizeHeaderConfig(entryObj.headerConfig);
-      }
-      if (
-        entryObj.footerConfig &&
-        typeof entryObj.footerConfig === 'object' &&
-        !Array.isArray(entryObj.footerConfig)
-      ) {
-        locEntry.footerConfig = sanitizeFooterConfig(entryObj.footerConfig);
-      }
-      locationThemes[code] = locEntry;
-      count++;
-    }
-  }
 
   let headerConfig: SiteConfigPatch['headerConfig'];
   if (rawSite.headerConfig === null) {
@@ -121,8 +79,7 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     contactPhone: typeof rawSite.contactPhone === 'string' ? rawSite.contactPhone.trim().slice(0, 40) : undefined,
     contactAddress: typeof rawSite.contactAddress === 'string' ? rawSite.contactAddress.trim().slice(0, 240) : undefined,
     footerNote: typeof rawSite.footerNote === 'string' ? rawSite.footerNote.trim().slice(0, 240) : undefined,
-    themeId: rawSite.themeId !== undefined ? sanitizeThemeId(rawSite.themeId) : undefined,
-    customTheme: rawSite.customTheme !== undefined ? sanitizeThemeOverrides(rawSite.customTheme) : undefined,
+    theme: rawSite.theme !== undefined ? sanitizeThemeSettings(rawSite.theme) : undefined,
     sections: sections && sections.length > 0 ? sections : undefined,
     blocks,
     headerConfig,
@@ -138,7 +95,6 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     mode,
     snapshotLabel: typeof body.snapshotLabel === 'string' ? body.snapshotLabel.trim().slice(0, 120) : undefined,
     sitePatch,
-    locationThemes,
   };
 }
 
@@ -157,17 +113,9 @@ export async function PUT(req: Request) {
     const parsed = parseThemeRequestBody(body);
 
     if (parsed.mode === 'draft') {
-      const draft = await saveStudioDraft({
-        siteConfig: parsed.sitePatch,
-        locationThemes: parsed.locationThemes,
-      });
+      const draft = await saveStudioDraft({ siteConfig: parsed.sitePatch });
       return NextResponse.json(
-        {
-          mode: 'draft',
-          draft,
-          siteConfig: draft.siteConfig,
-          locationThemes: draft.locationThemes,
-        },
+        { mode: 'draft', draft, siteConfig: draft.siteConfig },
         { headers: { 'Cache-Control': 'no-store' } },
       );
     }
@@ -175,7 +123,6 @@ export async function PUT(req: Request) {
     if (parsed.mode === 'publish') {
       const { state, snapshot } = await publishStudioConfig({
         siteConfig: parsed.sitePatch,
-        locationThemes: parsed.locationThemes,
         snapshotLabel: parsed.snapshotLabel,
       });
 
@@ -183,7 +130,6 @@ export async function PUT(req: Request) {
         {
           mode: 'publish',
           siteConfig: state.siteConfig,
-          locationThemes: state.locationThemes,
           snapshot,
           draft: null,
         },
@@ -192,17 +138,10 @@ export async function PUT(req: Request) {
     }
 
     // Legacy PUT without mode or Tab 4 ('brand'): merge ONLY onto published state and NEVER touch studio_draft
-    const state = await saveSiteConfigAndThemes({
-      siteConfig: parsed.sitePatch,
-      locationThemes: parsed.mode === 'brand' ? undefined : parsed.locationThemes,
-    });
+    const state = await saveSiteConfig({ siteConfig: parsed.sitePatch });
 
     return NextResponse.json(
-      {
-        mode: parsed.mode,
-        siteConfig: state.siteConfig,
-        locationThemes: state.locationThemes,
-      },
+      { mode: parsed.mode, siteConfig: state.siteConfig },
       { headers: { 'Cache-Control': 'no-store' } },
     );
   } catch (err) {

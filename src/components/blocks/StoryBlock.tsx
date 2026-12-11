@@ -8,11 +8,9 @@ export function StoryBlock({
   catalog,
   siteConfig,
   locationScope,
-  previewThemeId,
   isFirstOfType = true,
 }: BlockRenderProps) {
   const { props, variant } = block;
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
   const title = strProp(props, 'title', siteConfig.storyTitle || 'Câu chuyện thương hiệu');
   const markdown = rawStrProp(props, 'markdown').trim() || siteConfig.storyMarkdown;
@@ -32,7 +30,7 @@ export function StoryBlock({
         {catalog.locations.map((loc) => (
           <Link
             key={loc.id}
-            href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}${themeSuffix}`}
+            href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
             className="editorial-story-loc-item"
           >
             <span className="editorial-story-chip">{loc.code}</span>

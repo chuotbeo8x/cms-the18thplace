@@ -13,24 +13,24 @@
 }
 
 :root {
-  --theme-bg: #f8f5ef;
+  --theme-bg: #fafaf8;
   --theme-surface: #ffffff;
-  --theme-surface-alt: #efe8da;
-  --theme-ink: #1e241e;
-  --theme-muted: #5a6058;
-  --theme-primary: #234232;
+  --theme-surface-alt: #f2f1ed;
+  --theme-ink: #1c1f1d;
+  --theme-muted: #5b615d;
+  --theme-primary: #24453a;
   --theme-primary-ink: #ffffff;
-  --theme-accent: #b57b3c;
-  --theme-accent-ink: #141814;
-  --theme-border: #ddd4c3;
-  --theme-ring: #234232;
-  --theme-destructive: #dc2626;
-  --theme-success: #15803d;
-  --theme-warning: #d97706;
+  --theme-accent: #24453a;
+  --theme-accent-ink: #ffffff;
+  --theme-border: #e2e0da;
+  --theme-ring: #24453a;
+  --theme-destructive: #b91c1c;
+  --theme-success: #166534;
+  --theme-warning: #92400e;
   --theme-radius-sm: 6px;
   --theme-radius-md: 10px;
-  --theme-radius-lg: 16px;
-  --theme-font-display: var(--font-display), Georgia, serif;
+  --theme-radius-lg: 14px;
+  --theme-font-display: var(--font-serif), Georgia, serif;
   --theme-font-body: var(--font-sans), system-ui, -apple-system, sans-serif;
   --theme-font-scale: 1;
   --theme-space-unit: 1;
@@ -38,28 +38,6 @@
   --shadow-card: 0 12px 32px rgba(17, 24, 39, 0.07);
   --shadow-booking: 0 20px 48px rgba(30, 36, 30, 0.12), 0 2px 8px rgba(30, 36, 30, 0.06);
   --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
-
-  --background: var(--theme-bg);
-  --foreground: var(--theme-ink);
-  --card: var(--theme-surface);
-  --card-foreground: var(--theme-ink);
-  --popover: var(--theme-surface);
-  --popover-foreground: var(--theme-ink);
-  --primary: var(--theme-primary);
-  --primary-foreground: var(--theme-primary-ink);
-  --secondary: var(--theme-surface-alt);
-  --secondary-foreground: var(--theme-ink);
-  --muted: var(--theme-surface-alt);
-  --muted-foreground: var(--theme-muted);
-  --accent: var(--theme-accent);
-  --accent-foreground: var(--theme-accent-ink);
-  --destructive: var(--theme-destructive);
-  --success: var(--theme-success);
-  --warning: var(--theme-warning);
-  --border: var(--theme-border);
-  --input: var(--theme-border);
-  --ring: var(--theme-ring);
-  --radius: var(--theme-radius-md);
 }
 
 html {
@@ -96,7 +74,7 @@ textarea {
 }
 
 :where(a, button, input, select, textarea, summary):focus-visible {
-  outline: 2px solid var(--ring, var(--theme-primary));
+  outline: 2px solid var(--theme-ring, var(--theme-primary));
   outline-offset: 2px;
 }
 
@@ -216,22 +194,6 @@ textarea {
 .nav-admin-link:hover {
   border-color: var(--theme-primary);
   color: var(--theme-primary);
-}
-
-.theme-switcher-bar {
-  background: var(--theme-surface-alt);
-  border-top: 1px solid var(--theme-border);
-  padding-block: 0.45rem;
-}
-
-.theme-switcher-inner {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.75rem;
-  flex-wrap: wrap;
-  font-size: 0.8rem;
-  color: var(--theme-muted);
 }
 
 .theme-pills {
@@ -363,11 +325,6 @@ textarea {
     grid-template-columns: 1.05fr 1fr;
     min-height: 490px;
   }
-
-  [data-theme="minimal"] .hero-frame {
-    grid-template-columns: 1.15fr 0.85fr;
-    min-height: 420px;
-  }
 }
 
 .hero-content {
@@ -382,15 +339,6 @@ textarea {
   .hero-content {
     padding: 3.25rem;
   }
-}
-
-[data-theme="homestay"] .hero-content {
-  background: var(--theme-surface-alt);
-}
-
-[data-theme="minimal"] .hero-content {
-  background: var(--theme-surface);
-  border-right: 1px solid var(--theme-border);
 }
 
 .hero-eyebrow {
@@ -538,10 +486,6 @@ textarea {
 @media (min-width: 1060px) {
   .cards-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-
-  [data-theme="boutique"] .cards-grid.is-rooms {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -784,9 +728,9 @@ textarea {
 }
 
 .calendar-cell.is-busy {
-  background: color-mix(in srgb, var(--destructive, #dc2626) 14%, var(--theme-surface));
-  border-color: color-mix(in srgb, var(--destructive, #dc2626) 42%, transparent);
-  color: color-mix(in srgb, var(--destructive, #dc2626) 68%, var(--theme-ink));
+  background: color-mix(in srgb, var(--theme-destructive, #b91c1c) 14%, var(--theme-surface));
+  border-color: color-mix(in srgb, var(--theme-destructive, #b91c1c) 42%, transparent);
+  color: color-mix(in srgb, var(--theme-destructive, #b91c1c) 68%, var(--theme-ink));
   text-decoration: line-through;
 }
 
@@ -827,15 +771,15 @@ textarea {
 }
 
 .alert-error {
-  background: color-mix(in srgb, var(--destructive, #dc2626) 12%, var(--theme-surface));
-  border: 1px solid color-mix(in srgb, var(--destructive, #dc2626) 38%, transparent);
-  color: color-mix(in srgb, var(--destructive, #dc2626) 66%, var(--theme-ink));
+  background: color-mix(in srgb, var(--theme-destructive, #b91c1c) 12%, var(--theme-surface));
+  border: 1px solid color-mix(in srgb, var(--theme-destructive, #b91c1c) 38%, transparent);
+  color: color-mix(in srgb, var(--theme-destructive, #b91c1c) 66%, var(--theme-ink));
 }
 
 .alert-success {
-  background: color-mix(in srgb, var(--success, #15803d) 12%, var(--theme-surface));
-  border: 1px solid color-mix(in srgb, var(--success, #15803d) 38%, transparent);
-  color: color-mix(in srgb, var(--success, #15803d) 66%, var(--theme-ink));
+  background: color-mix(in srgb, var(--theme-success, #166534) 12%, var(--theme-surface));
+  border: 1px solid color-mix(in srgb, var(--theme-success, #166534) 38%, transparent);
+  color: color-mix(in srgb, var(--theme-success, #166534) 66%, var(--theme-ink));
 }
 
 /* ---------- Markdown Prose ---------- */
@@ -1064,25 +1008,6 @@ textarea {
   background: rgba(20, 26, 21, 0.48);
   border-color: rgba(248, 245, 239, 0.72);
   color: #ffffff;
-}
-
-.theme-switcher-bar.is-overlay {
-  background: rgba(18, 24, 19, 0.32);
-  backdrop-filter: blur(10px);
-  border-top: 1px solid rgba(248, 245, 239, 0.16);
-  color: rgba(248, 245, 239, 0.9);
-}
-
-.theme-switcher-bar.is-overlay .theme-pill {
-  background: rgba(248, 245, 239, 0.14);
-  border-color: rgba(248, 245, 239, 0.3);
-  color: #f8f5ef;
-}
-
-.theme-switcher-bar.is-overlay .theme-pill.is-active {
-  background: var(--theme-primary);
-  border-color: var(--theme-primary);
-  color: var(--theme-primary-ink);
 }
 
 /* ---------- Full-Bleed Editorial Hero ---------- */
@@ -2370,13 +2295,11 @@ textarea {
 
 /* ---------- Rooms Block Variants ---------- */
 @media (min-width: 1060px) {
-  .cards-grid.blk-rooms-grid.is-cols-2,
-  [data-theme="boutique"] .cards-grid.blk-rooms-grid.is-cols-2 {
+  .cards-grid.blk-rooms-grid.is-cols-2 {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .cards-grid.blk-rooms-grid.is-cols-3,
-  [data-theme="boutique"] .cards-grid.blk-rooms-grid.is-cols-3 {
+  .cards-grid.blk-rooms-grid.is-cols-3 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
@@ -3771,24 +3694,6 @@ textarea {
   color: var(--theme-primary-ink);
 }
 
-.site-header.is-surface-dark_primary .theme-switcher-bar {
-  background: color-mix(in srgb, var(--theme-primary-ink) 10%, var(--theme-primary));
-  border-top-color: color-mix(in srgb, var(--theme-primary-ink) 18%, transparent);
-  color: color-mix(in srgb, var(--theme-primary-ink) 88%, transparent);
-}
-
-.site-header.is-surface-dark_primary .theme-pill {
-  background: color-mix(in srgb, var(--theme-primary-ink) 12%, transparent);
-  border-color: color-mix(in srgb, var(--theme-primary-ink) 30%, transparent);
-  color: var(--theme-primary-ink);
-}
-
-.site-header.is-surface-dark_primary .theme-pill.is-active {
-  background: var(--theme-primary-ink);
-  border-color: var(--theme-primary-ink);
-  color: var(--theme-primary);
-}
-
 .site-header-brand {
   display: inline-flex;
   flex-direction: column;
@@ -3973,12 +3878,6 @@ textarea {
   background: transparent;
   backdrop-filter: none;
   border-bottom: none;
-}
-
-.site-header.is-layout-minimal_glass .theme-switcher-bar {
-  margin-top: 0.65rem;
-  border-top: 1px solid var(--theme-border);
-  border-bottom: 1px solid var(--theme-border);
 }
 
 .site-header-glass-wrap {
@@ -4209,11 +4108,6 @@ textarea {
   align-items: center;
   justify-content: center;
   gap: 0.45rem;
-}
-
-.mobile-nav-themes {
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--theme-border);
 }
 
 @media (max-width: 860px) {

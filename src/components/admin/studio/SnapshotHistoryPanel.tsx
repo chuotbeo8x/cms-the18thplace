@@ -1,7 +1,6 @@
 'use client';
 
 import { History, RotateCcw, UploadCloud } from 'lucide-react';
-import { THEME_PRESETS } from '@/lib/themes';
 import type { StudioSnapshot } from '@/lib/types';
 
 interface SnapshotHistoryPanelProps {
@@ -43,14 +42,20 @@ export function SnapshotHistoryPanel({
       </div>
 
       {snapshots.map((snap) => {
-        const preset = THEME_PRESETS[snap.siteConfig.themeId] ?? THEME_PRESETS.boutique;
+        const brandColor = snap.siteConfig.theme?.brandColor;
         const blockCount = snap.siteConfig.blocks?.length ?? snap.siteConfig.sections.length;
 
         return (
           <div key={snap.id} className="studio-card">
             <div className="studio-card-head">
               <strong className="studio-card-title">{snap.label}</strong>
-              <span className="studio-chip">{preset.name}</span>
+              {brandColor && (
+                <span
+                  className="studio-color-dot"
+                  style={{ background: brandColor }}
+                  aria-hidden="true"
+                />
+              )}
             </div>
 
             <div className="studio-card-meta tabular-nums">

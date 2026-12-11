@@ -9,5 +9,9 @@
   "status": {
     "checking": "Checking...",
     "saved": "Saved"
+  },
+  "site": {
+    "demoNotice": "Showing sample rooms because the website isn't connected to the LOM booking system yet.",
+    "lomOffline": "Couldn't load rooms from LOM. Please reload the page in a few minutes."
   }
 }

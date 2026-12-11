@@ -9,5 +9,9 @@
   "status": {
     "checking": "Đang kiểm tra...",
     "saved": "Đã lưu"
+  },
+  "site": {
+    "demoNotice": "Đang hiện phòng mẫu vì trang web chưa nối với hệ thống đặt phòng LOM.",
+    "lomOffline": "Chưa lấy được danh sách phòng từ LOM. Bạn thử tải lại trang sau ít phút."
   }
 }

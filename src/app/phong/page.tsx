@@ -14,16 +14,14 @@ export const dynamic = 'force-dynamic';
 export default async function RoomsCatalogPage({
   searchParams,
 }: {
-  searchParams: Promise<{ location?: string; theme?: string }>;
+  searchParams: Promise<{ location?: string }>;
 }) {
   const sp = await searchParams;
   const activeLocFilter = sp.location?.trim().toUpperCase() || '';
-  const { catalog, cmsState, theme, previewThemeId, lomUnavailable } =
-    await loadStorefrontData({ themePreview: sp.theme });
+  const { catalog, cmsState, theme, lomUnavailable } =
+    await loadStorefrontData();
   const headerConfig = resolveEffectiveHeaderConfig(cmsState.siteConfig);
-  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig, theme);
-  const themeSuffix = previewThemeId ? `&theme=${encodeURIComponent(previewThemeId)}` : '';
-  const themeOnlySuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
+  const footerConfig = resolveEffectiveFooterConfig(cmsState.siteConfig);
 
   const filteredSpaces = activeLocFilter
     ? catalog.spaces.filter((s) => s.locationCode.toUpperCase() === activeLocFilter)
@@ -37,8 +35,6 @@ export default async function RoomsCatalogPage({
         theme={theme}
         headerConfig={headerConfig}
         activePath="/phong"
-        previewThemeId={previewThemeId}
-        basePathForPreview="/phong"
       />
 
       <main className="section-block">
@@ -58,7 +54,7 @@ export default async function RoomsCatalogPage({
           {catalog.locations.length > 1 && (
             <div className="theme-pills" style={{ marginBottom: '1.5rem' }} role="navigation" aria-label="Lọc theo cơ sở">
               <Link
-                href={`/phong${themeOnlySuffix}`}
+                href={`/phong`}
                 className={`theme-pill ${!activeLocFilter ? 'is-active' : ''}`}
               >
                 Tất cả cơ sở ({catalog.spaces.length})
@@ -66,7 +62,7 @@ export default async function RoomsCatalogPage({
               {catalog.locations.map((loc) => (
                 <Link
                   key={loc.id}
-                  href={`/phong?location=${encodeURIComponent(loc.code)}${themeSuffix}`}
+                  href={`/phong?location=${encodeURIComponent(loc.code)}`}
                   className={`theme-pill ${activeLocFilter === loc.code.toUpperCase() ? 'is-active' : ''}`}
                 >
                   {loc.name} ({loc.mergedSpaces.length})
@@ -82,7 +78,7 @@ export default async function RoomsCatalogPage({
           ) : (
             <div className="cards-grid is-rooms">
               {filteredSpaces.map((space) => (
-                <RoomCard key={space.id} space={space} themeQuery={previewThemeId} />
+                <RoomCard key={space.id} space={space} />
               ))}
             </div>
           )}
@@ -93,9 +89,6 @@ export default async function RoomsCatalogPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
-        footerStyle={theme.footerStyle}
-        theme={theme}
-        previewThemeId={previewThemeId}
       />
     </ThemeShell>
   );

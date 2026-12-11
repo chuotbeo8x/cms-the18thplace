@@ -21,7 +21,7 @@ export default async function LocationShowcasePage({
   searchParams,
 }: {
   params: Promise<{ code: string }>;
-  searchParams: Promise<{ theme?: string; preview?: string }>;
+  searchParams: Promise<{ preview?: string }>;
 }) {
   const [{ code }, sp] = await Promise.all([params, searchParams]);
   const lockedCode = getLockedLocationCode();
@@ -31,8 +31,8 @@ export default async function LocationShowcasePage({
   const allowDraft = sp.preview === 'draft' ? await isAdminSession() : false;
 
   const [allData, scopedData] = await Promise.all([
-    loadStorefrontData({ themePreview: sp.theme, useDraft: allowDraft }),
-    loadStorefrontData({ locationCode: code, themePreview: sp.theme, useDraft: allowDraft }),
+    loadStorefrontData({ useDraft: allowDraft }),
+    loadStorefrontData({ locationCode: code, useDraft: allowDraft }),
   ]);
 
   const loc = scopedData.catalog.locations[0];
@@ -42,15 +42,11 @@ export default async function LocationShowcasePage({
 
   const { siteConfig } = scopedData.cmsState;
   const locCode = loc.code.toUpperCase();
-  const locOverride = scopedData.cmsState.locationThemes[locCode];
-  const blocks =
-    Array.isArray(locOverride?.blocks) && locOverride.blocks.length > 0
-      ? locOverride.blocks
-      : buildDefaultLocationBlocks(loc, siteConfig);
+  const blocks = buildDefaultLocationBlocks(loc, siteConfig);
 
-  const headerConfig = resolveEffectiveHeaderConfig(siteConfig, locOverride);
-  const footerConfig = resolveEffectiveFooterConfig(siteConfig, scopedData.theme, locOverride);
-  const useOverlayHeader = isHeroFullBleedOverlay(blocks, scopedData.theme, headerConfig);
+  const headerConfig = resolveEffectiveHeaderConfig(siteConfig);
+  const footerConfig = resolveEffectiveFooterConfig(siteConfig);
+  const useOverlayHeader = isHeroFullBleedOverlay(blocks, headerConfig);
   const locationPath = `/co-so/${encodeURIComponent(loc.code.toLowerCase())}`;
 
   const overlayHeaderNode = useOverlayHeader ? (
@@ -60,8 +56,6 @@ export default async function LocationShowcasePage({
       theme={scopedData.theme}
       headerConfig={headerConfig}
       activePath={`/co-so/${loc.code.toLowerCase()}`}
-      previewThemeId={scopedData.previewThemeId}
-      basePathForPreview={locationPath}
       variant="overlay"
     />
   ) : undefined;
@@ -95,8 +89,6 @@ export default async function LocationShowcasePage({
           theme={scopedData.theme}
           headerConfig={headerConfig}
           activePath={`/co-so/${loc.code.toLowerCase()}`}
-          previewThemeId={scopedData.previewThemeId}
-          basePathForPreview={locationPath}
           variant="solid"
         />
       )}
@@ -108,7 +100,6 @@ export default async function LocationShowcasePage({
           siteConfig={siteConfig}
           theme={scopedData.theme}
           locationScope={loc}
-          previewThemeId={scopedData.previewThemeId}
           overlayHeader={overlayHeaderNode}
         />
       </main>
@@ -117,9 +108,6 @@ export default async function LocationShowcasePage({
         siteConfig={siteConfig}
         locations={allData.catalog.locations}
         footerConfig={footerConfig}
-        footerStyle={scopedData.theme.footerStyle}
-        theme={scopedData.theme}
-        previewThemeId={scopedData.previewThemeId}
       />
     </ThemeShell>
   );

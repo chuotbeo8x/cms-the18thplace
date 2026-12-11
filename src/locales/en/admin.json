@@ -139,7 +139,51 @@
     "settings": "Settings"
   },
   "theme": {
-    "title": "Theme"
+    "title": "Theme",
+    "design": {
+      "colorsTitle": "Colours",
+      "colorsText": "Background and text colours are already chosen to be easy to read.",
+      "brandColor": "Brand colour",
+      "brandColorHint": "Used for buttons, links and highlights.",
+      "ownAccent": "Use a separate accent colour",
+      "ownAccentHint": "When off, the accent matches the brand colour.",
+      "accentColor": "Accent colour",
+      "colorInvalid": "Use a colour code like #24453A.",
+      "sampleButton": "Book now",
+      "sampleLink": "See details",
+      "brandAdjusted": "The button colour is adjusted slightly so its text stays easy to read.",
+      "styleTitle": "Style",
+      "colorMode": {
+        "label": "Page background",
+        "light": "Light",
+        "dark": "Dark"
+      },
+      "headingFont": {
+        "label": "Heading font",
+        "hint": "Body text always uses a sans font for easy reading.",
+        "serif": "Serif",
+        "sans": "Sans"
+      },
+      "textSize": {
+        "label": "Text size",
+        "normal": "Normal",
+        "large": "Large"
+      },
+      "corners": {
+        "label": "Corners",
+        "square": "Square",
+        "soft": "Soft",
+        "round": "Round"
+      },
+      "density": {
+        "label": "Space between sections",
+        "hint": "Airy suits short pages, compact suits long ones.",
+        "compact": "Compact",
+        "normal": "Normal",
+        "airy": "Airy"
+      },
+      "reset": "Reset to the base look"
+    }
   },
   "rooms": {
     "title": "Rooms",
@@ -288,6 +332,13 @@
       "cloud": "Firebase",
       "local": "On the web server",
       "localNote": "Uploaded photos may be lost when the website updates."
+    }
+  },
+  "studio": {
+    "preview": {
+      "header": "Header",
+      "footer": "Footer",
+      "empty": "This page has no blocks yet. Press <strong>Add block</strong> on the left to start."
     }
   }
 }

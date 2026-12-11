@@ -169,3 +169,55 @@ export function ColorInput({ id, value, onValueChange, invalid, describedBy, dis
     </div>
   );
 }
+
+export interface ChoiceOption<T extends string> {
+  value: T;
+  label: string;
+}
+
+export interface ChoiceGroupProps<T extends string> {
+  label: ReactNode;
+  hint?: ReactNode;
+  value: T;
+  options: ChoiceOption<T>[];
+  onValueChange: (value: T) => void;
+  className?: string;
+}
+
+/** Nhóm nút chọn một trong vài lựa chọn ngắn (2 đến 4), dùng thay ô chọn thả xuống. */
+export function ChoiceGroup<T extends string>({
+  label,
+  hint,
+  value,
+  options,
+  onValueChange,
+  className,
+}: ChoiceGroupProps<T>) {
+  const name = useId();
+  const hintId = hint ? `${name}-hint` : undefined;
+  return (
+    <fieldset className={cx('aui-choice', className)} aria-describedby={hintId}>
+      <legend className="aui-field__label">{label}</legend>
+      {hint ? (
+        <p className="aui-field__hint" id={hintId}>
+          {hint}
+        </p>
+      ) : null}
+      <div className="aui-choice__options">
+        {options.map((option) => (
+          <label key={option.value} className="aui-choice__option">
+            <input
+              type="radio"
+              className="aui-choice__input"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => onValueChange(option.value)}
+            />
+            <span className="aui-choice__text">{option.label}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}

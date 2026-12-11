@@ -46,7 +46,6 @@ export async function POST(req: Request) {
         {
           mode: 'publish',
           siteConfig: result.state.siteConfig,
-          locationThemes: result.state.locationThemes,
           snapshot: result.snapshot,
           restoredFrom: result.restoredFrom,
           draft: null,
@@ -60,7 +59,6 @@ export async function POST(req: Request) {
         mode: 'draft',
         draft: result.draft,
         siteConfig: result.draft.siteConfig,
-        locationThemes: result.draft.locationThemes,
         snapshot: result.snapshot,
       },
       { headers: { 'Cache-Control': 'no-store' } },

@@ -4,14 +4,14 @@ import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { sanitizeUrl } from '@/lib/format';
 import { rawStrProp, resolveBlockLink, strProp, type BlockRenderProps } from './types';
 
-export function RichTextBlock({ block, previewThemeId, isStudioPreview }: BlockRenderProps) {
+export function RichTextBlock({ block, isStudioPreview }: BlockRenderProps) {
   const { props, variant } = block;
   const eyebrow = strProp(props, 'eyebrow');
   const title = strProp(props, 'title');
   const markdown = rawStrProp(props, 'markdown').trim();
   const imageUrl = sanitizeUrl(strProp(props, 'imageUrl'));
   const ctaLabel = strProp(props, 'ctaLabel');
-  const ctaLink = resolveBlockLink(props.ctaHref, previewThemeId);
+  const ctaLink = resolveBlockLink(props.ctaHref);
 
   if (!title && !markdown && !imageUrl) {
     if (!isStudioPreview) return null;

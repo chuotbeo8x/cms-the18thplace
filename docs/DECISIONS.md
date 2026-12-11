@@ -2,6 +2,17 @@
 
 Mới nhất ở trên cùng.
 
+## 11/12/2026: Một giao diện gốc thay cho 4 mẫu (gói 4)
+- **Bỏ hẳn 4 mẫu cũ (Indochine Boutique, Homestay, Minimal, Nocturne), thanh đổi giao diện cho khách và giao diện riêng theo cơ sở.** Bạn chọn ngày 11/12: không giữ gì của cái cũ, không chuyển dữ liệu cũ.
+  - Lý do: mỗi bản cài chỉ phục vụ một cơ sở, nên giao diện theo cơ sở không còn cần; nhiều mẫu làm Studio rối và khó giữ đồng bộ.
+- **Cài đặt giao diện còn 7 lựa chọn** (`SiteConfig.theme`): màu thương hiệu, màu nhấn (mặc định giống màu thương hiệu), nền sáng hoặc tối, chữ tiêu đề có chân hoặc không chân, cỡ chữ, góc bo, khoảng cách giữa các phần. Có sẵn chỗ cho màu nền và chữ nâng cao (`colors`) để gói 5 dùng.
+  - Màu nền, chữ, viền đến từ hai bảng màu gốc (sáng, tối) đã thử đủ tương phản. Màu thương hiệu chỉ quyết định nút, link, viền focus, và được chỉnh sáng tối một chút nếu chưa đủ dễ đọc.
+  - Màu mặc định `#24453A`. Chỉ còn hai font: Lora (tiêu đề có chân) và Be Vietnam Pro (nội dung).
+- **Trang cơ sở luôn dùng bố cục khối mặc định**, đầu trang và chân trang chỉ có một bản chung.
+- **Bỏ thư viện giao diện đã lưu và nhập/xuất file màu DTCG** sớm hơn kế hoạch. Gói 7 sẽ làm phiên bản giao diện và gói giao diện theo mô hình mới.
+- **Dữ liệu cũ trên Firestore (`cms_location_themes`, thư viện giao diện) để nguyên, không đọc, không xoá.** Mã giao diện cũ trong cấu hình bị bỏ qua khi đọc và xoá khi lưu lại.
+- **Màu trạng thái nền sáng đậm hơn** (đỏ `#B91C1C`, xanh `#166534`, cam `#92400E`) để chữ báo lỗi, báo thành công đủ tương phản trên cả nền phụ.
+
 ## 11/12/2026: Khung admin mới (gói 3)
 - **Mỗi mục một đường dẫn riêng** (`/admin`, `/admin/bai-viet`, `/admin/giao-dien`, `/admin/thong-tin`, `/admin/cai-dat`) thay cho các tab trong một trang.
   - Lý do: nút Quay lại của trình duyệt dùng được, gửi link thẳng tới một mục được, mỗi trang là một file nhỏ.

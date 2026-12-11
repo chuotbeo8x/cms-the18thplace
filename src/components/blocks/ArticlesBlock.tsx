@@ -7,12 +7,10 @@ export function ArticlesBlock({
   catalog,
   siteConfig,
   locationScope,
-  previewThemeId,
   isFirstOfType = true,
   isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
   const title = strProp(props, 'title', 'Tạp chí điểm đến & trải nghiệm');
   const subtitle = strProp(props, 'subtitle');
@@ -50,7 +48,7 @@ export function ArticlesBlock({
             <h2 className="editorial-section-heading">{title}</h2>
             {subtitle && <p className="section-subtitle">{subtitle}</p>}
           </div>
-          <Link href={`/bai-viet${themeSuffix}`} className="btn btn-secondary">
+          <Link href={`/bai-viet`} className="btn btn-secondary">
             Tất cả bài viết ({publishedPosts.length})
           </Link>
         </div>
@@ -63,7 +61,7 @@ export function ArticlesBlock({
               return (
                 <>
                   <Link
-                    href={`/bai-viet/${encodeURIComponent(lead.slug)}${themeSuffix}`}
+                    href={`/bai-viet/${encodeURIComponent(lead.slug)}`}
                     className="blk-article-lead-card"
                   >
                     {lead.coverImageUrl && (
@@ -93,7 +91,7 @@ export function ArticlesBlock({
                       {rest.map((post) => (
                         <Link
                           key={post.id}
-                          href={`/bai-viet/${encodeURIComponent(post.slug)}${themeSuffix}`}
+                          href={`/bai-viet/${encodeURIComponent(post.slug)}`}
                           className="blk-article-side-item"
                         >
                           {post.coverImageUrl && (
@@ -129,7 +127,7 @@ export function ArticlesBlock({
             {visiblePosts.map((post) => (
               <Link
                 key={post.id}
-                href={`/bai-viet/${encodeURIComponent(post.slug)}${themeSuffix}`}
+                href={`/bai-viet/${encodeURIComponent(post.slug)}`}
                 className="editorial-journal-card"
               >
                 {post.coverImageUrl && (

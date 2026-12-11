@@ -1,19 +1,17 @@
 import { mergeLomCatalogWithCms } from './catalog-merge';
 import { defaultCmsState, getCmsState, getStudioWorkspaceData } from './cms-store';
 import { fetchLomCatalog } from './lom-client';
-import { isValidThemeId, resolveEffectiveTheme, sanitizeThemeId } from './themes';
+import { resolveTheme } from './themes';
 import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
 
 export async function loadStorefrontData(options?: {
   locationCode?: string | null;
-  themePreview?: string | null;
   includeDraftPosts?: boolean;
   useDraft?: boolean;
 }): Promise<{
   catalog: MergedCatalogResult;
   cmsState: CmsState;
   theme: ThemeTokens;
-  previewThemeId: string | null;
   isDraftPreview: boolean;
   lomUnavailable: boolean;
 }> {
@@ -27,7 +25,6 @@ export async function loadStorefrontData(options?: {
         cmsState = {
           ...cmsState,
           siteConfig: workspace.draft.siteConfig,
-          locationThemes: workspace.draft.locationThemes,
         };
         isDraftPreview = true;
       }
@@ -37,20 +34,7 @@ export async function loadStorefrontData(options?: {
     cmsState = defaultCmsState();
   }
   const requestedLoc = options?.locationCode?.trim().toUpperCase() || null;
-  const locationOverride = requestedLoc ? cmsState.locationThemes[requestedLoc] ?? null : null;
-
-  const previewId = isValidThemeId(options?.themePreview)
-    ? sanitizeThemeId(options.themePreview)
-    : null;
-
-  const effectiveSite = previewId
-    ? { ...cmsState.siteConfig, themeId: previewId }
-    : cmsState.siteConfig;
-
-  const theme = resolveEffectiveTheme(
-    effectiveSite,
-    previewId ? null : locationOverride,
-  );
+  const theme = resolveTheme(cmsState.siteConfig.theme);
 
   try {
     const rawCatalog = await fetchLomCatalog({ locationCode: requestedLoc });
@@ -61,7 +45,6 @@ export async function loadStorefrontData(options?: {
       catalog: merged,
       cmsState,
       theme,
-      previewThemeId: previewId,
       isDraftPreview,
       lomUnavailable: false,
     };
@@ -78,7 +61,6 @@ export async function loadStorefrontData(options?: {
       },
       cmsState,
       theme,
-      previewThemeId: previewId,
       isDraftPreview,
       lomUnavailable: true,
     };

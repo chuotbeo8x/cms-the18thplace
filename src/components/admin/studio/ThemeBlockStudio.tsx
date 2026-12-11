@@ -18,32 +18,25 @@ import { BLOCK_REGISTRY, createBlockInstance } from '@/lib/blocks/registry';
 import {
   blocksToLegacySections,
   buildDefaultHomeBlocks,
-  buildDefaultLocationBlocks,
   MAX_BLOCKS_PER_PAGE,
   sanitizePageBlocks,
 } from '@/lib/blocks/schema';
 import {
-  defaultFooterConfig,
-  defaultHeaderConfig,
   FOOTER_LAYOUT_OPTIONS,
   HEADER_LAYOUT_OPTIONS,
   resolveEffectiveFooterConfig,
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
-import { resolveEffectiveTheme } from '@/lib/themes';
 import type {
   BlockType,
-  LocationThemeOverride,
   MergedCatalogResult,
   PageBlock,
-  SavedThemePreset,
   SiteConfig,
   SiteFooterConfig,
   SiteHeaderConfig,
   StudioDraftPayload,
   StudioSnapshot,
-  ThemeId,
-  ThemeOverrides,
+  ThemeSettings,
 } from '@/lib/types';
 import { BlockInspectorPanel } from './BlockInspectorPanel';
 import { BlockOutlinePanel, type LeftStudioTab } from './BlockOutlinePanel';
@@ -53,23 +46,18 @@ import {
   isStudioPreviewMessage,
   STUDIO_FOOTER_ID,
   STUDIO_HEADER_ID,
-  type StudioScope,
 } from './protocol';
 
 export interface StudioWorkspacePatch {
   siteConfig?: SiteConfig;
-  locationThemes?: Record<string, LocationThemeOverride>;
   draft?: StudioDraftPayload | null;
-  savedThemes?: SavedThemePreset[];
   snapshots?: StudioSnapshot[];
 }
 
 interface ThemeBlockStudioProps {
   catalog: MergedCatalogResult;
   publishedSiteConfig: SiteConfig;
-  publishedLocationThemes: Record<string, LocationThemeOverride>;
   initialDraft: StudioDraftPayload | null;
-  initialSavedThemes: SavedThemePreset[];
   initialSnapshots: StudioSnapshot[];
   onWorkspaceUpdated: (patch: StudioWorkspacePatch) => void;
   onStateChanged: () => Promise<void>;
@@ -78,7 +66,6 @@ interface ThemeBlockStudioProps {
 
 interface StudioDoc {
   siteConfig: SiteConfig;
-  locationThemes: Record<string, LocationThemeOverride>;
 }
 
 interface HistoryState {
@@ -110,29 +97,14 @@ function ensureHomeBlocks(site: SiteConfig): SiteConfig {
   };
 }
 
-function buildInitialDoc(
-  publishedSite: SiteConfig,
-  publishedLocThemes: Record<string, LocationThemeOverride>,
-  draft: StudioDraftPayload | null,
-): StudioDoc {
-  if (draft) {
-    return {
-      siteConfig: ensureHomeBlocks(draft.siteConfig),
-      locationThemes: draft.locationThemes,
-    };
-  }
-  return {
-    siteConfig: ensureHomeBlocks(publishedSite),
-    locationThemes: publishedLocThemes,
-  };
+function buildInitialDoc(publishedSite: SiteConfig, draft: StudioDraftPayload | null): StudioDoc {
+  return { siteConfig: ensureHomeBlocks(draft ? draft.siteConfig : publishedSite) };
 }
 
 export function ThemeBlockStudio({
   catalog,
   publishedSiteConfig,
-  publishedLocationThemes,
   initialDraft,
-  initialSavedThemes,
   initialSnapshots,
   onWorkspaceUpdated,
   onStateChanged,
@@ -140,7 +112,7 @@ export function ThemeBlockStudio({
 }: ThemeBlockStudioProps) {
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
-    present: buildInitialDoc(publishedSiteConfig, publishedLocationThemes, initialDraft),
+    present: buildInitialDoc(publishedSiteConfig, initialDraft),
     future: [],
     isDirty: false,
   }));
@@ -149,10 +121,8 @@ export function ThemeBlockStudio({
   const isDirty = history.isDirty;
 
   const [hasServerDraft, setHasServerDraft] = useState(Boolean(initialDraft));
-  const [savedThemes, setSavedThemes] = useState<SavedThemePreset[]>(initialSavedThemes);
   const [snapshots, setSnapshots] = useState<StudioSnapshot[]>(initialSnapshots);
 
-  const [scope, setScope] = useState<StudioScope>('home');
   const [leftTab, setLeftTab] = useState<LeftStudioTab>('blocks');
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(
     () => doc.siteConfig.blocks?.[0]?.instanceId ?? null,
@@ -161,7 +131,6 @@ export function ThemeBlockStudio({
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   const [busy, setBusy] = useState(false);
-  const [savingPresets, setSavingPresets] = useState(false);
   const [publishBarOpen, setPublishBarOpen] = useState(false);
   const [snapshotLabel, setSnapshotLabel] = useState('');
 
@@ -196,50 +165,20 @@ export function ThemeBlockStudio({
     return () => observer.disconnect();
   }, [isFullscreen]);
 
-  const activeLocation = useMemo(() => {
-    if (scope === 'home') return null;
-    return catalog.locations.find((l) => l.code.toUpperCase() === scope.toUpperCase()) ?? null;
-  }, [catalog.locations, scope]);
-
-  const activeLocationOverride = useMemo(
-    () => (activeLocation ? doc.locationThemes[activeLocation.code.toUpperCase()] ?? null : null),
-    [activeLocation, doc.locationThemes],
-  );
-
-  const effectiveTheme = useMemo(
-    () => resolveEffectiveTheme(doc.siteConfig, activeLocationOverride),
-    [doc.siteConfig, activeLocationOverride],
-  );
-
   const effectiveHeaderConfig = useMemo(
-    () => resolveEffectiveHeaderConfig(doc.siteConfig, activeLocationOverride),
-    [doc.siteConfig, activeLocationOverride],
+    () => resolveEffectiveHeaderConfig(doc.siteConfig),
+    [doc.siteConfig],
   );
 
   const effectiveFooterConfig = useMemo(
-    () => resolveEffectiveFooterConfig(doc.siteConfig, effectiveTheme, activeLocationOverride),
-    [doc.siteConfig, effectiveTheme, activeLocationOverride],
+    () => resolveEffectiveFooterConfig(doc.siteConfig),
+    [doc.siteConfig],
   );
 
-  const hasCustomLocationHeader = Boolean(activeLocationOverride?.headerConfig);
-  const hasCustomLocationFooter = Boolean(activeLocationOverride?.footerConfig);
-
-  const hasCustomLocationBlocks = useMemo(() => {
-    if (!activeLocation) return false;
-    const override = doc.locationThemes[activeLocation.code.toUpperCase()];
-    return Array.isArray(override?.blocks) && override.blocks.length > 0;
-  }, [activeLocation, doc.locationThemes]);
-
-  const activeBlocks = useMemo<PageBlock[]>(() => {
-    if (activeLocation) {
-      const override = doc.locationThemes[activeLocation.code.toUpperCase()];
-      if (Array.isArray(override?.blocks) && override.blocks.length > 0) {
-        return override.blocks;
-      }
-      return buildDefaultLocationBlocks(activeLocation, doc.siteConfig);
-    }
-    return doc.siteConfig.blocks ?? buildDefaultHomeBlocks(doc.siteConfig);
-  }, [activeLocation, doc.locationThemes, doc.siteConfig]);
+  const activeBlocks = useMemo<PageBlock[]>(
+    () => doc.siteConfig.blocks ?? buildDefaultHomeBlocks(doc.siteConfig),
+    [doc.siteConfig],
+  );
 
   const selectedBlock = useMemo(
     () => activeBlocks.find((b) => b.instanceId === selectedInstanceId) ?? null,
@@ -310,94 +249,20 @@ export function ThemeBlockStudio({
   const setActiveBlocks = useCallback(
     (updater: (currentBlocks: PageBlock[]) => PageBlock[]) => {
       commitDoc((prev) => {
-        if (scope === 'home') {
-          const current = prev.siteConfig.blocks ?? buildDefaultHomeBlocks(prev.siteConfig);
-          const nextBlocks = updater(current);
-          if (nextBlocks === current) return prev;
-          return {
-            ...prev,
-            siteConfig: {
-              ...prev.siteConfig,
-              blocks: nextBlocks,
-              sections: blocksToLegacySections(nextBlocks),
-            },
-          };
-        }
-
-        const code = scope.toUpperCase();
-        const loc = catalog.locations.find((l) => l.code.toUpperCase() === code);
-        const prevEntry = prev.locationThemes[code];
-        const current =
-          Array.isArray(prevEntry?.blocks) && prevEntry.blocks.length > 0
-            ? prevEntry.blocks
-            : loc
-              ? buildDefaultLocationBlocks(loc, prev.siteConfig)
-              : [];
+        const current = prev.siteConfig.blocks ?? buildDefaultHomeBlocks(prev.siteConfig);
         const nextBlocks = updater(current);
         if (nextBlocks === current) return prev;
-
         return {
           ...prev,
-          locationThemes: {
-            ...prev.locationThemes,
-            [code]: {
-              ...prevEntry,
-              locationCode: code,
-              themeId: prevEntry?.themeId ?? prev.siteConfig.themeId,
-              custom: prevEntry?.custom ?? {},
-              blocks: nextBlocks,
-            },
+          siteConfig: {
+            ...prev.siteConfig,
+            blocks: nextBlocks,
+            sections: blocksToLegacySections(nextBlocks),
           },
         };
       });
     },
-    [catalog.locations, commitDoc, scope],
-  );
-
-  const handleToggleCustomLocationBlocks = useCallback(
-    (enable: boolean) => {
-      if (scope === 'home') return;
-      const code = scope.toUpperCase();
-      const loc = catalog.locations.find((l) => l.code.toUpperCase() === code);
-      if (!loc) return;
-
-      commitDoc((prev) => {
-        const prevEntry = prev.locationThemes[code];
-        if (enable) {
-          const seeded = buildDefaultLocationBlocks(loc, prev.siteConfig);
-          return {
-            ...prev,
-            locationThemes: {
-              ...prev.locationThemes,
-              [code]: {
-                ...prevEntry,
-                locationCode: code,
-                themeId: prevEntry?.themeId ?? prev.siteConfig.themeId,
-                custom: prevEntry?.custom ?? {},
-                blocks: seeded,
-              },
-            },
-          };
-        }
-        const copy = { ...prev.locationThemes };
-        if (prevEntry) {
-          const { blocks: _removed, ...rest } = prevEntry;
-          void _removed;
-          const hasOtherOverrides =
-            rest.themeId !== prev.siteConfig.themeId ||
-            (rest.custom && Object.keys(rest.custom).length > 0) ||
-            Boolean(rest.headerConfig) ||
-            Boolean(rest.footerConfig);
-          if (hasOtherOverrides) {
-            copy[code] = rest;
-          } else {
-            delete copy[code];
-          }
-        }
-        return { ...prev, locationThemes: copy };
-      });
-    },
-    [catalog.locations, commitDoc, scope],
+    [commitDoc],
   );
 
   const handleInsertBlock = useCallback(
@@ -427,7 +292,6 @@ export function ThemeBlockStudio({
 
       const instance = createBlockInstance(type, {
         siteConfig: doc.siteConfig,
-        locationCode: scope === 'home' ? undefined : scope.toUpperCase(),
       });
 
       setActiveBlocks((curr) => {
@@ -441,7 +305,7 @@ export function ThemeBlockStudio({
       });
       setSelectedInstanceId(instance.instanceId);
     },
-    [activeBlocks, doc.siteConfig, onNotice, scope, setActiveBlocks],
+    [activeBlocks, doc.siteConfig, onNotice, setActiveBlocks],
   );
 
   const handleReorderBlocks = useCallback(
@@ -547,7 +411,6 @@ export function ThemeBlockStudio({
           if (b.instanceId !== instanceId) return b;
           const fresh = createBlockInstance(b.type, {
             siteConfig: doc.siteConfig,
-            locationCode: scope === 'home' ? undefined : scope.toUpperCase(),
           });
           return {
             ...fresh,
@@ -556,241 +419,45 @@ export function ThemeBlockStudio({
         }),
       );
     },
-    [doc.siteConfig, scope, setActiveBlocks],
+    [doc.siteConfig, setActiveBlocks],
   );
 
-  const handleChangeGlobalTheme = useCallback(
-    (themeId: ThemeId, customTheme: ThemeOverrides) => {
-      commitDoc((prev) => ({
-        ...prev,
-        siteConfig: {
-          ...prev.siteConfig,
-          themeId,
-          customTheme,
-        },
-      }));
-    },
-    [commitDoc],
-  );
-
-  const handleChangeLocationTheme = useCallback(
-    (locationCode: string, override: LocationThemeOverride | null) => {
-      commitDoc((prev) => {
-        const copy = { ...prev.locationThemes };
-        if (!override) {
-          delete copy[locationCode];
-        } else {
-          copy[locationCode] = override;
-        }
-        return { ...prev, locationThemes: copy };
-      });
+  const handleChangeTheme = useCallback(
+    (theme: ThemeSettings) => {
+      commitDoc((prev) => ({ ...prev, siteConfig: { ...prev.siteConfig, theme } }));
     },
     [commitDoc],
   );
 
   const handleChangeHeaderConfig = useCallback(
     (nextHeader: SiteHeaderConfig) => {
-      commitDoc((prev) => {
-        if (scope === 'home') {
-          return {
-            ...prev,
-            siteConfig: {
-              ...prev.siteConfig,
-              headerConfig: nextHeader,
-            },
-          };
-        }
-        const code = scope.toUpperCase();
-        const prevEntry = prev.locationThemes[code];
-        return {
-          ...prev,
-          locationThemes: {
-            ...prev.locationThemes,
-            [code]: {
-              ...prevEntry,
-              locationCode: code,
-              themeId: prevEntry?.themeId ?? prev.siteConfig.themeId,
-              custom: prevEntry?.custom ?? {},
-              headerConfig: nextHeader,
-            },
-          },
-        };
-      });
+      commitDoc((prev) => ({ ...prev, siteConfig: { ...prev.siteConfig, headerConfig: nextHeader } }));
     },
-    [commitDoc, scope],
-  );
-
-  const handleToggleCustomLocationHeader = useCallback(
-    (enable: boolean) => {
-      if (scope === 'home') return;
-      const code = scope.toUpperCase();
-      commitDoc((prev) => {
-        const prevEntry = prev.locationThemes[code];
-        if (enable) {
-          const seeded = resolveEffectiveHeaderConfig(prev.siteConfig, null);
-          return {
-            ...prev,
-            locationThemes: {
-              ...prev.locationThemes,
-              [code]: {
-                ...prevEntry,
-                locationCode: code,
-                themeId: prevEntry?.themeId ?? prev.siteConfig.themeId,
-                custom: prevEntry?.custom ?? {},
-                headerConfig: seeded,
-              },
-            },
-          };
-        }
-        const copy = { ...prev.locationThemes };
-        if (prevEntry) {
-          const { headerConfig: _removed, ...rest } = prevEntry;
-          void _removed;
-          const hasOtherOverrides =
-            rest.themeId !== prev.siteConfig.themeId ||
-            (rest.custom && Object.keys(rest.custom).length > 0) ||
-            (Array.isArray(rest.blocks) && rest.blocks.length > 0) ||
-            Boolean(rest.footerConfig);
-          if (hasOtherOverrides) {
-            copy[code] = rest;
-          } else {
-            delete copy[code];
-          }
-        }
-        return { ...prev, locationThemes: copy };
-      });
-    },
-    [commitDoc, scope],
+    [commitDoc],
   );
 
   const handleResetHeaderDefault = useCallback(() => {
     commitDoc((prev) => {
-      if (scope === 'home') {
-        const { headerConfig: _removed, ...restSite } = prev.siteConfig;
-        void _removed;
-        return {
-          ...prev,
-          siteConfig: restSite,
-        };
-      }
-      const code = scope.toUpperCase();
-      const prevEntry = prev.locationThemes[code];
-      if (!prevEntry?.headerConfig) return prev;
-      return {
-        ...prev,
-        locationThemes: {
-          ...prev.locationThemes,
-          [code]: {
-            ...prevEntry,
-            headerConfig: defaultHeaderConfig(prev.siteConfig),
-          },
-        },
-      };
+      const { headerConfig: _removed, ...restSite } = prev.siteConfig;
+      void _removed;
+      return { ...prev, siteConfig: restSite };
     });
-  }, [commitDoc, scope]);
+  }, [commitDoc]);
 
   const handleChangeFooterConfig = useCallback(
     (nextFooter: SiteFooterConfig) => {
-      commitDoc((prev) => {
-        if (scope === 'home') {
-          return {
-            ...prev,
-            siteConfig: {
-              ...prev.siteConfig,
-              footerConfig: nextFooter,
-            },
-          };
-        }
-        const code = scope.toUpperCase();
-        const prevEntry = prev.locationThemes[code];
-        return {
-          ...prev,
-          locationThemes: {
-            ...prev.locationThemes,
-            [code]: {
-              ...prevEntry,
-              locationCode: code,
-              themeId: prevEntry?.themeId ?? prev.siteConfig.themeId,
-              custom: prevEntry?.custom ?? {},
-              footerConfig: nextFooter,
-            },
-          },
-        };
-      });
+      commitDoc((prev) => ({ ...prev, siteConfig: { ...prev.siteConfig, footerConfig: nextFooter } }));
     },
-    [commitDoc, scope],
-  );
-
-  const handleToggleCustomLocationFooter = useCallback(
-    (enable: boolean) => {
-      if (scope === 'home') return;
-      const code = scope.toUpperCase();
-      commitDoc((prev) => {
-        const prevEntry = prev.locationThemes[code];
-        if (enable) {
-          const locTheme = resolveEffectiveTheme(prev.siteConfig, prevEntry);
-          const seeded = resolveEffectiveFooterConfig(prev.siteConfig, locTheme, null);
-          return {
-            ...prev,
-            locationThemes: {
-              ...prev.locationThemes,
-              [code]: {
-                ...prevEntry,
-                locationCode: code,
-                themeId: prevEntry?.themeId ?? prev.siteConfig.themeId,
-                custom: prevEntry?.custom ?? {},
-                footerConfig: seeded,
-              },
-            },
-          };
-        }
-        const copy = { ...prev.locationThemes };
-        if (prevEntry) {
-          const { footerConfig: _removed, ...rest } = prevEntry;
-          void _removed;
-          const hasOtherOverrides =
-            rest.themeId !== prev.siteConfig.themeId ||
-            (rest.custom && Object.keys(rest.custom).length > 0) ||
-            (Array.isArray(rest.blocks) && rest.blocks.length > 0) ||
-            Boolean(rest.headerConfig);
-          if (hasOtherOverrides) {
-            copy[code] = rest;
-          } else {
-            delete copy[code];
-          }
-        }
-        return { ...prev, locationThemes: copy };
-      });
-    },
-    [commitDoc, scope],
+    [commitDoc],
   );
 
   const handleResetFooterDefault = useCallback(() => {
     commitDoc((prev) => {
-      if (scope === 'home') {
-        const { footerConfig: _removed, ...restSite } = prev.siteConfig;
-        void _removed;
-        return {
-          ...prev,
-          siteConfig: restSite,
-        };
-      }
-      const code = scope.toUpperCase();
-      const prevEntry = prev.locationThemes[code];
-      if (!prevEntry?.footerConfig) return prev;
-      const locTheme = resolveEffectiveTheme(prev.siteConfig, prevEntry);
-      return {
-        ...prev,
-        locationThemes: {
-          ...prev.locationThemes,
-          [code]: {
-            ...prevEntry,
-            footerConfig: defaultFooterConfig(prev.siteConfig, locTheme),
-          },
-        },
-      };
+      const { footerConfig: _removed, ...restSite } = prev.siteConfig;
+      void _removed;
+      return { ...prev, siteConfig: restSite };
     });
-  }, [commitDoc, scope]);
+  }, [commitDoc]);
 
   // Sync live studio doc down to /admin/preview iframe
   const syncPreviewNow = useCallback(() => {
@@ -801,14 +468,12 @@ export function ThemeBlockStudio({
         type: 'CMS_STUDIO_SYNC',
         payload: {
           siteConfig: doc.siteConfig,
-          locationThemes: doc.locationThemes,
-          scope,
           selectedInstanceId,
         },
       },
       window.location.origin,
     );
-  }, [doc.siteConfig, doc.locationThemes, scope, selectedInstanceId]);
+  }, [doc.siteConfig, selectedInstanceId]);
 
   useEffect(() => {
     if (!previewReady) return;
@@ -858,7 +523,6 @@ export function ThemeBlockStudio({
             headerConfig: doc.siteConfig.headerConfig ?? null,
             footerConfig: doc.siteConfig.footerConfig ?? null,
           },
-          locationThemes: doc.locationThemes,
         }),
       });
       const json = await res.json();
@@ -887,7 +551,7 @@ export function ThemeBlockStudio({
       if (!res.ok) {
         onNotice({ tone: 'err', text: json.message || 'Không hủy được bản nháp.' });
       } else {
-        const cleanDoc = buildInitialDoc(publishedSiteConfig, publishedLocationThemes, null);
+        const cleanDoc = buildInitialDoc(publishedSiteConfig, null);
         setHistory({
           past: [],
           present: cleanDoc,
@@ -918,7 +582,6 @@ export function ThemeBlockStudio({
             headerConfig: doc.siteConfig.headerConfig ?? null,
             footerConfig: doc.siteConfig.footerConfig ?? null,
           },
-          locationThemes: doc.locationThemes,
           snapshotLabel: snapshotLabel.trim() || undefined,
         }),
       });
@@ -936,7 +599,6 @@ export function ThemeBlockStudio({
         setSnapshots(nextSnapshots);
         onWorkspaceUpdated({
           siteConfig: json.siteConfig as SiteConfig,
-          locationThemes: json.locationThemes as Record<string, LocationThemeOverride>,
           draft: null,
           snapshots: nextSnapshots,
         });
@@ -945,29 +607,6 @@ export function ThemeBlockStudio({
       }
     } finally {
       setBusy(false);
-    }
-  }
-
-  async function handleSavePresets(nextPresets: SavedThemePreset[]) {
-    setSavingPresets(true);
-    onNotice(null);
-    try {
-      const res = await fetch('/api/admin/theme/presets', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ presets: nextPresets }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không lưu được thư viện Custom Theme.' });
-      } else {
-        const saved = json.presets as SavedThemePreset[];
-        setSavedThemes(saved);
-        onWorkspaceUpdated({ savedThemes: saved });
-        onNotice({ tone: 'ok', text: 'Đã cập nhật thư viện Custom Theme.' });
-      }
-    } finally {
-      setSavingPresets(false);
     }
   }
 
@@ -988,7 +627,6 @@ export function ThemeBlockStudio({
 
       const restoredDoc: StudioDoc = {
         siteConfig: ensureHomeBlocks(json.siteConfig as SiteConfig),
-        locationThemes: (json.locationThemes ?? {}) as Record<string, LocationThemeOverride>,
       };
       setHistory((prev) => ({
         past: [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present],
@@ -1005,7 +643,6 @@ export function ThemeBlockStudio({
         setSnapshots(nextSnapshots);
         onWorkspaceUpdated({
           siteConfig: json.siteConfig as SiteConfig,
-          locationThemes: json.locationThemes as Record<string, LocationThemeOverride>,
           draft: null,
           snapshots: nextSnapshots,
         });
@@ -1024,13 +661,8 @@ export function ThemeBlockStudio({
     }
   }
 
-  const draftPreviewHref =
-    scope === 'home'
-      ? '/?preview=draft'
-      : `/co-so/${encodeURIComponent(scope.toLowerCase())}?preview=draft`;
-
-  const previewRouteLabel =
-    scope === 'home' ? '/' : `/co-so/${scope.toLowerCase()}`;
+  const draftPreviewHref = '/?preview=draft';
+  const previewRouteLabel = '/';
 
   // True-viewport scale computation
   const targetWidth = VIEWPORT_WIDTH_PX[viewport];
@@ -1046,26 +678,6 @@ export function ThemeBlockStudio({
       {/* TOP TOOLBAR */}
       <div className="studio-toolbar">
         <div className="studio-toolbar-left">
-          <label className="studio-toolbar-scope">
-            <span>Phạm vi trang:</span>
-            <select
-              className="studio-select studio-scope-select"
-              value={scope}
-              onChange={(e) => {
-                const nextScope = e.target.value;
-                setScope(nextScope);
-                setSelectedInstanceId(null);
-              }}
-            >
-              <option value="home">Trang chủ (/)</option>
-              {catalog.locations.map((loc) => (
-                <option key={loc.id} value={loc.code.toUpperCase()}>
-                  Cơ sở {loc.code.toUpperCase()} — {loc.name}
-                </option>
-              ))}
-            </select>
-          </label>
-
           {hasServerDraft && (
             <span className="studio-status-pill is-draft">Đang có bản nháp</span>
           )}
@@ -1229,10 +841,6 @@ export function ThemeBlockStudio({
         <BlockOutlinePanel
           activeTab={leftTab}
           onChangeTab={setLeftTab}
-          scope={scope}
-          scopeLocationName={activeLocation?.name}
-          hasCustomLocationBlocks={hasCustomLocationBlocks}
-          onToggleCustomLocationBlocks={handleToggleCustomLocationBlocks}
           headerLayoutLabel={
             HEADER_LAYOUT_OPTIONS.find((o) => o.id === effectiveHeaderConfig.layout)?.label ??
             effectiveHeaderConfig.layout
@@ -1241,8 +849,6 @@ export function ThemeBlockStudio({
             FOOTER_LAYOUT_OPTIONS.find((o) => o.id === effectiveFooterConfig.layout)?.label ??
             effectiveFooterConfig.layout
           }
-          hasCustomLocationHeader={hasCustomLocationHeader}
-          hasCustomLocationFooter={hasCustomLocationFooter}
           blocks={activeBlocks}
           selectedInstanceId={selectedInstanceId}
           onSelectBlock={setSelectedInstanceId}
@@ -1253,16 +859,10 @@ export function ThemeBlockStudio({
           onDuplicateBlock={handleDuplicateBlock}
           onDeleteBlock={handleDeleteBlock}
           siteConfig={doc.siteConfig}
-          locationThemes={doc.locationThemes}
-          savedThemes={savedThemes}
-          savingPresets={savingPresets}
-          onChangeGlobalTheme={handleChangeGlobalTheme}
-          onChangeLocationTheme={handleChangeLocationTheme}
-          onSavePresets={handleSavePresets}
+          onChangeTheme={handleChangeTheme}
           snapshots={snapshots}
           busy={busy}
           onRestoreSnapshot={handleRestoreSnapshot}
-          onNotice={onNotice}
         />
 
         {/* CENTER COLUMN: TRUE-VIEWPORT SCALED LIVE PREVIEW IFRAME */}
@@ -1306,10 +906,6 @@ export function ThemeBlockStudio({
         {selectedInstanceId === STUDIO_HEADER_ID ? (
           <HeaderInspectorPanel
             headerConfig={effectiveHeaderConfig}
-            scope={scope}
-            scopeLocationName={activeLocation?.name}
-            hasCustomLocationHeader={hasCustomLocationHeader}
-            onToggleCustomLocationHeader={handleToggleCustomLocationHeader}
             onChangeHeaderConfig={handleChangeHeaderConfig}
             onResetDefault={handleResetHeaderDefault}
             onNotice={onNotice}
@@ -1317,10 +913,6 @@ export function ThemeBlockStudio({
         ) : selectedInstanceId === STUDIO_FOOTER_ID ? (
           <FooterInspectorPanel
             footerConfig={effectiveFooterConfig}
-            scope={scope}
-            scopeLocationName={activeLocation?.name}
-            hasCustomLocationFooter={hasCustomLocationFooter}
-            onToggleCustomLocationFooter={handleToggleCustomLocationFooter}
             onChangeFooterConfig={handleChangeFooterConfig}
             onResetDefault={handleResetFooterDefault}
             onNotice={onNotice}

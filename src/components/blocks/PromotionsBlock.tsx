@@ -27,11 +27,9 @@ export function PromotionsBlock({
   catalog,
   siteConfig,
   locationScope,
-  previewThemeId,
   isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
   const title = strProp(props, 'title', 'Chính sách ưu đãi & Đợt Lễ đang áp dụng');
   const subtitle = strProp(props, 'subtitle');
@@ -79,7 +77,7 @@ export function PromotionsBlock({
             {activeRules.map((rule) => (
               <Link
                 key={rule.id}
-                href={`/co-so/${encodeURIComponent(rule.locationCode.toLowerCase())}${themeSuffix}`}
+                href={`/co-so/${encodeURIComponent(rule.locationCode.toLowerCase())}`}
                 className="blk-promo-list-row"
               >
                 <div className="blk-promo-list-left">
@@ -112,7 +110,7 @@ export function PromotionsBlock({
             {activeRules.map((rule) => (
               <Link
                 key={rule.id}
-                href={`/co-so/${encodeURIComponent(rule.locationCode.toLowerCase())}${themeSuffix}`}
+                href={`/co-so/${encodeURIComponent(rule.locationCode.toLowerCase())}`}
                 className="blk-promo-strip-card"
               >
                 <div className="editorial-promo-tags">
@@ -137,7 +135,7 @@ export function PromotionsBlock({
             {activeRules.map((rule, idx) => (
               <Link
                 key={rule.id}
-                href={`/co-so/${encodeURIComponent(rule.locationCode.toLowerCase())}${themeSuffix}`}
+                href={`/co-so/${encodeURIComponent(rule.locationCode.toLowerCase())}`}
                 className="editorial-promo-card reveal-on-scroll"
                 data-delay={idx % 3 === 1 ? '90' : idx % 3 === 2 ? '180' : '0'}
               >

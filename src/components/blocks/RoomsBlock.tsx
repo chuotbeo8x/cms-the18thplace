@@ -9,11 +9,9 @@ export function RoomsBlock({
   catalog,
   siteConfig,
   locationScope,
-  previewThemeId,
   isFirstOfType = true,
 }: BlockRenderProps) {
   const { props, variant } = block;
-  const themeSuffix = previewThemeId ? `?theme=${encodeURIComponent(previewThemeId)}` : '';
 
   const title = strProp(props, 'title', 'Hệ thống phòng & không gian lưu trú');
   const subtitle = strProp(props, 'subtitle');
@@ -39,8 +37,8 @@ export function RoomsBlock({
   );
 
   const ctaHref = filterCode
-    ? `/phong?location=${encodeURIComponent(filterCode)}${previewThemeId ? `&theme=${encodeURIComponent(previewThemeId)}` : ''}`
-    : `/phong${themeSuffix}`;
+    ? `/phong?location=${encodeURIComponent(filterCode)}`
+    : `/phong`;
   const ctaText = customCtaLabel || `Xem tất cả phòng (${filteredSpaces.length})`;
 
   const spotlightSpace = variant === 'featured_spotlight' ? visibleSpaces[0] ?? null : null;
@@ -77,7 +75,7 @@ export function RoomsBlock({
               return (
                 <Link
                   key={loc.id}
-                  href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}${themeSuffix}`}
+                  href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
                   className="editorial-property-card reveal-on-scroll"
                   data-delay={idx % 2 === 1 ? '120' : '0'}
                 >
@@ -122,7 +120,7 @@ export function RoomsBlock({
         {spotlightSpace && (
           <article className="blk-room-spotlight">
             <Link
-              href={`/phong/${encodeURIComponent(spotlightSpace.slug)}${themeSuffix}`}
+              href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}
               className="blk-room-spotlight-media"
             >
               <img src={spotlightSpace.primaryImageUrl} alt={spotlightSpace.displayName} />
@@ -139,7 +137,7 @@ export function RoomsBlock({
                 <span className="tabular-nums">Tối đa {spotlightSpace.capacity} khách</span>
               </div>
               <h3 className="blk-room-spotlight-title">
-                <Link href={`/phong/${encodeURIComponent(spotlightSpace.slug)}${themeSuffix}`}>
+                <Link href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}>
                   {spotlightSpace.displayName}
                 </Link>
               </h3>
@@ -174,7 +172,7 @@ export function RoomsBlock({
                   </div>
                 </div>
                 <Link
-                  href={`/phong/${encodeURIComponent(spotlightSpace.slug)}${themeSuffix}`}
+                  href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}
                   className="btn btn-primary"
                 >
                   <span>Xem &amp; Đặt phòng</span>
@@ -193,7 +191,7 @@ export function RoomsBlock({
           ) : gridSpaces.length > 0 ? (
             <div className={`cards-grid blk-rooms-grid is-cols-${columns}`}>
               {gridSpaces.map((space) => (
-                <RoomCard key={space.id} space={space} themeQuery={previewThemeId} />
+                <RoomCard key={space.id} space={space} />
               ))}
             </div>
           ) : null}

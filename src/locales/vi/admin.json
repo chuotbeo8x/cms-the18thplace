@@ -139,7 +139,51 @@
     "settings": "Cài đặt"
   },
   "theme": {
-    "title": "Giao diện"
+    "title": "Giao diện",
+    "design": {
+      "colorsTitle": "Màu sắc",
+      "colorsText": "Màu nền và màu chữ đã được chọn sẵn cho dễ đọc.",
+      "brandColor": "Màu thương hiệu",
+      "brandColorHint": "Dùng cho nút, đường link và chỗ cần nổi bật.",
+      "ownAccent": "Dùng màu nhấn riêng",
+      "ownAccentHint": "Tắt thì màu nhấn giống màu thương hiệu.",
+      "accentColor": "Màu nhấn",
+      "colorInvalid": "Mã màu cần có dạng #RRGGBB, ví dụ #24453A.",
+      "sampleButton": "Đặt phòng",
+      "sampleLink": "Xem chi tiết",
+      "brandAdjusted": "Màu nút được chỉnh đậm nhạt một chút để chữ trên nút dễ đọc.",
+      "styleTitle": "Kiểu dáng",
+      "colorMode": {
+        "label": "Nền trang",
+        "light": "Sáng",
+        "dark": "Tối"
+      },
+      "headingFont": {
+        "label": "Chữ tiêu đề",
+        "hint": "Chữ nội dung luôn dùng kiểu không chân cho dễ đọc.",
+        "serif": "Có chân",
+        "sans": "Không chân"
+      },
+      "textSize": {
+        "label": "Cỡ chữ",
+        "normal": "Vừa",
+        "large": "Lớn"
+      },
+      "corners": {
+        "label": "Góc bo",
+        "square": "Vuông",
+        "soft": "Bo nhẹ",
+        "round": "Bo tròn"
+      },
+      "density": {
+        "label": "Khoảng cách giữa các phần",
+        "hint": "Thoáng hợp trang ít nội dung, gọn hợp trang nhiều nội dung.",
+        "compact": "Gọn",
+        "normal": "Vừa",
+        "airy": "Thoáng"
+      },
+      "reset": "Về giao diện gốc"
+    }
   },
   "rooms": {
     "title": "Phòng",
@@ -288,6 +332,13 @@
       "cloud": "Firebase",
       "local": "Trên máy chủ web",
       "localNote": "Ảnh tải lên có thể mất khi web cập nhật."
+    }
+  },
+  "studio": {
+    "preview": {
+      "header": "Đầu trang",
+      "footer": "Chân trang",
+      "empty": "Trang chưa có khối nào. Bấm <strong>Thêm khối</strong> ở cột trái để bắt đầu."
     }
   }
 }

@@ -23,14 +23,9 @@ import {
 import { sanitizeUrl } from '@/lib/format';
 import { HexColorInput } from './HexColorInput';
 import { SortableNestedList } from './SortableNestedList';
-import type { StudioScope } from './protocol';
 
 interface FooterInspectorPanelProps {
   footerConfig: SiteFooterConfig;
-  scope: StudioScope;
-  scopeLocationName?: string;
-  hasCustomLocationFooter: boolean;
-  onToggleCustomLocationFooter: (enable: boolean) => void;
   onChangeFooterConfig: (next: SiteFooterConfig) => void;
   onResetDefault: () => void;
   onNotice: (notice: { tone: 'ok' | 'err'; text: string }) => void;
@@ -60,18 +55,12 @@ const SOCIAL_FIELDS: Array<{
 
 export function FooterInspectorPanel({
   footerConfig,
-  scope,
-  scopeLocationName,
-  hasCustomLocationFooter,
-  onToggleCustomLocationFooter,
   onChangeFooterConfig,
   onResetDefault,
   onNotice,
 }: FooterInspectorPanelProps) {
   const [tab, setTab] = useState<FooterTab>('layout');
   const [uploading, setUploading] = useState(false);
-  const isLocationScope = scope !== 'home';
-  const locCode = isLocationScope ? scope.toUpperCase() : '';
 
   function patchConfig(partial: Partial<SiteFooterConfig>) {
     onChangeFooterConfig({
@@ -111,9 +100,7 @@ export function FooterInspectorPanel({
             <strong>Chân trang (Footer)</strong>
           </div>
           <div className="studio-inspector-sub">
-            {isLocationScope
-              ? `Phạm vi cơ sở ${locCode} — ${hasCustomLocationFooter ? 'Dùng Footer riêng' : 'Dùng chung toàn website'}`
-              : 'Áp dụng mặc định cho toàn bộ website'}
+            {'Áp dụng mặc định cho toàn bộ website'}
           </div>
         </div>
         <div className="studio-inspector-quick">
@@ -154,27 +141,6 @@ export function FooterInspectorPanel({
 
       <div className="studio-col-scroll">
         <div className="studio-stack">
-          {isLocationScope && (
-            <div className="studio-scope-banner">
-              <div>
-                <strong>Footer cho cơ sở {locCode}</strong>
-                <div style={{ fontSize: '0.74rem', color: '#4b5563' }}>
-                  {scopeLocationName || locCode}{' '}
-                  {hasCustomLocationFooter
-                    ? 'đang sử dụng cấu hình Footer riêng.'
-                    : 'đang kế thừa Footer chung toàn site.'}
-                </div>
-              </div>
-              <label className="studio-checkbox">
-                <input
-                  type="checkbox"
-                  checked={hasCustomLocationFooter}
-                  onChange={(e) => onToggleCustomLocationFooter(e.target.checked)}
-                />
-                <span>Dùng Footer riêng cho cơ sở này</span>
-              </label>
-            </div>
-          )}
 
           {tab === 'layout' ? (
             <>

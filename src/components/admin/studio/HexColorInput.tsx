@@ -1,7 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import { sanitizeHexColor } from '@/lib/themes';
+import { sanitizeHexColor } from '@/lib/color';
 
 interface HexColorInputProps {
   id?: string;
