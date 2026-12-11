@@ -1,0 +1,32 @@
+{
+  "login": {
+    "title": "Quản trị CMS & Đa Giao Diện",
+    "intro": "Đăng nhập để viết bài giới thiệu, làm đẹp nội dung cho phòng tự sinh từ LOM và tùy biến theme.",
+    "devPasswordHint": "Môi trường phát triển cục bộ: mật khẩu mặc định là <code>{password}</code> (hoặc theo biến <code>{envName}</code>).",
+    "emailLabel": "Email tài khoản Firebase Admin",
+    "emailPlaceholder": "admin@the18thplace.vn",
+    "passwordLabel": "Mật khẩu quản trị",
+    "submit": "Đăng nhập quản trị",
+    "failed": "Đăng nhập thất bại.",
+    "networkError": "Không kết nối được tới máy chủ CMS.",
+    "backToSite": "← Quay về trang đặt phòng công khai"
+  },
+  "header": {
+    "title": "CMS Giới Thiệu & Đa Giao Diện — Kết nối LOM",
+    "catalogVersion": "Đồng bộ 1 chiều từ LOM · Phiên bản danh mục: <code>{version}</code>",
+    "reload": "Đồng bộ lại từ LOM",
+    "openSite": "Mở website công khai"
+  },
+  "lockNotice": "<strong>Nguyên tắc khóa chặt:</strong> Client/CMS không có chức năng tạo/xóa phòng hay sửa giá. Mọi phòng đều tự sinh từ danh mục đang mở bán của LOM; CMS chỉ bổ sung bài viết mô tả, ảnh đẹp và SEO lên đúng phòng thật.",
+  "tabs": {
+    "rooms": "1. Phòng tự sinh từ LOM ({count})",
+    "posts": "2. Bài viết giới thiệu ({count})",
+    "themes": "3. Visual Theme & Block Studio",
+    "brand": "4. Thương hiệu & Kết nối LOM"
+  },
+  "previewGate": {
+    "title": "Chưa đăng nhập quản trị CMS",
+    "intro": "Trang xem trước trực tiếp (Studio Live Preview) chỉ khả dụng sau khi bạn đăng nhập tài khoản quản trị CMS.",
+    "goToLogin": "Đăng nhập vào Quản trị CMS"
+  }
+}

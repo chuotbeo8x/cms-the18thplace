@@ -6,7 +6,9 @@ import {
   Playfair_Display,
   Plus_Jakarta_Sans,
 } from "next/font/google";
-import "./globals.css";
+import { getLocale } from "next-intl/server";
+// Chỉ kiểu dáng của web công khai. Admin và Studio nạp file riêng trong src/app/admin/layout.tsx.
+import "@/styles/site.css";
 
 const playfair = Playfair_Display({
   variable: "--font-display",
@@ -50,10 +52,11 @@ export const metadata: Metadata = {
     "Khám phá hệ thống phòng nghỉ đồng bộ trực tiếp từ LOM với giá theo ngày thực tế, cuối tuần, ưu đãi lễ hội và đặt phòng giữ chỗ nhanh.",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  const locale = await getLocale();
   return (
     <html
-      lang="vi"
+      lang={locale}
       className={`${playfair.variable} ${cormorant.variable} ${lora.variable} ${beVietnamPro.variable} ${plusJakarta.variable}`}
     >
       <body>{children}</body>

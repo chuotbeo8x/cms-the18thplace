@@ -1,0 +1,8 @@
+{
+  "actions": {
+    "logout": "Sign out"
+  },
+  "status": {
+    "checking": "Checking..."
+  }
+}

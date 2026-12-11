@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Lock } from 'lucide-react';
+import { getTranslations } from 'next-intl/server';
 import { StudioPreviewClient } from '@/components/admin/StudioPreviewClient';
 import { isAdminSession } from '@/lib/auth';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
@@ -13,22 +14,23 @@ export default async function AdminStudioPreviewPage() {
   const authenticated = await isAdminSession();
 
   if (!authenticated) {
+    const t = await getTranslations('admin.previewGate');
     return (
       <div className="admin-shell" style={{ display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
         <div className="admin-panel" style={{ width: 'min(440px, 100%)', textAlign: 'center' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
             <Lock size={18} aria-hidden="true" />
-            <h1 style={{ margin: 0, fontSize: '1.15rem' }}>Chưa đăng nhập quản trị CMS</h1>
+            <h1 style={{ margin: 0, fontSize: '1.15rem' }}>{t('title')}</h1>
           </div>
           <p style={{ margin: '0 0 1.25rem', color: '#4b5563', fontSize: '0.88rem' }}>
-            Trang xem trước trực tiếp (Studio Live Preview) chỉ khả dụng sau khi bạn đăng nhập tài khoản quản trị CMS.
+            {t('intro')}
           </p>
           <Link
             href="/admin"
             className="btn btn-primary"
             style={{ background: '#143628', color: '#fff' }}
           >
-            Đăng nhập vào Quản trị CMS
+            {t('goToLogin')}
           </Link>
         </div>
       </div>

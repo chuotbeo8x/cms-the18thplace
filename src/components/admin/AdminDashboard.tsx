@@ -2,12 +2,14 @@
 
 import Link from 'next/link';
 import { useEffect, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import { ExternalLink, Lock, LogOut, RefreshCw, ShieldCheck, Upload } from 'lucide-react';
 import {
   ThemeBlockStudio,
   type StudioWorkspacePatch,
 } from '@/components/admin/studio/ThemeBlockStudio';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
+import { DEV_ADMIN_PASSWORD, DEV_ADMIN_PASSWORD_ENV } from '@/lib/admin-dev-defaults';
 import { formatCurrency } from '@/lib/format';
 import type {
   CmsPost,
@@ -83,6 +85,8 @@ export function AdminDashboard({
   isNonProd,
   firebaseAuthEnabled = false,
 }: AdminDashboardProps) {
+  const t = useTranslations('admin');
+  const tCommon = useTranslations('common');
   const [authenticated, setAuthenticated] = useState(initialAuthenticated);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -243,14 +247,14 @@ export function AdminDashboard({
       });
       const json = await res.json();
       if (!res.ok) {
-        setLoginError(json.message || 'Đăng nhập thất bại.');
+        setLoginError(json.message || t('login.failed'));
       } else {
         setPassword('');
         setLoadingState(true);
         setAuthenticated(true);
       }
     } catch {
-      setLoginError('Không kết nối được tới máy chủ CMS.');
+      setLoginError(t('login.networkError'));
     } finally {
       setLoggingIn(false);
     }
@@ -268,10 +272,10 @@ export function AdminDashboard({
         <div className="admin-panel" style={{ width: 'min(440px, 100%)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', marginBottom: '0.5rem' }}>
             <Lock size={20} aria-hidden="true" />
-            <h1 style={{ margin: 0, fontSize: '1.35rem' }}>Quản trị CMS & Đa Giao Diện</h1>
+            <h1 style={{ margin: 0, fontSize: '1.35rem' }}>{t('login.title')}</h1>
           </div>
           <p style={{ margin: '0 0 1.25rem', color: '#4b5563', fontSize: '0.9rem' }}>
-            Đăng nhập để viết bài giới thiệu, làm đẹp nội dung cho phòng tự sinh từ LOM và tùy biến theme.
+            {t('login.intro')}
           </p>
           {isNonProd && !firebaseAuthEnabled && (
             <div
@@ -285,7 +289,11 @@ export function AdminDashboard({
                 marginBottom: '1rem',
               }}
             >
-              Môi trường phát triển cục bộ: mật khẩu mặc định là <code>lom-cms-dev</code> (hoặc theo biến <code>CMS_ADMIN_PASSWORD</code>).
+              {t.rich('login.devPasswordHint', {
+                password: DEV_ADMIN_PASSWORD,
+                envName: DEV_ADMIN_PASSWORD_ENV,
+                code: (chunks) => <code>{chunks}</code>,
+              })}
             </div>
           )}
 
@@ -293,13 +301,13 @@ export function AdminDashboard({
             {firebaseAuthEnabled && (
               <div className="field-group">
                 <label className="field-label" htmlFor="admin-email">
-                  Email tài khoản Firebase Admin
+                  {t('login.emailLabel')}
                 </label>
                 <input
                   id="admin-email"
                   type="email"
                   className="field-input"
-                  placeholder="admin@the18thplace.vn"
+                  placeholder={t('login.emailPlaceholder')}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
@@ -309,7 +317,7 @@ export function AdminDashboard({
 
             <div className="field-group">
               <label className="field-label" htmlFor="admin-pw">
-                Mật khẩu quản trị
+                {t('login.passwordLabel')}
               </label>
               <input
                 id="admin-pw"
@@ -333,10 +341,10 @@ export function AdminDashboard({
               style={{ background: '#143628', color: '#fff' }}
               disabled={loggingIn}
             >
-              {loggingIn ? 'Đang kiểm tra...' : 'Đăng nhập quản trị'}
+              {loggingIn ? tCommon('status.checking') : t('login.submit')}
             </button>
             <Link href="/" className="btn btn-secondary">
-              ← Quay về trang đặt phòng công khai
+              {t('login.backToSite')}
             </Link>
           </form>
         </div>
@@ -507,11 +515,13 @@ export function AdminDashboard({
         <div className="container admin-header-inner">
           <div>
             <div style={{ fontWeight: 700, fontSize: '1.15rem' }}>
-              CMS Giới Thiệu & Đa Giao Diện — Kết nối LOM
+              {t('header.title')}
             </div>
             <div style={{ fontSize: '0.8rem', color: '#4b5563' }}>
-              Đồng bộ 1 chiều từ LOM · Phiên bản danh mục:{' '}
-              <code>{state?.catalog.catalogVersion ?? '...'}</code>
+              {t.rich('header.catalogVersion', {
+                version: state?.catalog.catalogVersion ?? '...',
+                code: (chunks) => <code>{chunks}</code>,
+              })}
             </div>
           </div>
 
@@ -523,15 +533,15 @@ export function AdminDashboard({
               onClick={() => void reloadState()}
             >
               <RefreshCw size={15} aria-hidden="true" />
-              <span>Đồng bộ lại từ LOM</span>
+              <span>{t('header.reload')}</span>
             </button>
             <Link href="/" target="_blank" className="btn btn-secondary">
               <ExternalLink size={15} aria-hidden="true" />
-              <span>Mở website công khai</span>
+              <span>{t('header.openSite')}</span>
             </Link>
             <button type="button" className="btn btn-secondary" onClick={() => void handleLogout()}>
               <LogOut size={15} aria-hidden="true" />
-              <span>Đăng xuất</span>
+              <span>{tCommon('actions.logout')}</span>
             </button>
           </div>
         </div>
@@ -557,7 +567,7 @@ export function AdminDashboard({
         >
           <ShieldCheck size={18} aria-hidden="true" />
           <span>
-            <strong>Nguyên tắc khóa chặt:</strong> Client/CMS không có chức năng tạo/xóa phòng hay sửa giá. Mọi phòng đều tự sinh từ danh mục đang mở bán của LOM; CMS chỉ bổ sung bài viết mô tả, ảnh đẹp và SEO lên đúng phòng thật.
+            {t.rich('lockNotice', { strong: (chunks) => <strong>{chunks}</strong> })}
           </span>
         </div>
 
@@ -569,7 +579,7 @@ export function AdminDashboard({
             className={`admin-tab ${activeTab === 'rooms' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('rooms')}
           >
-            1. Phòng tự sinh từ LOM ({state?.catalog.spaces.length ?? 0})
+            {t('tabs.rooms', { count: state?.catalog.spaces.length ?? 0 })}
           </button>
           <button
             type="button"
@@ -578,7 +588,7 @@ export function AdminDashboard({
             className={`admin-tab ${activeTab === 'posts' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('posts')}
           >
-            2. Bài viết giới thiệu ({state?.catalog.posts.length ?? 0})
+            {t('tabs.posts', { count: state?.catalog.posts.length ?? 0 })}
           </button>
           <button
             type="button"
@@ -587,7 +597,7 @@ export function AdminDashboard({
             className={`admin-tab ${activeTab === 'themes' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('themes')}
           >
-            3. Visual Theme &amp; Block Studio
+            {t('tabs.themes')}
           </button>
           <button
             type="button"
@@ -596,7 +606,7 @@ export function AdminDashboard({
             className={`admin-tab ${activeTab === 'brand' ? 'is-active' : ''}`}
             onClick={() => setActiveTab('brand')}
           >
-            4. Thương hiệu & Kết nối LOM
+            {t('tabs.brand')}
           </button>
         </div>
 

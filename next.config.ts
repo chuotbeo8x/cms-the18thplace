@@ -1,4 +1,8 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
+
+// Nạp chữ theo ngôn ngữ cho trang quản trị (xem src/i18n/request.ts).
+const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
 const nextConfig: NextConfig = {
   images: {
@@ -7,4 +11,4 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["firebase-admin"],
 };
 
-export default nextConfig;
+export default withNextIntl(nextConfig);
