@@ -69,7 +69,9 @@
     "package_wrong_kind": "Tệp này không phải gói giao diện. Bạn chọn tệp .theme.json đã xuất từ Studio nhé.",
     "package_newer_format": "Gói này được tạo từ bản mới hơn. Cập nhật web này rồi nhập lại.",
     "package_too_large": "Tệp gói quá lớn (tối đa 500 KB).",
-    "package_not_found": "Không còn gói này. Bạn chọn gói khác nhé."
+    "package_not_found": "Không còn gói này. Bạn chọn gói khác nhé.",
+    "analytics_unavailable": "Chưa đọc được số liệu. Bạn thử lại sau ít phút nhé.",
+    "invalid_range": "Khoảng thời gian chưa đúng. Bạn chọn lại nhé."
   },
   "kit": {
     "lightTitle": "Thành phần admin: nền sáng",
@@ -155,6 +157,7 @@
     "posts": "Bài viết",
     "theme": "Giao diện",
     "brand": "Thông tin chung",
+    "analytics": "Số liệu",
     "settings": "Cài đặt"
   },
   "theme": {
@@ -1046,5 +1049,82 @@
         }
       }
     }
+  },
+  "analytics": {
+    "title": "Số liệu",
+    "description": "Bao nhiêu khách ghé web, họ đến từ đâu và dừng ở bước nào khi đặt phòng.",
+    "rangeLabel": "Khoảng thời gian",
+    "ranges": {
+      "today": "Hôm nay",
+      "7d": "7 ngày",
+      "30d": "30 ngày"
+    },
+    "previous": {
+      "today": "hôm qua",
+      "7d": "7 ngày trước",
+      "30d": "30 ngày trước"
+    },
+    "empty": "Chưa có lượt xem nào",
+    "emptyText": "Số liệu bắt đầu đếm từ lúc tính năng này bật.",
+    "cards": {
+      "visits": "Lượt ghé",
+      "pageviews": "Lượt xem trang",
+      "booked": "Đơn đặt phòng",
+      "contacts": "Lượt bấm nhắn tin"
+    },
+    "change": {
+      "up": "Tăng {percent}% so với {period}",
+      "down": "Giảm {percent}% so với {period}",
+      "same": "Bằng {period}",
+      "none": "Chưa có số của {period} để so"
+    },
+    "sourcesTitle": "Khách đến từ đâu",
+    "sourcesText": "Tính theo lượt ghé.",
+    "sources": {
+      "google": "Google",
+      "facebook": "Facebook",
+      "zalo": "Zalo",
+      "instagram": "Instagram",
+      "tiktok": "TikTok",
+      "direct": "Gõ thẳng địa chỉ",
+      "other": "Nơi khác"
+    },
+    "campaignsTitle": "Theo chiến dịch",
+    "campaignsText": "Lượt ghé từ link có gắn tên chiến dịch.",
+    "pagesTitle": "Trang xem nhiều nhất",
+    "pages": {
+      "home": "Trang chủ",
+      "rooms": "Danh sách phòng",
+      "posts": "Danh sách bài viết",
+      "room": "Phòng {slug}",
+      "post": "Bài {slug}",
+      "location": "Cơ sở {code}"
+    },
+    "devicesTitle": "Điện thoại hay máy tính",
+    "devices": {
+      "mobile": "Điện thoại",
+      "tablet": "Máy tính bảng",
+      "desktop": "Máy tính"
+    },
+    "funnelTitle": "Các bước đặt phòng",
+    "funnelText": "Số lần khách đi tới từng bước.",
+    "funnel": {
+      "view": "Xem phòng",
+      "quote": "Chọn ngày, thấy giá",
+      "submit": "Bấm gửi đơn",
+      "booked": "Gửi thành công"
+    },
+    "dropOff": "{percent}% khách dừng ở bước này",
+    "bookErrors": "{count, plural, =0 {Không có lần gửi đơn nào bị lỗi.} other {# lần gửi đơn bị lỗi.}}",
+    "contactsTitle": "Lượt bấm nhắn tin",
+    "contactsText": "Lượt bấm link gọi điện, Zalo, Messenger, WhatsApp trên web.",
+    "contacts": {
+      "zalo": "Zalo",
+      "phone": "Gọi điện",
+      "messenger": "Messenger",
+      "whatsapp": "WhatsApp"
+    },
+    "noRows": "Chưa có số trong khoảng này.",
+    "footnote": "Không tính lượt xem của người quản trị đang đăng nhập và của máy tìm kiếm. Web không dùng cookie và không lưu thông tin nhận ra từng khách."
   }
 }

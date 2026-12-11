@@ -84,3 +84,12 @@ Mới nhất ở trên cùng.
 - **Phần "Hiện trên Google" thuộc về web**, lưu trong `siteConfig.seo`, sửa ở Thông tin chung; không đi theo giao diện hay gói giao diện.
 - **Ô để trống thì tự lấy từ nội dung có sẵn** (tên, khẩu hiệu, ảnh bìa, ảnh phòng), nên web có tiêu đề và ảnh tốt ngay cả khi chưa ai điền.
 - **Chữ của web công khai bắt đầu dùng file ngôn ngữ** (nhóm `storefront`), mới có phần tiêu đề trang.
+
+## 11/12/2026: Đếm lượt xem và lượt đặt phòng (việc 3)
+- **Tự đếm trong CMS, lưu con số tổng theo ngày trên Firestore của cơ sở.** Không cookie, không lưu IP, không gửi dữ liệu khách ra ngoài.
+  - Lý do: không cần hỏi ý khách về cookie (Luật Bảo vệ dữ liệu cá nhân từ 1/1/2026), số nằm ngay trong trang quản trị bằng tiếng Việt, không tốn tiền.
+  - Đã loại: Google Analytics (cookie, khó dùng), Vercel Web Analytics (gói miễn phí không đếm được bước đặt phòng, hạn mức dùng chung cả team), Umami (phải xem ở web khác).
+- **Lượt ghé = trang đầu tiên khi khách mở web từ chỗ khác**, nhận ra bằng trang khách đến từ, không lưu gì trên máy khách.
+- **Bước "Chọn ngày, thấy giá" chỉ tính khi khách đã chọn ngày**, vì trang phòng tự báo giá theo ngày mặc định.
+- **Đếm lượt bấm mọi link liên hệ (tel:, zalo.me, m.me, wa.me) bằng một chỗ nghe bấm chung**, nên nút nhắn nhanh ở việc 4 không cần viết thêm phần đếm.
+- **Chống gửi dồn dập bằng giới hạn 60 lượt mỗi phút cho một nơi, giữ trong bộ nhớ**, không lưu IP.

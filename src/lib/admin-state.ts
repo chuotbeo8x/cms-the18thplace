@@ -41,6 +41,7 @@ export const ADMIN_ROUTES = {
   posts: '/admin/bai-viet',
   theme: '/admin/giao-dien',
   brand: '/admin/thong-tin',
+  analytics: '/admin/so-lieu',
   settings: '/admin/cai-dat',
 } as const;
 
