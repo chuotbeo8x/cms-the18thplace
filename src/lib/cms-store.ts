@@ -32,6 +32,7 @@ import {
 import type {
   CmsPost,
   CmsState,
+  EditorRef,
   RoomEditorialProfile,
   SiteConfig,
   SiteFooterConfig,
@@ -335,6 +336,13 @@ async function writeFileStore(state: CmsState): Promise<void> {
   await fs.rename(tempPath, filePath);
 }
 
+function parseEditorRef(raw: unknown): EditorRef | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const ref = raw as Record<string, unknown>;
+  if (typeof ref.id !== 'string' || !ref.id) return undefined;
+  return { id: ref.id, name: typeof ref.name === 'string' ? ref.name : '' };
+}
+
 function parseFirestorePost(id: string, data: Record<string, unknown>): CmsPost {
   return {
     id,
@@ -352,6 +360,8 @@ function parseFirestorePost(id: string, data: Record<string, unknown>): CmsPost 
     publishedAt: typeof data.publishedAt === 'string' ? data.publishedAt : null,
     createdAt: String(data.createdAt ?? new Date().toISOString()),
     updatedAt: String(data.updatedAt ?? new Date().toISOString()),
+    createdBy: parseEditorRef(data.createdBy),
+    updatedBy: parseEditorRef(data.updatedBy),
   };
 }
 
@@ -370,6 +380,7 @@ function parseFirestoreRoomProfile(lomSpaceId: string, data: Record<string, unkn
     featured: Boolean(data.featured),
     sortOrder: Number.isFinite(Number(data.sortOrder)) ? Number(data.sortOrder) : 100,
     updatedAt: String(data.updatedAt ?? new Date().toISOString()),
+    updatedBy: parseEditorRef(data.updatedBy),
   };
 }
 
@@ -909,7 +920,8 @@ export async function getThemeVersionPreviewSite(id: string): Promise<SiteConfig
  */
 export async function upsertRoomEditorialProfile(
   lomSpaceId: string,
-  patch: Partial<Omit<RoomEditorialProfile, 'lomSpaceId' | 'updatedAt'>>,
+  patch: Partial<Omit<RoomEditorialProfile, 'lomSpaceId' | 'updatedAt' | 'updatedBy'>>,
+  actor?: EditorRef,
 ): Promise<RoomEditorialProfile> {
   const current = await getCmsState();
   const prev = current.roomProfiles[lomSpaceId];
@@ -933,6 +945,7 @@ export async function upsertRoomEditorialProfile(
     featured: patch.featured ?? prev?.featured ?? false,
     sortOrder: Number.isFinite(patch.sortOrder) ? Number(patch.sortOrder) : prev?.sortOrder ?? 100,
     updatedAt: new Date().toISOString(),
+    updatedBy: actor ?? prev?.updatedBy,
   };
 
   const db = await getFirestoreDb();
@@ -947,7 +960,8 @@ export async function upsertRoomEditorialProfile(
 }
 
 export async function upsertCmsPost(
-  input: Partial<CmsPost> & { id?: string; title: string; bodyMarkdown: string },
+  input: Partial<Omit<CmsPost, 'createdBy' | 'updatedBy'>> & { id?: string; title: string; bodyMarkdown: string },
+  actor?: EditorRef,
 ): Promise<CmsPost> {
   const current = await getCmsState();
   const existing = input.id ? current.posts.find((p) => p.id === input.id) : undefined;
@@ -976,6 +990,8 @@ export async function upsertCmsPost(
     publishedAt: status === 'published' ? existing?.publishedAt ?? now : null,
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
+    createdBy: existing ? existing.createdBy : actor,
+    updatedBy: actor ?? existing?.updatedBy,
   };
 
   const db = await getFirestoreDb();

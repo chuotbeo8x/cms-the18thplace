@@ -8,6 +8,14 @@ import type {
   MergedSpace,
 } from './types';
 
+/** Tên người sửa chỉ dành cho trang quản trị, không gửi ra web công khai. */
+function withoutEditors<T extends { createdBy?: unknown; updatedBy?: unknown }>(item: T): T {
+  const copy = { ...item };
+  delete copy.createdBy;
+  delete copy.updatedBy;
+  return copy;
+}
+
 /**
  * Ghép một chiều từ LOM Catalog (gốc) -> CMS Editorial (mở rộng).
  * Nguyên tắc cứng: Client / CMS KHÔNG BAO GIỜ tự sáng tác phòng.
@@ -18,7 +26,7 @@ import type {
 export function mergeLomCatalogWithCms(
   catalog: LomCatalogResponse,
   cmsState: CmsState,
-  options: { includeDraftPosts?: boolean } = {},
+  options: { includeDraftPosts?: boolean; includeEditors?: boolean } = {},
 ): MergedCatalogResult {
   const activeSpaceIds = new Set<string>();
   const locations: MergedLocation[] = [];
@@ -55,7 +63,7 @@ export function mergeLomCatalogWithCms(
           primaryImageUrl,
           galleryUrls: galleryUrls.length > 0 ? galleryUrls : [fallbackCover],
           hasEditorialProfile: Boolean(profile),
-          editorial: profile,
+          editorial: profile && !options.includeEditors ? withoutEditors(profile) : profile,
         };
         return merged;
       })
@@ -83,7 +91,7 @@ export function mergeLomCatalogWithCms(
   const posts = cmsState.posts
     .filter((post) => (options.includeDraftPosts ? true : post.status === 'published'))
     .map((post) => ({
-      ...post,
+      ...(options.includeEditors ? post : withoutEditors(post)),
       attachedSpaceIds: post.attachedSpaceIds.filter((spaceId) => activeSpaceIds.has(spaceId)),
     }));
 

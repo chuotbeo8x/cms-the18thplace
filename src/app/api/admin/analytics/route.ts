@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
-import { jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { jsonError, requireAdmin } from '@/lib/api-utils';
 import { isAnalyticsRange } from '@/lib/analytics';
 import { getAnalyticsReport, pruneOldAnalytics } from '@/lib/analytics-store';
 
 export async function GET(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'analytics');
+  if (gate.denied) return gate.denied;
 
   const range = new URL(req.url).searchParams.get('range') ?? '7d';
   if (!isAnalyticsRange(range)) {

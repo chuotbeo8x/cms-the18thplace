@@ -1,7 +1,8 @@
 import { extractVisitorIp } from '@/lib/api-utils';
 import { incrementsForEvent, isBotUserAgent, parseAnalyticsEvent } from '@/lib/analytics';
 import { recordAnalytics } from '@/lib/analytics-store';
-import { isAdminRequest } from '@/lib/auth';
+import { getAdminPrincipal } from '@/lib/auth';
+import { createRateLimiter } from '@/lib/rate-limit';
 
 /**
  * Nhận một lượt đếm từ web công khai (xem src/components/AnalyticsBeacon.tsx).
@@ -9,20 +10,7 @@ import { isAdminRequest } from '@/lib/auth';
  * Không lưu IP: IP chỉ dùng trong bộ nhớ vài chục giây để chặn gửi dồn dập.
  */
 
-const WINDOW_MS = 60_000;
-const MAX_EVENTS_PER_WINDOW = 60;
-const recent = new Map<string, { count: number; resetAt: number }>();
-
-function overLimit(key: string, now = Date.now()): boolean {
-  if (recent.size > 5000) recent.clear();
-  const entry = recent.get(key);
-  if (!entry || entry.resetAt <= now) {
-    recent.set(key, { count: 1, resetAt: now + WINDOW_MS });
-    return false;
-  }
-  entry.count += 1;
-  return entry.count > MAX_EVENTS_PER_WINDOW;
-}
+const overLimit = createRateLimiter(60_000, 60);
 
 const NO_CONTENT = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 
@@ -33,7 +21,7 @@ export async function POST(req: Request) {
 
   const userAgent = req.headers.get('user-agent');
   // Người quản trị đang đăng nhập và máy tìm kiếm không tính.
-  if (isBotUserAgent(userAgent) || isAdminRequest(req)) return NO_CONTENT();
+  if (isBotUserAgent(userAgent) || (await getAdminPrincipal(req))) return NO_CONTENT();
 
   const ip = extractVisitorIp(req) ?? 'unknown';
   if (overLimit(ip)) return NO_CONTENT();

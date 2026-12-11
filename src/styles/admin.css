@@ -338,6 +338,97 @@
   color: var(--admin-color-text-muted);
   font-size: var(--admin-font-size-sm);
 }
+/* Người quản trị và nhật ký hoạt động (Cài đặt) */
+.admin-users {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+.admin-users__row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--admin-space-3);
+  padding-block: var(--admin-space-3);
+  border-bottom: 1px solid var(--admin-color-border);
+}
+.admin-users__who {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-1);
+  min-width: 0;
+}
+.admin-users__name {
+  font-weight: var(--admin-font-weight-semibold);
+}
+.admin-users__you,
+.admin-users__email,
+.admin-users__meta {
+  color: var(--admin-color-text-muted);
+  font-size: var(--admin-font-size-sm);
+}
+.admin-users__you {
+  margin-inline-start: var(--admin-space-2);
+  font-weight: normal;
+}
+.admin-users__email {
+  overflow-wrap: anywhere;
+}
+.admin-users__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-space-2);
+}
+.admin-users__actions,
+.admin-users__footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--admin-space-2);
+}
+.admin-users__footer {
+  padding-top: var(--admin-space-3);
+}
+.admin-users__form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-4);
+}
+.admin-users__form p {
+  margin: 0;
+}
+.admin-audit {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.admin-audit__row {
+  display: grid;
+  gap: var(--admin-space-1);
+  padding-block: var(--admin-space-2);
+  border-bottom: 1px solid var(--admin-color-border);
+}
+.admin-audit__row:last-child {
+  border-bottom: 0;
+}
+@media (min-width: 720px) {
+  .admin-audit__row {
+    grid-template-columns: 150px minmax(0, 1fr);
+  }
+}
+.admin-audit__time,
+.admin-edited-by {
+  color: var(--admin-color-text-muted);
+  font-size: var(--admin-font-size-sm);
+  font-variant-numeric: tabular-nums;
+}
+.admin-edited-by {
+  margin: 0;
+}
 .admin-studio-host {
   min-width: 0;
 }

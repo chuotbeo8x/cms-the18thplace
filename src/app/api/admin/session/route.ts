@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
-import { isAdminRequest } from '@/lib/auth';
+import { getAdminPrincipal } from '@/lib/auth';
 
 export async function GET(req: Request) {
+  const viewer = await getAdminPrincipal(req);
   return NextResponse.json(
-    { authenticated: isAdminRequest(req) },
+    { authenticated: Boolean(viewer), viewer },
     { headers: { 'Cache-Control': 'no-store' } },
   );
 }

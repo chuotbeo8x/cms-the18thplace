@@ -4,6 +4,8 @@ import { useTranslations } from 'next-intl';
 import { Badge, PageHeader, Panel, QueryState, useAdminErrorMessage } from '@/components/admin/ui';
 import { formatDateTime } from '@/lib/format';
 import { useAdminWorkspace } from '../workspace/AdminWorkspace';
+import { AdminUsersPanel } from './AdminUsersPanel';
+import { AuditLogPanel } from './AuditLogPanel';
 
 /** Cài đặt: cho biết web đang lấy phòng từ đâu và lưu nội dung, ảnh ở đâu, bằng lời thường. */
 export function SettingsPage() {
@@ -62,6 +64,8 @@ export function SettingsPage() {
           </Panel>
         ) : null}
       </QueryState>
+      <AdminUsersPanel />
+      <AuditLogPanel />
     </>
   );
 }

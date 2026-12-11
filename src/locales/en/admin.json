@@ -7,7 +7,15 @@
     "emailPlaceholder": "admin@the18thplace.vn",
     "passwordLabel": "Password",
     "submit": "Sign in",
-    "backToSite": "Back to website"
+    "backToSite": "Back to website",
+    "introShared": "Enter the shared admin password.",
+    "sharedHint": "Leave empty to use the shared password.",
+    "forgotPassword": "Forgot password?",
+    "resetTitle": "Reset password",
+    "resetIntro": "Enter the email you sign in with. If it is on the admin list, you will get an email to set a new password.",
+    "resetSubmit": "Send reset email",
+    "resetSent": "If the email is on the list, a reset email has been sent. Check your spam folder too.",
+    "backToLogin": "Back to sign in"
   },
   "previewGate": {
     "title": "Please sign in",
@@ -71,7 +79,26 @@
     "package_too_large": "The package file is too large (500 KB at most).",
     "package_not_found": "This package is no longer available. Pick another one.",
     "analytics_unavailable": "Couldn't load the numbers. Please try again in a few minutes.",
-    "invalid_range": "That time range is not valid. Please pick another."
+    "invalid_range": "That time range is not valid. Please pick another.",
+    "forbidden": "Your account cannot do this.",
+    "not_your_post": "You can only edit drafts you wrote.",
+    "publish_not_allowed": "You can only save drafts. A content manager publishes posts.",
+    "too_many_attempts": "Too many tries. Try again in a few minutes.",
+    "account_login_disabled": "Email/Password sign-in is not turned on in Firebase.",
+    "account_login_unavailable": "The server is not ready for email sign-in yet.",
+    "account_locked": "This account is locked. Ask the owner to unlock it.",
+    "shared_password_off": "The shared password no longer works. Sign in with your email.",
+    "setup_done": "The owner account already exists.",
+    "setup_required": "Create the owner account before inviting people.",
+    "existing_account_password": "This email already has an account. Enter that account's password.",
+    "invalid_email": "That email does not look right.",
+    "invalid_role": "Pick a role.",
+    "password_too_short": "The password needs at least 8 characters.",
+    "email_taken": "This email is already on the list.",
+    "too_many_admins": "There are already 20 admins. Lock someone who no longer works here before inviting more.",
+    "invite_email_failed": "The email could not be sent. Try resending the invite later.",
+    "last_owner": "The website needs at least one owner.",
+    "cannot_lock_self": "You cannot lock your own account."
   },
   "kit": {
     "lightTitle": "Admin components: light",
@@ -150,7 +177,11 @@
     "openMenu": "Open menu",
     "closeMenu": "Close menu",
     "viewSite": "View website",
-    "navLabel": "Admin sections"
+    "navLabel": "Admin sections",
+    "signedInAs": "{name} · {role}",
+    "noAccessTitle": "You do not have access to this section",
+    "noAccessText": "Ask the owner if you need it.",
+    "noAccessBack": "Go to your sections"
   },
   "nav": {
     "rooms": "Rooms",
@@ -297,7 +328,8 @@
     "new": "New post",
     "status": {
       "published": "Published",
-      "draft": "Draft"
+      "draft": "Draft",
+      "awaiting": "Draft, waiting to publish"
     },
     "emptyTitle": "No posts yet.",
     "emptyDescription": "Press New post to start.",
@@ -319,7 +351,7 @@
       "cover": "Cover image",
       "body": "Post body",
       "status": "Status",
-      "statusHint": "Drafts are only visible to you, not on the website.",
+      "statusHint": "Drafts are not shown on the website.",
       "category": "Category",
       "categoryHint": "For example Guide, News.",
       "location": "Location",
@@ -337,7 +369,12 @@
     },
     "deleteTitle": "Delete \"{title}\"?",
     "deleteDescription": "The post will disappear from the website and can't be brought back.",
-    "deleteConfirm": "Delete for good"
+    "deleteConfirm": "Delete for good",
+    "writer": {
+      "draftOnly": "Your post is saved as a draft. A content manager will review and publish it.",
+      "readOnly": "You can only view this post. You can edit drafts you wrote.",
+      "saveDraft": "Save draft"
+    }
   },
   "brand": {
     "title": "General info",
@@ -1166,5 +1203,85 @@
     },
     "noRows": "No numbers in this range yet.",
     "footnote": "Views by signed-in admins and search engines are not counted. The site uses no cookies and keeps nothing that identifies a visitor."
+  },
+  "users": {
+    "title": "Admins",
+    "description": "Who can use the admin and what they can do.",
+    "roles": {
+      "owner": "Owner",
+      "editor": "Content manager",
+      "writer": "Writer"
+    },
+    "roleHints": {
+      "owner": "Can do everything, including inviting and locking people.",
+      "editor": "Edits rooms, posts and the theme, sees statistics. Cannot open Settings.",
+      "writer": "Writes posts and saves drafts. A content manager publishes them."
+    },
+    "status": {
+      "active": "Active",
+      "pending": "Waiting to set password",
+      "locked": "Locked"
+    },
+    "you": "(you)",
+    "lastLogin": "Last sign-in: {time}",
+    "roleLabel": "Role of {name}",
+    "roleField": "Role",
+    "moreActions": "More for {name}",
+    "resendInvite": "Resend invite",
+    "lock": "Lock account",
+    "unlock": "Unlock",
+    "lockTitle": "Lock {name}'s account?",
+    "lockText": "They are signed out at once and cannot open the admin until you unlock them. Their posts stay as they are.",
+    "aloneTitle": "It is just you for now",
+    "aloneText": "Invite people to work with you.",
+    "invite": "Invite someone",
+    "inviteIntro": "They will get an email to set their own password, then sign in with this email.",
+    "sendInvite": "Send invite",
+    "count": "{count} of up to {max} people",
+    "invited": "Invite sent to {email}",
+    "inviteResent": "Invite sent again to {email}",
+    "lockedDone": "{name}'s account is locked",
+    "unlockedDone": "{name} is unlocked",
+    "roleChanged": "{name} is now {role}",
+    "nameLabel": "Name",
+    "emailLabel": "Email",
+    "passwordLabel": "Password",
+    "passwordHint": "At least {min} characters.",
+    "setupIntro": "You are using the shared password. Create a personal owner account to invite people and see who changed what. After that, the shared password stops working.",
+    "setupSubmit": "Create owner account",
+    "loginNotReady": "Email sign-in is not turned on",
+    "loginNotReadyText": "Turn on Email/Password sign-in in Firebase and add FIREBASE_WEB_API_KEY on Vercel before inviting people.",
+    "editedBy": "Last edited by {name}",
+    "sharedActor": "Shared password",
+    "inviteEmailFailed": "{email} was added but the email could not be sent. Use \"Resend invite\" in their menu later."
+  },
+  "audit": {
+    "title": "Activity log",
+    "description": "Who published, unpublished or deleted posts, changed the theme, invited or locked people. Kept for {days} days.",
+    "empty": "No activity yet.",
+    "sharedActor": "Someone using the shared password",
+    "actions": {
+      "theme": {
+        "publish": "{who} published the theme \"{target}\""
+      },
+      "site": {
+        "update": "{who} edited the general information"
+      },
+      "room": {
+        "update": "{who} edited the room \"{target}\""
+      },
+      "post": {
+        "publish": "{who} published \"{target}\"",
+        "unpublish": "{who} moved \"{target}\" back to draft",
+        "delete": "{who} deleted \"{target}\""
+      },
+      "admin": {
+        "setup": "{who} created the owner account",
+        "invite": "{who} invited {target} as {detail}",
+        "role": "{who} made {target} {detail}",
+        "lock": "{who} locked {target}",
+        "unlock": "{who} unlocked {target}"
+      }
+    }
   }
 }

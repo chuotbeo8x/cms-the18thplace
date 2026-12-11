@@ -466,6 +466,12 @@ export interface StudioSnapshot {
   versionName?: string;
 }
 
+/** Người sửa một mục: mã và tên hiển thị lúc sửa. Không chứa email. */
+export interface EditorRef {
+  id: string;
+  name: string;
+}
+
 export interface RoomEditorialProfile {
   lomSpaceId: string;
   customTitle: string;
@@ -480,6 +486,8 @@ export interface RoomEditorialProfile {
   featured: boolean;
   sortOrder: number;
   updatedAt: string;
+  /** Người lưu lần cuối (chỉ trang quản trị thấy). */
+  updatedBy?: EditorRef;
 }
 
 export interface CmsPost {
@@ -498,6 +506,10 @@ export interface CmsPost {
   publishedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Người viết bài (chỉ trang quản trị thấy). */
+  createdBy?: EditorRef;
+  /** Người lưu lần cuối (chỉ trang quản trị thấy). */
+  updatedBy?: EditorRef;
 }
 
 export interface CmsState {

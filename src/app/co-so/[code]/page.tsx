@@ -7,7 +7,7 @@ import { isHeroFullBleedOverlay } from '@/components/blocks/types';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
-import { isAdminSession } from '@/lib/auth';
+import { getSessionPrincipal } from '@/lib/auth';
 import { buildDefaultLocationBlocks } from '@/lib/blocks/schema';
 import {
   resolveEffectiveFooterConfig,
@@ -57,7 +57,7 @@ export default async function LocationShowcasePage({
   if (lockedCode && code.trim().toUpperCase() !== lockedCode) {
     notFound();
   }
-  const allowDraft = sp.preview === 'draft' ? await isAdminSession() : false;
+  const allowDraft = sp.preview === 'draft' ? Boolean(await getSessionPrincipal()) : false;
 
   const [allData, scopedData] = await Promise.all([
     loadStorefrontData({ useDraft: allowDraft }),

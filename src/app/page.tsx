@@ -6,7 +6,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
 import { JsonLd } from '@/components/JsonLd';
-import { isAdminSession } from '@/lib/auth';
+import { getSessionPrincipal } from '@/lib/auth';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
   resolveEffectiveFooterConfig,
@@ -43,7 +43,7 @@ export default async function HomePage({
 }) {
   const sp = await searchParams;
   const wantsPreview = sp.preview === 'draft' || (sp.preview === 'version' && Boolean(sp.id));
-  const isAdmin = wantsPreview ? await isAdminSession() : false;
+  const isAdmin = wantsPreview ? Boolean(await getSessionPrincipal()) : false;
 
   const { catalog, cmsState, theme, isDraftPreview, isVersionPreview, lomUnavailable } =
     await loadStorefrontData({

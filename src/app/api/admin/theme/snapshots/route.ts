@@ -1,10 +1,12 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { handleGatewayError, jsonError, requireAdmin } from '@/lib/api-utils';
+import { editorRefOf } from '@/lib/admin-roles';
+import { recordAudit } from '@/lib/admin-users-store';
 import { getStudioWorkspaceData, restoreStudioSnapshot } from '@/lib/cms-store';
 
 export async function GET(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
 
   try {
     const workspace = await getStudioWorkspaceData();
@@ -18,8 +20,8 @@ export async function GET(req: Request) {
 }
 
 export async function POST(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
 
   let body: Record<string, unknown>;
   try {
@@ -42,6 +44,7 @@ export async function POST(req: Request) {
     }
 
     if (result.mode === 'publish') {
+      await recordAudit(editorRefOf(gate.principal), 'theme.publish', result.snapshot.versionName || result.snapshot.label);
       return NextResponse.json(
         {
           mode: 'publish',

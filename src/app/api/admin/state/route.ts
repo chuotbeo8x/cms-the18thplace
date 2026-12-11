@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, requireAdminOr401 } from '@/lib/api-utils';
+import { visiblePostsFor } from '@/lib/admin-roles';
+import { handleGatewayError, requireAdmin } from '@/lib/api-utils';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
 import {
   getCmsState,
@@ -12,8 +13,8 @@ import { getPublicSiteInfo } from '@/lib/site-url';
 import { BUILTIN_THEME_PACKAGES } from '@/theme-packages';
 
 export async function GET(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req);
+  if (gate.denied) return gate.denied;
 
   try {
     // Danh sách giao diện đọc trước: lần đầu nó tự tạo giao diện đầu tiên và ghi mã vào cấu hình web.
@@ -23,13 +24,15 @@ export async function GET(req: Request) {
       getCmsState(),
       getStudioWorkspaceData(),
     ]);
-    const merged = mergeLomCatalogWithCms(catalog, cmsState, { includeDraftPosts: true });
+    const merged = mergeLomCatalogWithCms(catalog, cmsState, { includeDraftPosts: true, includeEditors: true });
+    // Người viết bài chỉ thấy bài của mình.
+    merged.posts = visiblePostsFor(gate.principal, merged.posts);
     return NextResponse.json(
       {
         catalog: merged,
         siteConfig: cmsState.siteConfig,
         roomProfiles: cmsState.roomProfiles,
-        posts: cmsState.posts,
+        posts: visiblePostsFor(gate.principal, cmsState.posts),
         draft: workspace.draft,
         snapshots: workspace.snapshots,
         themeVersions: themeVersions.versions,
