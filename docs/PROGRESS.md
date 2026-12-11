@@ -4,9 +4,11 @@
 - Làm lần lượt gói 2 đến 7, mỗi gói một PR, kiểm tra trên máy xong thì gộp (bạn đồng ý ngày 11/12).
 
 ## Việc tiếp theo
-- Gói 3 chuyển nốt chữ còn viết cứng trong các màn hình admin (phòng, bài viết, Studio, thương hiệu) sang file ngôn ngữ, cùng lúc với khung admin mới.
+- Logo hiện vẫn nằm trong phần đầu trang của Giao diện; gói 4 chuyển sang Thông tin chung khi tách nội dung khỏi giao diện.
+- Chữ trong Theme Studio chuyển sang file ngôn ngữ ở gói 6.
 - Gói 4 đến 7 theo kế hoạch.
 
 ## Đã xong
+- 11/12/2026: Gói 3. Khung admin mới: thanh bên 5 mục (Phòng, Bài viết, Giao diện, Thông tin chung, Cài đặt), thành menu trên điện thoại, thu còn biểu tượng ở trang Giao diện. Mỗi mục là một trang riêng thay cho file 1.300 dòng. Phòng và Bài viết dạng danh sách kèm chi tiết, có tìm và nhãn trạng thái; ảnh phòng kéo để đổi thứ tự; xoá bài hỏi lại; rời trang khi chưa lưu thì hỏi lại. Thông tin chung chỉ còn tên, khẩu hiệu, liên hệ. Cài đặt nói bằng lời thường web lấy phòng và lưu nội dung ở đâu. Toàn bộ chữ các trang này nằm trong file ngôn ngữ.
 - 11/12/2026: Gói 2. Bộ thành phần dùng chung cho trang quản trị: nút, ô nhập, công tắc, chọn màu, ảnh, bộ ảnh, ô soạn bài, nhãn, khung, thông báo ngắn có Hoàn tác, hộp hỏi lại, trạng thái đang tải/trống/lỗi, danh sách kèm chi tiết. Cách gọi API và đổi lỗi thành câu dễ hiểu. Trang mẫu `/admin/ui-kit` (chỉ bản thử) bày mọi thành phần ở nền sáng và tối.
 - 11/12/2026: Gói 1. Tách CSS thành web, admin, Studio (không mất quy tắc nào, web công khai nhẹ hơn khoảng 20%). Thêm next-intl, file chữ vi và en, chuyển chữ của màn hình đăng nhập, đầu trang, các tab và trang chặn xem trước vào file. Thêm biến thiết kế admin (sáng và tối). Thêm `npm run check-i18n`, thư mục `docs/` và kiểm tra tự động trên GitHub.

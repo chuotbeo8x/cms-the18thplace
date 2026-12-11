@@ -1,6 +1,6 @@
-import Link from 'next/link';
 import { Lock } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
+import { ButtonLink, Panel } from '@/components/admin/ui';
 import { StudioPreviewClient } from '@/components/admin/StudioPreviewClient';
 import { isAdminSession } from '@/lib/auth';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
@@ -16,23 +16,17 @@ export default async function AdminStudioPreviewPage() {
   if (!authenticated) {
     const t = await getTranslations('admin.previewGate');
     return (
-      <div className="admin-shell" style={{ display: 'grid', placeItems: 'center', padding: '1.5rem' }}>
-        <div className="admin-panel" style={{ width: 'min(440px, 100%)', textAlign: 'center' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.6rem' }}>
-            <Lock size={18} aria-hidden="true" />
-            <h1 style={{ margin: 0, fontSize: '1.15rem' }}>{t('title')}</h1>
-          </div>
-          <p style={{ margin: '0 0 1.25rem', color: '#4b5563', fontSize: '0.88rem' }}>
-            {t('intro')}
-          </p>
-          <Link
-            href="/admin"
-            className="btn btn-primary"
-            style={{ background: '#143628', color: '#fff' }}
-          >
+      <div className="aui-root admin-login">
+        <Panel className="admin-login__panel">
+          <h1 className="admin-login__title">
+            <Lock size={20} aria-hidden="true" />
+            {t('title')}
+          </h1>
+          <p className="admin-login__intro">{t('intro')}</p>
+          <ButtonLink href="/admin" variant="primary">
             {t('goToLogin')}
-          </Link>
-        </div>
+          </ButtonLink>
+        </Panel>
       </div>
     );
   }

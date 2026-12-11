@@ -1,0 +1,201 @@
+'use client';
+
+import { useState, type FormEvent } from 'react';
+import { useTranslations } from 'next-intl';
+import {
+  Button,
+  ButtonLink,
+  Field,
+  FormGrid,
+  FormSection,
+  PageHeader,
+  Panel,
+  QueryState,
+  TextArea,
+  TextInput,
+  useAdminErrorMessage,
+  useToast,
+} from '@/components/admin/ui';
+import { adminSend } from '@/lib/admin-api';
+import { ADMIN_ROUTES } from '@/lib/admin-state';
+import type { SiteConfig } from '@/lib/types';
+import { useAdminWorkspace, useUnsavedChanges } from '../workspace/AdminWorkspace';
+
+const BRAND_FIELDS = ['brandName', 'tagline', 'contactPhone', 'contactEmail', 'contactAddress', 'footerNote'] as const;
+type BrandForm = Pick<SiteConfig, (typeof BRAND_FIELDS)[number]>;
+
+function formFromSite(site: SiteConfig): BrandForm {
+  return Object.fromEntries(BRAND_FIELDS.map((key) => [key, site[key] ?? ''])) as BrandForm;
+}
+
+/** Thông tin chung: tên, khẩu hiệu, liên hệ. Ảnh bìa và câu chuyện sửa ở trang Giao diện. */
+export function BrandPage() {
+  const t = useTranslations('admin.brand');
+  const { data, loading, error, reload } = useAdminWorkspace();
+  const errorMessage = useAdminErrorMessage();
+
+  return (
+    <>
+      <PageHeader title={t('title')} description={t('description')} />
+      <QueryState
+        loading={loading && !data}
+        error={!data && error ? errorMessage(error) : null}
+        onRetry={() => void reload()}
+        skeletonLines={5}
+      >
+        {data ? <BrandForm key={data.siteConfig.updatedAt} site={data.siteConfig} /> : null}
+      </QueryState>
+    </>
+  );
+}
+
+function BrandForm({ site }: { site: SiteConfig }) {
+  const t = useTranslations('admin.brand');
+  const tCommon = useTranslations('common');
+  const toast = useToast();
+  const errorMessage = useAdminErrorMessage();
+  const { patch } = useAdminWorkspace();
+  const [saved, setSaved] = useState(() => formFromSite(site));
+  const [form, setForm] = useState(saved);
+  const [saving, setSaving] = useState(false);
+  const [showErrors, setShowErrors] = useState(false);
+  const dirty = JSON.stringify(form) !== JSON.stringify(saved);
+  useUnsavedChanges('brand', dirty);
+  const nameMissing = !form.brandName.trim();
+
+  const update = (key: keyof BrandForm, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  async function handleSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (nameMissing) {
+      setShowErrors(true);
+      return;
+    }
+    setSaving(true);
+    try {
+      const result = await adminSend<{ siteConfig: SiteConfig }>('/api/admin/theme', 'PUT', {
+        mode: 'brand',
+        siteConfig: form,
+      });
+      setSaved(form);
+      // Cập nhật dữ liệu chung để thanh trên cùng hiện tên mới ngay.
+      patch({ siteConfig: result.siteConfig });
+      toast.success(tCommon('status.saved'));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Panel>
+      <form className="admin-form" onSubmit={handleSubmit} noValidate>
+        <FormSection title={t('sections.identity')}>
+          <FormGrid>
+            <Field label={t('fields.name')} error={showErrors && nameMissing ? t('errors.nameRequired') : undefined}>
+              {(ids) => (
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  invalid={ids.invalid}
+                  maxLength={100}
+                  value={form.brandName}
+                  onChange={(event) => update('brandName', event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t('fields.tagline')} hint={t('fields.taglineHint')} optional>
+              {(ids) => (
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  maxLength={160}
+                  value={form.tagline}
+                  onChange={(event) => update('tagline', event.target.value)}
+                />
+              )}
+            </Field>
+          </FormGrid>
+          <p className="admin-footnote">
+            {t.rich('themeNote', {
+              link: (chunks) => (
+                <ButtonLink href={ADMIN_ROUTES.theme} variant="ghost" size="sm">
+                  {chunks}
+                </ButtonLink>
+              ),
+            })}
+          </p>
+        </FormSection>
+
+        <FormSection title={t('sections.contact')} description={t('sections.contactHint')}>
+          <FormGrid>
+            <Field label={t('fields.phone')} optional>
+              {(ids) => (
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel"
+                  maxLength={40}
+                  value={form.contactPhone}
+                  onChange={(event) => update('contactPhone', event.target.value)}
+                />
+              )}
+            </Field>
+            <Field label={t('fields.email')} optional>
+              {(ids) => (
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  type="email"
+                  inputMode="email"
+                  autoComplete="email"
+                  maxLength={120}
+                  value={form.contactEmail}
+                  onChange={(event) => update('contactEmail', event.target.value)}
+                />
+              )}
+            </Field>
+          </FormGrid>
+          <Field label={t('fields.address')} optional>
+            {(ids) => (
+              <TextInput
+                id={ids.id}
+                describedBy={ids.describedBy}
+                autoComplete="street-address"
+                maxLength={240}
+                value={form.contactAddress}
+                onChange={(event) => update('contactAddress', event.target.value)}
+              />
+            )}
+          </Field>
+          <Field label={t('fields.footerNote')} hint={t('fields.footerNoteHint')} optional>
+            {(ids) => (
+              <TextArea
+                id={ids.id}
+                describedBy={ids.describedBy}
+                rows={2}
+                maxLength={240}
+                value={form.footerNote}
+                onChange={(event) => update('footerNote', event.target.value)}
+              />
+            )}
+          </Field>
+        </FormSection>
+
+        <div className="admin-form__actions">
+          <Button type="submit" variant="primary" loading={saving} disabled={!dirty}>
+            {tCommon('actions.save')}
+          </Button>
+          {dirty ? (
+            <Button variant="ghost" onClick={() => setForm(saved)} disabled={saving}>
+              {tCommon('actions.cancel')}
+            </Button>
+          ) : null}
+        </div>
+      </form>
+    </Panel>
+  );
+}

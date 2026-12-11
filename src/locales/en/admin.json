@@ -1,33 +1,18 @@
 {
   "login": {
-    "title": "CMS & Multi-Theme Admin",
-    "intro": "Sign in to write introduction posts, polish content for rooms synced from LOM and customise the theme.",
-    "devPasswordHint": "Local development: the default password is <code>{password}</code> (or the <code>{envName}</code> variable).",
-    "emailLabel": "Firebase Admin account email",
+    "title": "Sign in to admin",
+    "intro": "Sign in to edit rooms, posts and the website theme.",
+    "devPasswordHint": "When running locally: the password is <code>{password}</code> (change it with <code>{envName}</code>).",
+    "emailLabel": "Email",
     "emailPlaceholder": "admin@the18thplace.vn",
-    "passwordLabel": "Admin password",
+    "passwordLabel": "Password",
     "submit": "Sign in",
-    "failed": "Sign-in failed.",
-    "networkError": "Couldn't reach the CMS.",
-    "backToSite": "← Back to the public booking site"
-  },
-  "header": {
-    "title": "Introduction CMS & Multi-Theme — Connected to LOM",
-    "catalogVersion": "One-way sync from LOM · Catalog version: <code>{version}</code>",
-    "reload": "Reload from LOM",
-    "openSite": "Open public website"
-  },
-  "lockNotice": "<strong>Locked rules:</strong> The CMS can't create or delete rooms or change prices. Every room comes from the LOM catalogue that is on sale; the CMS only adds descriptions, photos and SEO to real rooms.",
-  "tabs": {
-    "rooms": "1. Rooms from LOM ({count})",
-    "posts": "2. Introduction posts ({count})",
-    "themes": "3. Visual Theme & Block Studio",
-    "brand": "4. Brand & LOM connection"
+    "backToSite": "Back to website"
   },
   "previewGate": {
-    "title": "Not signed in to the CMS",
-    "intro": "The live Studio preview is only available after you sign in with a CMS admin account.",
-    "goToLogin": "Sign in to the CMS"
+    "title": "Please sign in",
+    "intro": "The theme preview only opens after you sign in to admin.",
+    "goToLogin": "Sign in"
   },
   "ui": {
     "working": "Working...",
@@ -69,7 +54,13 @@
     "invalid_request": "Something in the form isn't right. Check the fields and save again.",
     "invalid_post_input": "A post needs a title and some content.",
     "auth_not_configured": "Sign-in isn't set up for this admin yet.",
-    "invalid_credentials": "The email or password isn't right."
+    "invalid_credentials": "The email or password isn't right.",
+    "internal_error": "Something went wrong. Please try again in a few minutes.",
+    "invalid_attached_space": "One of the chosen rooms is no longer in LOM. Untick it and save again.",
+    "invalid_location_code": "The chosen location is no longer in LOM. Pick it again and save.",
+    "room_not_in_lom_catalog": "This room is no longer for sale in LOM, so it can't be saved.",
+    "missing_snapshot_id": "No saved version was chosen to restore.",
+    "snapshot_not_found": "That saved version is no longer available."
   },
   "kit": {
     "lightTitle": "Admin components: light",
@@ -126,5 +117,177 @@
     "confirmTitle": "Delete this post?",
     "confirmText": "The post will disappear from the website and can't be brought back.",
     "confirmAction": "Delete for good"
+  },
+  "unsaved": {
+    "title": "Discard unsaved changes?",
+    "description": "You have changes that aren't saved. If you leave now, they'll be lost.",
+    "discard": "Discard changes"
+  },
+  "shell": {
+    "role": "Admin",
+    "skipToContent": "Skip to content",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "viewSite": "View website",
+    "navLabel": "Admin sections"
+  },
+  "nav": {
+    "rooms": "Rooms",
+    "posts": "Posts",
+    "theme": "Theme",
+    "brand": "General info",
+    "settings": "Settings"
+  },
+  "theme": {
+    "title": "Theme"
+  },
+  "rooms": {
+    "title": "Rooms",
+    "lockNotice": "Room names, prices and capacity come from LOM. To change them, edit them in LOM.",
+    "reload": "Reload rooms",
+    "listLabel": "Room list",
+    "listMeta": "{price}/night · {guests} guests",
+    "hasContent": "Has content",
+    "noContent": "Not yet",
+    "emptyTitle": "No rooms yet.",
+    "emptyDescription": "Rooms open for booking in LOM show up here by themselves.",
+    "archivedNote": "{count} rooms are no longer for sale in LOM, so they're hidden from the website. Their content is kept for when they reopen.",
+    "saved": "Saved the content for {name}",
+    "viewRoom": "View room page",
+    "discard": "Discard changes",
+    "facts": {
+      "code": "Room code",
+      "price": "Weekday / weekend price",
+      "priceValue": "{weekday} / {weekend}",
+      "guests": "Guests",
+      "guestsValue": "{included} included, up to {max}",
+      "fees": "Extra guest / cleaning fee",
+      "feesValue": "{extra} / {cleaning}"
+    },
+    "sections": {
+      "intro": "Introduction",
+      "photos": "Photos and video",
+      "photosHint": "The first photo is the room's main photo.",
+      "listing": "Order on the website",
+      "search": "In Google search",
+      "searchHint": "Leave empty to use the room's name and description."
+    },
+    "fields": {
+      "title": "Name on the website",
+      "titleHint": "Leave empty to use the name from LOM.",
+      "subtitle": "Short intro line",
+      "highlights": "Highlights",
+      "highlightsHint": "One point per line.",
+      "description": "Description",
+      "video": "Video link",
+      "videoHint": "For example a YouTube link.",
+      "featured": "Show at the top of the room list",
+      "featuredHint": "Featured rooms show before the others.",
+      "sortOrder": "Order",
+      "sortOrderHint": "Lower numbers show first.",
+      "slug": "Page address",
+      "slugHint": "The end of the page address, for example garden-room.",
+      "seoTitle": "Title in Google",
+      "seoDescription": "Description in Google"
+    }
+  },
+  "posts": {
+    "title": "Posts",
+    "description": "Introductions and guides for guests.",
+    "listLabel": "Post list",
+    "new": "New post",
+    "status": {
+      "published": "Published",
+      "draft": "Draft"
+    },
+    "emptyTitle": "No posts yet.",
+    "emptyDescription": "Press New post to start.",
+    "editTitle": "Edit post",
+    "newTitle": "New post",
+    "viewPost": "View on website",
+    "saved": "Post saved",
+    "deleted": "Post deleted",
+    "sections": {
+      "content": "Content",
+      "publishing": "Publishing",
+      "search": "In Google search",
+      "searchHint": "Leave empty to use the post's title and summary."
+    },
+    "fields": {
+      "title": "Title",
+      "excerpt": "Summary",
+      "excerptHint": "One or two sentences shown in the post list.",
+      "cover": "Cover image",
+      "body": "Post body",
+      "status": "Status",
+      "statusHint": "Drafts are only visible to you, not on the website.",
+      "category": "Category",
+      "categoryHint": "For example Guide, News.",
+      "location": "Location",
+      "allLocations": "All locations",
+      "rooms": "Rooms suggested at the end",
+      "roomsHint": "Readers can book these rooms right after reading.",
+      "slug": "Page address",
+      "slugHint": "Leave empty to make one from the title.",
+      "seoTitle": "Title in Google",
+      "seoDescription": "Description in Google"
+    },
+    "errors": {
+      "titleRequired": "The post needs a title.",
+      "bodyRequired": "The post needs some content."
+    },
+    "deleteTitle": "Delete \"{title}\"?",
+    "deleteDescription": "The post will disappear from the website and can't be brought back.",
+    "deleteConfirm": "Delete for good"
+  },
+  "brand": {
+    "title": "General info",
+    "description": "Your name, tagline and how guests can reach you.",
+    "sections": {
+      "identity": "Name and tagline",
+      "contact": "Contact",
+      "contactHint": "Shown at the bottom of every page."
+    },
+    "fields": {
+      "name": "Business name",
+      "tagline": "Tagline",
+      "taglineHint": "A short line shown under the name.",
+      "phone": "Phone number",
+      "email": "Email",
+      "address": "Address",
+      "footerNote": "Footer note",
+      "footerNoteHint": "For example check-in hours or a greeting."
+    },
+    "errors": {
+      "nameRequired": "Please enter a business name."
+    },
+    "themeNote": "The homepage cover, headline and story are edited in <link>Theme</link>."
+  },
+  "settings": {
+    "title": "Settings",
+    "description": "Where the website gets its rooms and keeps its content.",
+    "rooms": {
+      "label": "Rooms",
+      "live": "Coming from LOM",
+      "demo": "Using sample data",
+      "liveNote": "Updated at {time}",
+      "demoNote": "Not connected to LOM yet, so guests can't make real bookings."
+    },
+    "location": {
+      "label": "Location",
+      "none": "None yet"
+    },
+    "content": {
+      "label": "Where content is kept",
+      "cloud": "Firebase",
+      "local": "On the web server",
+      "localNote": "Content may be lost when the website updates. Turn on Firebase before real use."
+    },
+    "images": {
+      "label": "Where photos are kept",
+      "cloud": "Firebase",
+      "local": "On the web server",
+      "localNote": "Uploaded photos may be lost when the website updates."
+    }
   }
 }

@@ -2,6 +2,14 @@
 
 Mới nhất ở trên cùng.
 
+## 11/12/2026: Khung admin mới (gói 3)
+- **Mỗi mục một đường dẫn riêng** (`/admin`, `/admin/bai-viet`, `/admin/giao-dien`, `/admin/thong-tin`, `/admin/cai-dat`) thay cho các tab trong một trang.
+  - Lý do: nút Quay lại của trình duyệt dùng được, gửi link thẳng tới một mục được, mỗi trang là một file nhỏ.
+  - Dữ liệu vẫn tải một lần ở khung chung rồi dùng lại khi chuyển trang, để không tải lại phòng từ LOM mỗi lần bấm.
+- **Bài viết mới mặc định là Nháp**, không còn chữ mẫu và ảnh mẫu sẵn trong bài, để tránh đăng nhầm bài dở lên web.
+- **Bỏ mã phiên bản dữ liệu và chữ kỹ thuật (Firestore, Storage bucket) khỏi màn hình.** Trang Cài đặt chỉ nói bằng lời thường.
+- **Ảnh bìa, tiêu đề lớn, câu chuyện chỉ sửa ở Giao diện**, không còn trùng ở Thông tin chung.
+
 ## 11/12/2026: Bộ thành phần dùng chung (gói 2)
 - **Tự viết thành phần nhỏ trên CSS thuần và biến `--admin-*`**, không cài thư viện giao diện.
   - Lý do: dự án đang dùng CSS thuần, số thành phần cần ít; không thêm thư viện thì không thêm chi phí tải và bảo trì.
