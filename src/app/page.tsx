@@ -1,9 +1,11 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageBlockRenderer } from '@/components/blocks/PageBlockRenderer';
 import { isHeroFullBleedOverlay } from '@/components/blocks/types';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import { JsonLd } from '@/components/JsonLd';
 import { isAdminSession } from '@/lib/auth';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
@@ -11,8 +13,28 @@ import {
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
+import { buildPageMetadata } from '@/lib/page-metadata';
+import { buildLodgingJsonLd, resolveSiteSeo } from '@/lib/seo';
+import { getPublicSiteInfo } from '@/lib/site-url';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata({
+  searchParams,
+}: {
+  searchParams: Promise<{ preview?: string }>;
+}): Promise<Metadata> {
+  const sp = await searchParams;
+  const { cmsState } = await loadStorefrontData();
+  const site = cmsState.siteConfig;
+  const seo = resolveSiteSeo(site);
+  return buildPageMetadata({
+    site,
+    path: '/',
+    absoluteTitle: seo.title,
+    noIndex: Boolean(sp.preview),
+  });
+}
 
 export default async function HomePage({
   searchParams,
@@ -94,6 +116,16 @@ export default async function HomePage({
           variant="solid"
         />
       )}
+
+      {!isDraftPreview && !isVersionPreview ? (
+        <JsonLd
+          data={buildLodgingJsonLd({
+            site: siteConfig,
+            location: catalog.locations.length === 1 ? catalog.locations[0] : null,
+            baseUrl: getPublicSiteInfo().baseUrl,
+          })}
+        />
+      ) : null}
 
       <main>
         <PageBlockRenderer

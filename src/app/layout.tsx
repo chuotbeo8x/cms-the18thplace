@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Lora } from "next/font/google";
 import { getLocale } from "next-intl/server";
+import { defaultCmsState } from "@/lib/cms-store";
+import { getCmsStateForRequest } from "@/lib/page-data";
+import { buildRootMetadata } from "@/lib/page-metadata";
 // Chỉ kiểu dáng của web công khai. Admin và Studio nạp file riêng trong src/app/admin/layout.tsx.
 import "@/styles/site.css";
 
@@ -18,14 +21,17 @@ const beVietnamPro = Be_Vietnam_Pro({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "The 18th Place — Hệ thống đặt phòng & trải nghiệm bản địa",
-    template: "%s | The 18th Place",
-  },
-  description:
-    "Khám phá hệ thống phòng nghỉ đồng bộ trực tiếp từ LOM với giá theo ngày thực tế, cuối tuần, ưu đãi lễ hội và đặt phòng giữ chỗ nhanh.",
-};
+/** Tiêu đề, mô tả, ảnh chia sẻ chung lấy theo Thông tin chung (xem src/lib/page-metadata.ts). */
+export async function generateMetadata(): Promise<Metadata> {
+  let site;
+  try {
+    site = (await getCmsStateForRequest()).siteConfig;
+  } catch (err) {
+    console.error('[cms] Failed to load site info for metadata:', err);
+    site = defaultCmsState().siteConfig;
+  }
+  return buildRootMetadata(site);
+}
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const locale = await getLocale();

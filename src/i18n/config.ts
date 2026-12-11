@@ -8,8 +8,8 @@ export type AppLocale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: AppLocale = 'vi';
 
-/** Mỗi namespace là một file JSON trong src/locales/<mã>/. */
-export const MESSAGE_NAMESPACES = ['common', 'admin'] as const;
+/** Mỗi namespace là một file JSON trong src/locales/<mã>/. `storefront` là chữ của web công khai. */
+export const MESSAGE_NAMESPACES = ['common', 'admin', 'storefront'] as const;
 export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];
 
 /** Các cơ sở đều ở Việt Nam; đặt cố định để giờ hiển thị giống nhau giữa máy chủ và trình duyệt. */

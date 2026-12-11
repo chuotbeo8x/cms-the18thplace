@@ -1,4 +1,6 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { getTranslations } from 'next-intl/server';
 import { RoomCard } from '@/components/RoomCard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
@@ -8,8 +10,20 @@ import {
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
 import { loadStorefrontData } from '@/lib/page-data';
+import { buildPageMetadata } from '@/lib/page-metadata';
 
 export const dynamic = 'force-dynamic';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const [{ cmsState }, t] = await Promise.all([loadStorefrontData(), getTranslations('storefront.seo.rooms')]);
+  const site = cmsState.siteConfig;
+  return buildPageMetadata({
+    site,
+    path: '/phong',
+    title: t('title'),
+    description: t('description', { brand: site.brandName }),
+  });
+}
 
 export default async function RoomsCatalogPage({
   searchParams,

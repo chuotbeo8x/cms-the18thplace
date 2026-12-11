@@ -45,6 +45,12 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Thêm ô sửa cho một loại khối | Khai báo trong `BLOCK_FIELDS`, nhãn ở `admin.blocks.types.<loại>.fields.<key>` (hoặc `admin.blocks.fields.<key>` dùng chung). Không viết JSX riêng cho từng khối | `src/components/admin/studio/block-fields.ts` |
 | Tên, mô tả, kiểu của khối và bố cục đầu/chân trang | Chỉ để mã trong code (`BLOCK_REGISTRY`, `HEADER_LAYOUT_IDS`, `FOOTER_LAYOUT_IDS`); chữ ở `admin.blocks.types.*` và `admin.studio.header/footer.layouts.*` | `src/lib/blocks/registry.ts`, `src/lib/chrome-config.ts` |
 | Danh sách kéo thả trong một khối (câu hỏi, ảnh, mục menu) | `SortableNestedList` (có `max`, nút lên/xuống cho người dùng bàn phím) | `src/components/admin/studio/SortableNestedList.tsx` |
+| Tiêu đề, mô tả, ảnh chia sẻ của một trang công khai | `generateMetadata` gọi `buildPageMetadata({ site, path, ... })`. Layout gốc dùng `buildRootMetadata`. Không tự viết `openGraph` ở từng trang | `src/lib/page-metadata.ts` |
+| Tiêu đề, mô tả, ảnh mặc định của web | `resolveSiteSeo(site)`; rút gọn đoạn văn bằng `clipText` | `src/lib/seo.ts` |
+| Dữ liệu cho Google (JSON-LD) | `<JsonLd data={buildLodgingJsonLd(...)} />` hoặc `buildRoomJsonLd`; không tự chèn thẻ script | `src/components/JsonLd.tsx`, `src/lib/seo.ts` |
+| Địa chỉ web và có mở cho Google không | `getPublicSiteInfo()` (đọc `SITE_URL`, `VERCEL_*`) | `src/lib/site-url.ts` |
+| Chữ trên web công khai | `getTranslations('storefront')`, file `storefront.json` | `src/locales/<ngôn ngữ>/storefront.json` |
+| Dữ liệu web trong một lần tải trang | `getCmsStateForRequest()` và `loadStorefrontData()` (gọi nhiều lần trong một lần tải chỉ đọc một lần) | `src/lib/page-data.ts` |
 | Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 
 ## Biến thiết kế của trang quản trị

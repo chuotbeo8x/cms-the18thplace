@@ -1,0 +1,15 @@
+{
+  "seo": {
+    "rooms": {
+      "title": "Rooms",
+      "description": "See the rooms at {brand}, nightly prices and book directly."
+    },
+    "posts": {
+      "title": "Stories",
+      "description": "Stories, guides and travel tips from {brand}."
+    },
+    "roomNotFound": "Room not found",
+    "postNotFound": "Story not found",
+    "locationNotFound": "Location not found"
+  }
+}

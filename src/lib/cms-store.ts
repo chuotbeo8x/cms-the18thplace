@@ -19,6 +19,7 @@ import {
 import { sanitizeUrl, slugifyVi } from './format';
 import { DEMO_SPACE_DL_201_ID, DEMO_SPACE_HN_101_ID, DEMO_SPACE_HN_102_ID } from './lom-client';
 import { DEFAULT_HOMEPAGE_SECTIONS, DEFAULT_THEME_SETTINGS, sanitizeThemeSettings } from './themes';
+import { sanitizeSiteSeo } from './seo';
 import {
   applyDesignToSite,
   designFromSite,
@@ -100,6 +101,13 @@ function mergeDefinedSitePatch(base: SiteConfig, patch?: SiteConfigPatch): SiteC
     sections,
     updatedAt: typeof cleanPatch.updatedAt === 'string' ? cleanPatch.updatedAt : base.updatedAt,
   };
+
+  // Phần "Hiện trên Google" thuộc về web: lấy bản mới nếu có, luôn làm sạch.
+  if (patch.seo !== undefined || base.seo !== undefined) {
+    out.seo = sanitizeSiteSeo(patch.seo !== undefined ? patch.seo : base.seo);
+  } else {
+    delete out.seo;
+  }
 
   const activeId = sanitizeVersionId(out.activeThemeVersionId);
   if (activeId) out.activeThemeVersionId = activeId;

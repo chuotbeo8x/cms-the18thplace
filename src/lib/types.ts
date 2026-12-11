@@ -372,7 +372,22 @@ export interface SiteConfig {
   footerConfig?: SiteFooterConfig;
   /** Giao diện đang dùng trên web (xem ThemeVersion). */
   activeThemeVersionId?: string;
+  /** Cách web hiện trên Google và khi chia sẻ link. Thuộc về web, không đi theo giao diện. */
+  seo?: SiteSeoSettings;
   updatedAt: string;
+}
+
+/** Loại cơ sở báo cho Google. */
+export type PropertyKind = 'hotel' | 'resort';
+
+/** Phần "Hiện trên Google" ở Thông tin chung. Ô trống thì lấy theo tên, khẩu hiệu và ảnh bìa. */
+export interface SiteSeoSettings {
+  title: string;
+  description: string;
+  shareImageUrl: string;
+  propertyKind: PropertyKind;
+  /** Mã trong thẻ xác minh HTML của Google Search Console. */
+  googleVerification: string;
 }
 
 /**

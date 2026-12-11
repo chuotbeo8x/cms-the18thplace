@@ -1,0 +1,15 @@
+{
+  "seo": {
+    "rooms": {
+      "title": "Phòng nghỉ",
+      "description": "Xem các phòng của {brand}, giá theo từng đêm và đặt phòng trực tiếp."
+    },
+    "posts": {
+      "title": "Bài viết",
+      "description": "Câu chuyện, cẩm nang và kinh nghiệm nghỉ dưỡng từ {brand}."
+    },
+    "roomNotFound": "Không tìm thấy phòng",
+    "postNotFound": "Không tìm thấy bài viết",
+    "locationNotFound": "Không tìm thấy cơ sở"
+  }
+}

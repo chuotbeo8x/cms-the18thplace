@@ -15,6 +15,13 @@ export interface StorageDiagnostics {
   storageBucket: string | null;
 }
 
+/** Địa chỉ web và việc web đã mở cho Google chưa (đọc trên máy chủ, xem site-url.ts). */
+export interface PublicSiteStatus {
+  baseUrl: string;
+  siteUrl: string | null;
+  indexable: boolean;
+}
+
 /** Dữ liệu GET /api/admin/state trả về: mọi trang quản trị dùng chung một bản. */
 export interface AdminStatePayload {
   catalog: MergedCatalogResult;
@@ -25,6 +32,7 @@ export interface AdminStatePayload {
   activeThemeVersionId?: string;
   themePackages?: BuiltinThemePackage[];
   storage?: StorageDiagnostics;
+  publicSite?: PublicSiteStatus;
 }
 
 /** Đường dẫn các trang quản trị: một nơi duy nhất, không viết lại ở từng màn hình. */

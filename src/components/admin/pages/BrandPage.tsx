@@ -18,14 +18,18 @@ import {
 } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
 import { ADMIN_ROUTES } from '@/lib/admin-state';
-import type { SiteConfig } from '@/lib/types';
+import { parseGoogleVerification, sanitizeSiteSeo } from '@/lib/seo';
+import type { MergedCatalogResult, SiteConfig, SiteSeoSettings } from '@/lib/types';
+import type { PublicSiteStatus } from '@/lib/admin-state';
 import { useAdminWorkspace, useUnsavedChanges } from '../workspace/AdminWorkspace';
+import { isVerificationInvalid, SeoSection } from './SeoSection';
 
 const BRAND_FIELDS = ['brandName', 'tagline', 'contactPhone', 'contactEmail', 'contactAddress', 'footerNote'] as const;
-type BrandForm = Pick<SiteConfig, (typeof BRAND_FIELDS)[number]>;
+type BrandForm = Pick<SiteConfig, (typeof BRAND_FIELDS)[number]> & { seo: SiteSeoSettings };
 
 function formFromSite(site: SiteConfig): BrandForm {
-  return Object.fromEntries(BRAND_FIELDS.map((key) => [key, site[key] ?? ''])) as BrandForm;
+  const text = Object.fromEntries(BRAND_FIELDS.map((key) => [key, site[key] ?? '']));
+  return { ...text, seo: sanitizeSiteSeo(site.seo) } as BrandForm;
 }
 
 /** Thông tin chung: tên, khẩu hiệu, liên hệ. Ảnh bìa và câu chuyện sửa ở trang Giao diện. */
@@ -43,13 +47,28 @@ export function BrandPage() {
         onRetry={() => void reload()}
         skeletonLines={5}
       >
-        {data ? <BrandForm key={data.siteConfig.updatedAt} site={data.siteConfig} /> : null}
+        {data ? (
+          <BrandForm
+            key={data.siteConfig.updatedAt}
+            site={data.siteConfig}
+            status={data.publicSite}
+            catalog={data.catalog}
+          />
+        ) : null}
       </QueryState>
     </>
   );
 }
 
-function BrandForm({ site }: { site: SiteConfig }) {
+function BrandForm({
+  site,
+  status,
+  catalog,
+}: {
+  site: SiteConfig;
+  status?: PublicSiteStatus;
+  catalog?: MergedCatalogResult;
+}) {
   const t = useTranslations('admin.brand');
   const tCommon = useTranslations('common');
   const toast = useToast();
@@ -62,22 +81,30 @@ function BrandForm({ site }: { site: SiteConfig }) {
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
   useUnsavedChanges('brand', dirty);
   const nameMissing = !form.brandName.trim();
+  const hasErrors = nameMissing || isVerificationInvalid(form.seo.googleVerification);
 
-  const update = (key: keyof BrandForm, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+  const update = (key: (typeof BRAND_FIELDS)[number], value: string) =>
+    setForm((prev) => ({ ...prev, [key]: value }));
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
-    if (nameMissing) {
+    if (hasErrors) {
       setShowErrors(true);
       return;
     }
     setSaving(true);
+    // Người dùng có thể dán cả thẻ xác minh: chỉ giữ phần mã.
+    const toSave: BrandForm = {
+      ...form,
+      seo: { ...form.seo, googleVerification: parseGoogleVerification(form.seo.googleVerification) },
+    };
     try {
       const result = await adminSend<{ siteConfig: SiteConfig }>('/api/admin/theme', 'PUT', {
         mode: 'brand',
-        siteConfig: form,
+        siteConfig: toSave,
       });
-      setSaved(form);
+      setSaved(toSave);
+      setForm(toSave);
       // Cập nhật dữ liệu chung để thanh trên cùng hiện tên mới ngay.
       patch({ siteConfig: result.siteConfig });
       toast.success(tCommon('status.saved'));
@@ -184,6 +211,15 @@ function BrandForm({ site }: { site: SiteConfig }) {
             )}
           </Field>
         </FormSection>
+
+        <SeoSection
+          site={{ ...site, ...form }}
+          seo={form.seo}
+          onChange={(seo) => setForm((prev) => ({ ...prev, seo }))}
+          status={status}
+          catalog={catalog}
+          showErrors={showErrors}
+        />
 
         <div className="admin-form__actions">
           <Button type="submit" variant="primary" loading={saving} disabled={!dirty}>

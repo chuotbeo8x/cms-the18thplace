@@ -1351,3 +1351,64 @@
   min-height: var(--admin-touch-target);
   accent-color: var(--admin-color-primary);
 }
+
+/* Xem trước "Hiện trên Google" ở Thông tin chung */
+.admin-seo-preview {
+  display: grid;
+  gap: var(--admin-space-4);
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  margin-top: var(--admin-space-4);
+}
+.admin-seo-preview__card {
+  margin: 0;
+  padding: var(--admin-space-4);
+  border: 1px solid var(--admin-color-border);
+  border-radius: var(--admin-radius-card);
+  background: var(--admin-color-surface);
+  min-width: 0;
+}
+.admin-seo-preview__label {
+  margin-bottom: var(--admin-space-3);
+  font-size: var(--admin-font-size-xs);
+  font-weight: var(--admin-font-weight-semibold);
+  color: var(--admin-color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.admin-seo-preview__image {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1.91 / 1;
+  object-fit: cover;
+  border-radius: var(--admin-radius-control);
+  margin-bottom: var(--admin-space-3);
+  background: var(--admin-color-surface-muted);
+}
+.admin-seo-preview__host {
+  margin: 0;
+  font-size: var(--admin-font-size-xs);
+  color: var(--admin-color-text-muted);
+  overflow-wrap: anywhere;
+}
+.admin-seo-preview__title {
+  margin: var(--admin-space-1) 0;
+  font-size: var(--admin-font-size-md);
+  font-weight: var(--admin-font-weight-semibold);
+  color: var(--admin-color-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.admin-seo-preview__card--social .admin-seo-preview__title {
+  color: var(--admin-color-text);
+}
+.admin-seo-preview__text {
+  margin: 0;
+  font-size: var(--admin-font-size-sm);
+  color: var(--admin-color-text);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

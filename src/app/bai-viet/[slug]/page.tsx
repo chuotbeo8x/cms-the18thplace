@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
 import { RoomCard } from '@/components/RoomCard';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
@@ -12,6 +13,8 @@ import {
 } from '@/lib/chrome-config';
 import { formatIsoDateVi } from '@/lib/format';
 import { loadStorefrontData } from '@/lib/page-data';
+import { buildPageMetadata } from '@/lib/page-metadata';
+import { clipText } from '@/lib/seo';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,13 +24,21 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const { catalog } = await loadStorefrontData();
+  const { catalog, cmsState } = await loadStorefrontData();
   const post = catalog.posts.find((p) => p.slug === slug || p.id === slug);
-  if (!post) return { title: 'Không tìm thấy bài viết' };
-  return {
-    title: post.seoTitle || post.title,
-    description: post.seoDescription || post.excerpt,
-  };
+  if (!post) {
+    const t = await getTranslations('storefront.seo');
+    return { title: t('postNotFound'), robots: { index: false, follow: false } };
+  }
+  return buildPageMetadata({
+    site: cmsState.siteConfig,
+    path: `/bai-viet/${post.slug}`,
+    title: post.seoTitle.trim() || post.title,
+    description: post.seoDescription.trim() || clipText(post.excerpt || post.bodyMarkdown),
+    imageUrl: post.coverImageUrl,
+    type: 'article',
+    publishedTime: post.publishedAt,
+  });
 }
 
 export default async function ArticleDetailPage({

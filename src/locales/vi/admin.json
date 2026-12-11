@@ -357,7 +357,39 @@
     "errors": {
       "nameRequired": "Cần có tên cơ sở."
     },
-    "themeNote": "Ảnh bìa, tiêu đề lớn và câu chuyện trên trang chủ sửa ở <link>Giao diện</link>."
+    "themeNote": "Ảnh bìa, tiêu đề lớn và câu chuyện trên trang chủ sửa ở <link>Giao diện</link>.",
+    "seo": {
+      "title": "Hiện trên Google",
+      "description": "Cách web hiện khi khách tìm trên Google và khi gửi link qua Zalo, Facebook.",
+      "statusOff": "Web chưa mở cho Google. Gắn tên miền riêng để bật.",
+      "statusOffHint": "Khi đã có tên miền, điền tên miền vào mục SITE_URL trong cài đặt Vercel rồi đưa bản mới lên. Link gửi qua Zalo, Facebook vẫn có ảnh và mô tả ngay từ bây giờ.",
+      "statusOn": "Web đang mở cho Google",
+      "statusOnHint": "Gửi địa chỉ bản đồ trang này trong Google Search Console: {url}",
+      "propertyKind": {
+        "label": "Loại cơ sở",
+        "hint": "Giúp Google hiểu đây là chỗ nghỉ loại nào.",
+        "hotel": "Khách sạn",
+        "resort": "Resort"
+      },
+      "fields": {
+        "title": "Tiêu đề trên Google",
+        "description": "Mô tả ngắn",
+        "image": "Ảnh khi chia sẻ link",
+        "imageHint": "Để trống thì dùng ảnh bìa trang chủ.",
+        "verification": "Mã xác minh Google",
+        "verificationHint": "Dán thẻ xác minh HTML lấy từ Google Search Console, hoặc chỉ phần mã."
+      },
+      "defaultHint": "Để trống thì dùng tên và khẩu hiệu của cơ sở.",
+      "titleTooLong": "Tiêu đề dài hơn {max} ký tự, Google sẽ cắt bớt.",
+      "descriptionTooLong": "Mô tả dài hơn {max} ký tự, Google sẽ cắt bớt.",
+      "verificationInvalid": "Chưa đọc được mã. Dán lại cả thẻ xác minh hoặc chỉ phần mã.",
+      "missingImages": "Có {count} phòng hoặc bài viết chưa có ảnh riêng",
+      "missingImagesHint": "Khi chia sẻ link, những trang này dùng ảnh chung của web.",
+      "preview": {
+        "google": "Trên Google",
+        "social": "Khi gửi qua Zalo, Facebook"
+      }
+    }
   },
   "settings": {
     "title": "Cài đặt",

@@ -1,13 +1,14 @@
 # Tiến độ
 
 ## Đang dở
-- Không có. Bảy gói trong kế hoạch làm lại trang quản trị đã xong.
+- Bốn việc còn thiếu (đặc tả đã duyệt): việc 1 lên Google đã xong, chờ duyệt PR. Còn: đếm khách xem và đặt, nút Zalo/Messenger, nhiều người quản trị.
 
 ## Việc tiếp theo
 - Xem bạn dùng thử Studio và danh sách giao diện rồi chỉnh theo góp ý.
 - Dữ liệu giao diện cũ trên Firestore (các mẫu cũ) đang để yên, không dùng nữa; xoá khi bạn muốn.
 
 ## Đã xong
+- 11/12/2026: Việc 1, lên Google. Mỗi trang có tiêu đề, mô tả, ảnh chia sẻ riêng; có `/sitemap.xml`, `/robots.txt`, dữ liệu cho Google ở trang chủ và trang phòng. Thông tin chung có phần "Hiện trên Google" (tiêu đề, mô tả, ảnh, loại hình, mã xác minh, xem trước). Web chỉ mở cho Google khi điền `SITE_URL`. Đặc tả: [features/len-google.md](features/len-google.md).
 - 11/12/2026: Gói 7. Mỗi web lưu được tối đa 20 giao diện (màu, chữ, các khối trang chủ, đầu trang, chân trang), đúng một giao diện đang dùng. Thẻ "Giao diện" đầu tiên ở cột trái Studio: tạo mới (từ theme gốc, chép giao diện có sẵn, gói có sẵn hoặc tệp gói), sửa, xem thử (chỉ người quản trị thấy), dùng giao diện này, đổi tên, nhân bản, xuất thành gói, xoá (có Hoàn tác, không xoá được giao diện đang dùng). Lịch sử ghi cả lần đổi giao diện, bấm dòng cũ để quay lại. Gói là tệp `.theme.json` nhỏ, ảnh để dạng đường dẫn, không mang liên hệ của web; tệp hỏng bị từ chối bằng câu dễ hiểu. Hai gói có sẵn trong `src/theme-packages/`: Giao diện gốc và Nắng ấm. Đăng từ Studio giờ chỉ mang phần giao diện, không ghi đè tên, liên hệ đã sửa ở Thông tin chung.
 - 11/12/2026: Gói 6. Studio gọn lại: thanh trên cùng chỉ nổi bật "Lưu nháp" và "Đăng lên web", xem bản nháp và bỏ bản nháp nằm trong menu "Việc khác" (bỏ bản nháp thì hỏi lại). Cột phải của khối, đầu trang, chân trang và cột trái dựng lại bằng thành phần chung. Chữ của 16 loại khối, bố cục đầu/chân trang và mọi thông báo trong Studio chuyển vào file ngôn ngữ, viết bằng lời thường. Ba cột co theo màn hình nên vừa laptop 13 inch; `studio.css` dùng biến màu admin, bỏ khoảng 300 dòng không còn dùng. Thêm thành phần `Menu` và bài kiểm tra vẽ cột phải cho cả 16 loại khối.
 - 11/12/2026: Gói 5. Bảng Giao diện có phần "Màu nâng cao" đóng sẵn để tự chọn nền, chữ, viền; báo ngay khi chữ khó đọc, kèm nút "Chỉnh cho dễ đọc". Màu nền khối và chân trang còn 3 lựa chọn, bỏ ô mã màu riêng. Thêm thành phần dùng chung `Disclosure` và `Callout`.
