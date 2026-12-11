@@ -1,0 +1,121 @@
+{
+  "kind": "the18thplace.theme-package",
+  "formatVersion": 1,
+  "name": "Giao diện gốc",
+  "description": "Màu xanh rêu, chữ tiêu đề có chân, bố cục cân đối. Điểm khởi đầu cho mọi web.",
+  "createdAt": "2026-12-11T00:00:00.000Z",
+  "design": {
+    "theme": {
+      "brandColor": "#24453A",
+      "accentColor": null,
+      "colorMode": "light",
+      "headingFont": "serif",
+      "textSize": "normal",
+      "corners": "soft",
+      "density": "normal",
+      "colors": {}
+    },
+    "blocks": [
+      {
+        "instanceId": "blk_hero_1",
+        "type": "hero",
+        "enabled": true,
+        "variant": "full_bleed",
+        "props": {
+          "badge": "Đồng bộ phòng & bảng giá trực tiếp từ LOM",
+          "title": "Chạm vào sự bình yên bản địa, đặt phòng chuẩn giá từng đêm",
+          "subtitle": "Toàn bộ hạng phòng, lịch trống theo ngày, bảng giá cuối tuần, đợt Lễ/Khuyến mãi và mã ưu đãi đều đồng bộ theo thời gian thực từ LOM.",
+          "imageUrl": "/images/hero-courtyard.jpg",
+          "primaryCtaText": "Kiểm tra phòng trống & giá",
+          "primaryCtaHref": "#tim-phong",
+          "secondaryCtaText": "",
+          "secondaryCtaHref": "/phong",
+          "overlayOpacity": 52,
+          "align": "left"
+        }
+      },
+      {
+        "instanceId": "blk_booking_bar_1",
+        "type": "booking_bar",
+        "enabled": true,
+        "variant": "floating",
+        "props": {
+          "title": "Tìm phòng trống & nhận báo giá chuẩn",
+          "subtitle": "Kiểm tra lịch thật và giá theo ngày thường, cuối tuần, Lễ/Khuyến mãi và mã ưu đãi trực tiếp từ LOM.",
+          "defaultLocationCode": ""
+        }
+      },
+      {
+        "instanceId": "blk_rooms_1",
+        "type": "rooms",
+        "enabled": true,
+        "variant": "properties_and_grid",
+        "props": {
+          "title": "Hệ thống phòng & không gian lưu trú",
+          "subtitle": "Danh mục phòng được đồng bộ trực tiếp từ hệ thống vận hành LOM, luôn đúng sức chứa và bảng giá hiện hành.",
+          "locationCode": "",
+          "columns": 2,
+          "maxItems": 6,
+          "showProperties": true,
+          "showCta": true,
+          "ctaLabel": ""
+        }
+      },
+      {
+        "instanceId": "blk_promotions_1",
+        "type": "promotions",
+        "enabled": true,
+        "variant": "cards_photo",
+        "props": {
+          "title": "Chính sách ưu đãi & Đợt Lễ đang áp dụng",
+          "subtitle": "Cập nhật minh bạch các đợt Lễ, khuyến mãi theo cơ sở và phụ thu khách thêm.",
+          "locationCode": "",
+          "maxItems": 6
+        }
+      },
+      {
+        "instanceId": "blk_story_1",
+        "type": "story",
+        "enabled": true,
+        "variant": "photo_right",
+        "props": {
+          "title": "Không gian lưu trú được chăm chút như ngôi nhà thứ hai",
+          "markdown": "Tại **The 18th Place**, mỗi cơ sở là một lát cắt kiến trúc bản địa — từ sân trong nắng ấm giữa lòng phố cổ Hà Nội tới sườn đồi thông lộng gió ở Đà Lạt.\n\n- **Chính sách minh bạch:** Giá ngày thường, cuối tuần, phụ thu thêm khách và ưu đãi hiển thị đầy đủ trước khi gửi yêu cầu.\n- **Đặt nhanh, xác nhận chuẩn:** Mọi đơn đặt từ website tự động giữ trạng thái chờ xác nhận để lễ tân cơ sở rà soát và hỗ trợ tận tình.",
+          "imageUrl": "",
+          "showLocations": true
+        }
+      },
+      {
+        "instanceId": "blk_articles_1",
+        "type": "articles",
+        "enabled": true,
+        "variant": "editorial_grid",
+        "props": {
+          "title": "Tạp chí điểm đến & trải nghiệm",
+          "subtitle": "Gợi ý lịch trình, ẩm thực địa phương và câu chuyện kiến trúc tại từng cơ sở.",
+          "locationCode": "",
+          "maxItems": 3
+        }
+      },
+      {
+        "instanceId": "blk_contact_1",
+        "type": "contact",
+        "enabled": true,
+        "variant": "photo_banner",
+        "props": {
+          "title": "Khám phá & Đặt phòng The 18th Place",
+          "subtitle": "Đơn đặt gửi từ website ở trạng thái chờ xác nhận để lễ tân cơ sở kiểm tra và phản hồi nhanh nhất.",
+          "imageUrl": "",
+          "primaryCtaLabel": "Đặt phòng trực tuyến",
+          "primaryCtaHref": "/phong",
+          "phone": "",
+          "email": "",
+          "address": ""
+        }
+      }
+    ]
+  },
+  "images": [
+    "/images/hero-courtyard.jpg"
+  ]
+}

@@ -1061,3 +1061,76 @@
 .studio-empty-panel .aui-state {
   padding-block: var(--admin-space-6);
 }
+
+/* ── Gói 7: danh sách giao diện và gói giao diện ───────────────────────── */
+
+/* Bốn thẻ ở cột trái: cho chữ xuống dòng thay vì bị cắt. */
+.studio-subtab {
+  padding-inline: var(--admin-space-1);
+  text-align: center;
+  line-height: 1.2;
+  white-space: normal;
+}
+
+.studio-versions-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--admin-space-2);
+  flex-wrap: wrap;
+}
+
+.studio-versions-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.studio-version.is-editing {
+  border-color: var(--admin-color-primary);
+  box-shadow: inset 3px 0 0 var(--admin-color-primary);
+}
+
+.studio-version-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--admin-space-1);
+}
+
+.studio-version .studio-card-actions {
+  flex-wrap: wrap;
+}
+
+.studio-version-rename {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-2);
+}
+
+.studio-version-create {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-3);
+  background: var(--admin-color-surface-muted);
+}
+
+.studio-version-summary {
+  margin: 0;
+  font-size: var(--admin-font-size-sm);
+  color: var(--admin-color-text);
+}
+
+.studio-file-input {
+  min-height: var(--admin-touch-target);
+  padding-block: var(--admin-space-2);
+  cursor: pointer;
+}
+
+.studio-version-picker {
+  width: auto;
+  max-width: 220px;
+  min-height: var(--admin-touch-target);
+}

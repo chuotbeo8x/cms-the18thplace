@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   draggable,
   dropTargetForElements,
@@ -46,7 +46,7 @@ import { STUDIO_FOOTER_ID, STUDIO_HEADER_ID } from './protocol';
 import { SnapshotHistoryPanel } from './SnapshotHistoryPanel';
 import { ThemeDesignPanel } from './ThemeDesignPanel';
 
-export type LeftStudioTab = 'blocks' | 'theme' | 'history';
+export type LeftStudioTab = 'versions' | 'blocks' | 'theme' | 'history';
 
 interface BlockOutlinePanelProps {
   activeTab: LeftStudioTab;
@@ -69,6 +69,8 @@ interface BlockOutlinePanelProps {
   snapshots: StudioSnapshot[];
   busy: boolean;
   onRestoreSnapshot: (snapshotId: string, mode: 'draft' | 'publish') => Promise<void>;
+  /** Danh sách giao diện (thẻ đầu tiên). */
+  versionsPanel: ReactNode;
 }
 
 /** Tên, mô tả, kiểu hiển thị của khối nằm trong admin.blocks; khoá ghép theo loại khối. */
@@ -347,6 +349,7 @@ export function BlockOutlinePanel({
   snapshots,
   busy,
   onRestoreSnapshot,
+  versionsPanel,
 }: BlockOutlinePanelProps) {
   const t = useTranslations('admin.studio.outline');
   const names = useBlockNames();
@@ -404,6 +407,7 @@ export function BlockOutlinePanel({
   }
 
   const tabs: { key: LeftStudioTab; label: string }[] = [
+    { key: 'versions', label: t('tabVersions') },
     { key: 'blocks', label: t('tabBlocks') },
     { key: 'theme', label: t('tabTheme') },
     { key: 'history', label: t('tabHistory') },
@@ -427,6 +431,8 @@ export function BlockOutlinePanel({
       </div>
 
       <div className="studio-col-scroll">
+        {activeTab === 'versions' && versionsPanel}
+
         {activeTab === 'blocks' && (
           <div className="studio-stack">
             <div className="studio-outline-head">

@@ -19,6 +19,14 @@ import {
 import { sanitizeUrl, slugifyVi } from './format';
 import { DEMO_SPACE_DL_201_ID, DEMO_SPACE_HN_101_ID, DEMO_SPACE_HN_102_ID } from './lom-client';
 import { DEFAULT_HOMEPAGE_SECTIONS, DEFAULT_THEME_SETTINGS, sanitizeThemeSettings } from './themes';
+import {
+  applyDesignToSite,
+  designFromSite,
+  MAX_THEME_VERSIONS,
+  sanitizeThemeDesign,
+  sanitizeVersionId,
+  sanitizeVersionName,
+} from './theme-versions';
 import type {
   CmsPost,
   CmsState,
@@ -28,6 +36,9 @@ import type {
   SiteHeaderConfig,
   StudioDraftPayload,
   StudioSnapshot,
+  StudioSnapshotKind,
+  ThemeDesign,
+  ThemeVersion,
 } from './types';
 
 export type SiteConfigPatch = Partial<Omit<SiteConfig, 'headerConfig' | 'footerConfig'>> & {
@@ -39,6 +50,7 @@ export const FIRESTORE_COLLECTIONS = {
   siteConfig: 'cms_site_config',
   roomProfiles: 'cms_room_profiles',
   posts: 'cms_posts',
+  themeVersions: 'cms_theme_versions',
 } as const;
 
 const STUDIO_DOC_IDS = {
@@ -89,6 +101,10 @@ function mergeDefinedSitePatch(base: SiteConfig, patch?: SiteConfigPatch): SiteC
     updatedAt: typeof cleanPatch.updatedAt === 'string' ? cleanPatch.updatedAt : base.updatedAt,
   };
 
+  const activeId = sanitizeVersionId(out.activeThemeVersionId);
+  if (activeId) out.activeThemeVersionId = activeId;
+  else delete out.activeThemeVersionId;
+
   // Dữ liệu cũ có thể còn trường của 4 giao diện mẫu đã bỏ: không mang sang.
   const legacy = out as SiteConfig & { themeId?: unknown; customTheme?: unknown };
   delete legacy.themeId;
@@ -137,6 +153,21 @@ function sanitizeDraftPayload(raw: unknown, fallbackSite: SiteConfig): StudioDra
   };
 }
 
+function sanitizeThemeVersion(raw: unknown, fallbackSite: SiteConfig): ThemeVersion | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const obj = raw as Record<string, unknown>;
+  const id = sanitizeVersionId(obj.id);
+  if (!id) return null;
+  const now = new Date().toISOString();
+  return {
+    id,
+    name: sanitizeVersionName(obj.name, 'Giao diện'),
+    createdAt: typeof obj.createdAt === 'string' && obj.createdAt.trim() ? obj.createdAt.trim().slice(0, 64) : now,
+    updatedAt: typeof obj.updatedAt === 'string' && obj.updatedAt.trim() ? obj.updatedAt.trim().slice(0, 64) : now,
+    design: sanitizeThemeDesign(obj.design, fallbackSite),
+  };
+}
+
 function sanitizeSnapshots(raw: unknown, fallbackSite: SiteConfig): StudioSnapshot[] {
   if (!Array.isArray(raw)) return [];
   const out: StudioSnapshot[] = [];
@@ -158,7 +189,14 @@ function sanitizeSnapshots(raw: unknown, fallbackSite: SiteConfig): StudioSnapsh
         ? obj.createdAt.trim().slice(0, 64)
         : new Date().toISOString();
     const siteConfig = mergeDefinedSitePatch(fallbackSite, obj.siteConfig as Partial<SiteConfig>);
-    out.push({ id, label, createdAt, siteConfig });
+    const snapshot: StudioSnapshot = { id, label, createdAt, siteConfig };
+    if (obj.kind === 'publish' || obj.kind === 'switch' || obj.kind === 'restore') snapshot.kind = obj.kind;
+    const versionId = sanitizeVersionId(obj.versionId);
+    if (versionId) snapshot.versionId = versionId;
+    if (typeof obj.versionName === 'string' && obj.versionName.trim()) {
+      snapshot.versionName = sanitizeVersionName(obj.versionName, '');
+    }
+    out.push(snapshot);
   }
   return out;
 }
@@ -250,6 +288,12 @@ function normalizeState(raw: Partial<CmsState> | null | undefined): CmsState {
   }
   if (Array.isArray(raw?.snapshots)) {
     out.snapshots = sanitizeSnapshots(raw.snapshots, defaults.siteConfig);
+  }
+  if (Array.isArray(raw?.themeVersions)) {
+    out.themeVersions = raw.themeVersions
+      .map((item) => sanitizeThemeVersion(item, defaults.siteConfig))
+      .filter((item): item is ThemeVersion => item !== null)
+      .slice(0, MAX_THEME_VERSIONS);
   }
 
   return out;
@@ -486,38 +530,44 @@ export async function discardStudioDraft(): Promise<void> {
   await db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.draft).delete();
 }
 
-export async function publishStudioConfig(input: {
-  siteConfig?: SiteConfigPatch;
-  snapshotLabel?: string;
-}): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {
-  const workspace = await getStudioWorkspaceData();
-  const sourceSite = input.siteConfig
-    ? mergeDefinedSitePatch(workspace.draft?.siteConfig ?? workspace.siteConfig, input.siteConfig)
-    : workspace.draft?.siteConfig ?? workspace.siteConfig;
+interface SnapshotMeta {
+  label: string;
+  kind: StudioSnapshotKind;
+  versionId?: string;
+  versionName?: string;
+}
 
+function defaultPublishLabel(): string {
+  return `Xuất bản ${new Intl.DateTimeFormat('vi-VN', {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(new Date())}`;
+}
+
+/** Đưa một cấu hình lên web, bỏ bản nháp và ghi một dòng vào Lịch sử. */
+async function publishWithSnapshot(
+  site: SiteConfig,
+  meta: SnapshotMeta,
+): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {
+  const workspace = await getStudioWorkspaceData();
   const publishedState = await saveSiteConfig({
     siteConfig: {
-      ...sourceSite,
-      headerConfig: sourceSite.headerConfig ?? null,
-      footerConfig: sourceSite.footerConfig ?? null,
+      ...site,
+      headerConfig: site.headerConfig ?? null,
+      footerConfig: site.footerConfig ?? null,
     },
   });
 
   const now = new Date().toISOString();
-  const cleanLabel =
-    typeof input.snapshotLabel === 'string' && input.snapshotLabel.trim()
-      ? input.snapshotLabel.trim().slice(0, 120)
-      : `Xuất bản ${new Intl.DateTimeFormat('vi-VN', {
-          dateStyle: 'short',
-          timeStyle: 'short',
-        }).format(new Date())}`;
-
   const snapshot: StudioSnapshot = {
     id: `snap_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
-    label: cleanLabel,
+    label: meta.label.trim().slice(0, 120) || defaultPublishLabel(),
     createdAt: now,
     siteConfig: publishedState.siteConfig,
+    kind: meta.kind,
   };
+  if (meta.versionId) snapshot.versionId = meta.versionId;
+  if (meta.versionName) snapshot.versionName = meta.versionName;
 
   const nextSnapshots = [snapshot, ...workspace.snapshots].slice(0, MAX_STUDIO_SNAPSHOTS);
 
@@ -544,6 +594,32 @@ export async function publishStudioConfig(input: {
   return { state: publishedState, snapshot };
 }
 
+/**
+ * Đăng bản đang sửa của giao diện đang dùng. Chỉ phần giao diện (màu, chữ, khối,
+ * đầu trang, chân trang) được lấy từ bản nháp; tên, liên hệ và nội dung khác giữ nguyên.
+ */
+export async function publishStudioConfig(input: {
+  siteConfig?: SiteConfigPatch;
+  snapshotLabel?: string;
+}): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {
+  const workspace = await getStudioWorkspaceData();
+  const sourceSite = input.siteConfig
+    ? mergeDefinedSitePatch(workspace.draft?.siteConfig ?? workspace.siteConfig, input.siteConfig)
+    : workspace.draft?.siteConfig ?? workspace.siteConfig;
+
+  const versions = await getThemeVersionsData();
+  const active = versions.versions.find((v) => v.id === versions.activeId);
+  const current = await getCmsState();
+  const nextSite = applyDesignToSite(current.siteConfig, designFromSite(sourceSite));
+
+  return publishWithSnapshot(nextSite, {
+    label: input.snapshotLabel?.trim() || defaultPublishLabel(),
+    kind: 'publish',
+    versionId: active?.id,
+    versionName: active?.name,
+  });
+}
+
 export async function restoreStudioSnapshot(
   snapshotId: string,
   mode: 'draft' | 'publish' = 'draft',
@@ -556,24 +632,257 @@ export async function restoreStudioSnapshot(
   const target = workspace.snapshots.find((s) => s.id === snapshotId);
   if (!target) return null;
 
-  const restoredSitePatch: SiteConfigPatch = {
-    ...target.siteConfig,
-    headerConfig: target.siteConfig.headerConfig ?? null,
-    footerConfig: target.siteConfig.footerConfig ?? null,
-  };
+  const design = designFromSite(target.siteConfig);
 
-  if (mode === 'publish') {
-    const { state, snapshot } = await publishStudioConfig({
-      siteConfig: restoredSitePatch,
-      snapshotLabel: `Khôi phục: ${target.label}`,
+  if (mode === 'draft') {
+    const draftSite = applyDesignToSite(workspace.siteConfig, design);
+    const draft = await saveStudioDraft({
+      siteConfig: {
+        ...draftSite,
+        headerConfig: draftSite.headerConfig ?? null,
+        footerConfig: draftSite.footerConfig ?? null,
+      },
     });
-    return { mode: 'publish', state, snapshot, restoredFrom: target };
+    return { mode: 'draft', draft, snapshot: target };
   }
 
-  const draft = await saveStudioDraft({
-    siteConfig: restoredSitePatch,
+  // Quay lại cả giao diện đang dùng lúc đó. Giao diện đã bị xoá thì tạo lại nếu còn chỗ.
+  const data = await getThemeVersionsData();
+  let nextActive = data.versions.find((v) => v.id === data.activeId);
+  const wanted = target.versionId ? data.versions.find((v) => v.id === target.versionId) : undefined;
+  if (wanted) {
+    nextActive = wanted;
+  } else if (target.versionId && data.versions.length < MAX_THEME_VERSIONS) {
+    const recreated = newThemeVersion(target.versionName || target.label, design);
+    await writeThemeVersion(recreated);
+    nextActive = recreated;
+  }
+  if (nextActive && nextActive.id !== data.activeId) {
+    await storeActiveDesign(data);
+  }
+
+  const current = await getCmsState();
+  const nextSite: SiteConfig = {
+    ...applyDesignToSite(current.siteConfig, design),
+    activeThemeVersionId: nextActive?.id ?? data.activeId,
+  };
+  const { state, snapshot } = await publishWithSnapshot(nextSite, {
+    label: `Quay lại: ${target.label}`,
+    kind: 'restore',
+    versionId: nextActive?.id,
+    versionName: nextActive?.name,
   });
-  return { mode: 'draft', draft, snapshot: target };
+  return { mode: 'publish', state, snapshot, restoredFrom: target };
+}
+
+/* ------------------------------------------------------------------ */
+/* Nhiều giao diện trong một web                                       */
+/* ------------------------------------------------------------------ */
+
+export type ThemeVersionErrorCode =
+  | 'too_many_versions'
+  | 'version_in_use'
+  | 'version_not_found'
+  | 'version_is_active';
+
+const THEME_VERSION_ERROR_STATUS: Record<ThemeVersionErrorCode, number> = {
+  too_many_versions: 409,
+  version_in_use: 409,
+  version_not_found: 404,
+  version_is_active: 409,
+};
+
+/** Lỗi khi làm việc với danh sách giao diện; route trả mã này cho trang quản trị dịch. */
+export class ThemeVersionError extends Error {
+  readonly code: ThemeVersionErrorCode;
+  readonly status: number;
+
+  constructor(code: ThemeVersionErrorCode) {
+    super(code);
+    this.code = code;
+    this.status = THEME_VERSION_ERROR_STATUS[code];
+  }
+}
+
+export interface ThemeVersionsData {
+  versions: ThemeVersion[];
+  activeId: string;
+}
+
+const FIRST_VERSION_NAME = 'Giao diện chính';
+
+function newThemeVersionId(): string {
+  return `tv_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+}
+
+function newThemeVersion(name: string, design: ThemeDesign, id?: string): ThemeVersion {
+  const now = new Date().toISOString();
+  return {
+    id: sanitizeVersionId(id) || newThemeVersionId(),
+    name: sanitizeVersionName(name, FIRST_VERSION_NAME),
+    createdAt: now,
+    updatedAt: now,
+    design,
+  };
+}
+
+async function readThemeVersionsRaw(): Promise<ThemeVersion[]> {
+  const db = await getFirestoreDb();
+  let versions: ThemeVersion[];
+  if (!db) {
+    versions = (await readFileStore()).themeVersions ?? [];
+  } else {
+    const fallback = defaultCmsState().siteConfig;
+    const snap = await db.collection(FIRESTORE_COLLECTIONS.themeVersions).get();
+    versions = snap.docs
+      .map((doc) => sanitizeThemeVersion({ ...doc.data(), id: doc.id }, fallback))
+      .filter((item): item is ThemeVersion => item !== null);
+  }
+  return versions.sort((a, b) => a.createdAt.localeCompare(b.createdAt)).slice(0, MAX_THEME_VERSIONS);
+}
+
+async function writeThemeVersion(version: ThemeVersion): Promise<void> {
+  const db = await getFirestoreDb();
+  if (!db) {
+    const current = await readFileStore();
+    const others = (current.themeVersions ?? []).filter((v) => v.id !== version.id);
+    await writeFileStore({ ...current, themeVersions: [...others, version] });
+    return;
+  }
+  await db.collection(FIRESTORE_COLLECTIONS.themeVersions).doc(version.id).set(stripUndefined(version));
+}
+
+async function removeThemeVersion(id: string): Promise<void> {
+  const db = await getFirestoreDb();
+  if (!db) {
+    const current = await readFileStore();
+    await writeFileStore({
+      ...current,
+      themeVersions: (current.themeVersions ?? []).filter((v) => v.id !== id),
+    });
+    return;
+  }
+  await db.collection(FIRESTORE_COLLECTIONS.themeVersions).doc(id).delete();
+}
+
+/** Trước khi đổi sang giao diện khác: lưu lại giao diện đang dùng đúng như trên web. */
+async function storeActiveDesign(data: ThemeVersionsData): Promise<void> {
+  const active = data.versions.find((v) => v.id === data.activeId);
+  if (!active) return;
+  await writeThemeVersion({ ...active, updatedAt: new Date().toISOString() });
+}
+
+/**
+ * Danh sách giao diện và giao diện đang dùng. Lần đầu tự tạo một giao diện từ web hiện tại.
+ * Giao diện đang dùng luôn lấy đúng phần giao diện đang chạy trên web.
+ */
+export async function getThemeVersionsData(): Promise<ThemeVersionsData> {
+  const state = await getCmsState();
+  let versions = await readThemeVersionsRaw();
+
+  if (versions.length === 0) {
+    const first = newThemeVersion(FIRST_VERSION_NAME, designFromSite(state.siteConfig));
+    await writeThemeVersion(first);
+    versions = [first];
+  }
+
+  let activeId = state.siteConfig.activeThemeVersionId ?? '';
+  if (!versions.some((v) => v.id === activeId)) {
+    activeId = versions[0].id;
+    await saveSiteConfig({ siteConfig: { activeThemeVersionId: activeId } });
+  }
+
+  const liveDesign = designFromSite(state.siteConfig);
+  return {
+    activeId,
+    versions: versions.map((v) => (v.id === activeId ? { ...v, design: liveDesign } : v)),
+  };
+}
+
+function requireVersion(data: ThemeVersionsData, id: string): ThemeVersion {
+  const version = data.versions.find((v) => v.id === id);
+  if (!version) throw new ThemeVersionError('version_not_found');
+  return version;
+}
+
+/** Thêm một giao diện mới. Đủ MAX_THEME_VERSIONS thì báo lỗi, không ghi đè cái nào. */
+export async function createThemeVersion(input: {
+  name: string;
+  design: ThemeDesign;
+  /** Chỉ dùng khi hoàn tác việc xoá, để giao diện giữ mã cũ. */
+  id?: string;
+}): Promise<{ data: ThemeVersionsData; version: ThemeVersion }> {
+  const data = await getThemeVersionsData();
+  if (data.versions.length >= MAX_THEME_VERSIONS) throw new ThemeVersionError('too_many_versions');
+  const wantedId = sanitizeVersionId(input.id);
+  const id = wantedId && !data.versions.some((v) => v.id === wantedId) ? wantedId : undefined;
+  const version = newThemeVersion(input.name, input.design, id);
+  await writeThemeVersion(version);
+  return { data: await getThemeVersionsData(), version };
+}
+
+/**
+ * Đổi tên, hoặc lưu thẳng phần giao diện của một giao diện chưa dùng.
+ * Giao diện đang dùng chỉ đổi qua bản nháp và nút Đăng lên web.
+ */
+export async function updateThemeVersion(
+  id: string,
+  patch: { name?: string; design?: ThemeDesign },
+): Promise<ThemeVersionsData> {
+  const data = await getThemeVersionsData();
+  const version = requireVersion(data, id);
+  if (patch.design && id === data.activeId) throw new ThemeVersionError('version_is_active');
+  await writeThemeVersion({
+    ...version,
+    name: patch.name !== undefined ? sanitizeVersionName(patch.name, version.name) : version.name,
+    design: patch.design ?? version.design,
+    updatedAt: new Date().toISOString(),
+  });
+  return getThemeVersionsData();
+}
+
+/** Xoá một giao diện chưa dùng. Trả lại bản đã xoá để có thể hoàn tác. */
+export async function deleteThemeVersion(
+  id: string,
+): Promise<{ data: ThemeVersionsData; deleted: ThemeVersion }> {
+  const data = await getThemeVersionsData();
+  const version = requireVersion(data, id);
+  if (id === data.activeId) throw new ThemeVersionError('version_in_use');
+  await removeThemeVersion(id);
+  return { data: await getThemeVersionsData(), deleted: version };
+}
+
+/** Dùng một giao diện cho web: đổi ngay, bỏ bản nháp và ghi một dòng vào Lịch sử. */
+export async function activateThemeVersion(id: string): Promise<{
+  data: ThemeVersionsData;
+  state: CmsState;
+  snapshot: StudioSnapshot;
+}> {
+  const data = await getThemeVersionsData();
+  const target = requireVersion(data, id);
+  if (id !== data.activeId) await storeActiveDesign(data);
+
+  const current = await getCmsState();
+  const nextSite: SiteConfig = {
+    ...applyDesignToSite(current.siteConfig, target.design),
+    activeThemeVersionId: target.id,
+  };
+  const { state, snapshot } = await publishWithSnapshot(nextSite, {
+    label: `Đổi sang: ${target.name}`,
+    kind: 'switch',
+    versionId: target.id,
+    versionName: target.name,
+  });
+  return { data: await getThemeVersionsData(), state, snapshot };
+}
+
+/** Cấu hình web khi xem thử một giao diện (chỉ quản trị viên). */
+export async function getThemeVersionPreviewSite(id: string): Promise<SiteConfig | null> {
+  const data = await getThemeVersionsData();
+  const version = data.versions.find((v) => v.id === sanitizeVersionId(id));
+  if (!version) return null;
+  const state = await getCmsState();
+  return applyDesignToSite(state.siteConfig, version.design);
 }
 
 /**

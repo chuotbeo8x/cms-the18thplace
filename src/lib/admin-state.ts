@@ -1,8 +1,10 @@
 import type {
+  BuiltinThemePackage,
   MergedCatalogResult,
   SiteConfig,
   StudioDraftPayload,
   StudioSnapshot,
+  ThemeVersion,
 } from './types';
 
 /** Nơi lưu nội dung và ảnh mà máy chủ báo về cho trang Cài đặt. */
@@ -19,6 +21,9 @@ export interface AdminStatePayload {
   siteConfig: SiteConfig;
   draft?: StudioDraftPayload | null;
   snapshots?: StudioSnapshot[];
+  themeVersions?: ThemeVersion[];
+  activeThemeVersionId?: string;
+  themePackages?: BuiltinThemePackage[];
   storage?: StorageDiagnostics;
 }
 

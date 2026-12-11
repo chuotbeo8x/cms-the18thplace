@@ -36,6 +36,11 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Đăng nhập | Layout `src/app/admin/(app)/layout.tsx` kiểm tra phiên; chưa đăng nhập thì hiện `LoginScreen`. Đăng nhập, đăng xuất xong gọi `router.refresh()` | `src/app/admin/(app)/layout.tsx` |
 | Menu "Việc khác" cho việc phụ (nhân bản, xoá, mở trang) | `Menu` với danh sách `items`; mục xoá đặt `danger`, mục mở trang đặt `href` (mở thẻ mới) | `src/components/admin/ui/Menu.tsx` |
 | Vài lựa chọn có tên dài hoặc cần giải thích | `ChoiceGroup layout="stack"`, mỗi lựa chọn có `description` | `src/components/admin/ui/Field.tsx` |
+| Phần nào thuộc giao diện, phần nào thuộc web | Giao diện = `ThemeDesign` (theme, blocks, headerConfig, footerConfig). Tách ra bằng `designFromSite`, ghép vào web bằng `applyDesignToSite`, làm sạch bằng `sanitizeThemeDesign`. Tên, logo, liên hệ, phòng, bài viết không đi theo giao diện | `src/lib/theme-versions.ts` |
+| Nhiều giao diện của một web | Đọc, tạo, sửa, xoá, dùng qua `getThemeVersionsData`, `createThemeVersion`, `updateThemeVersion`, `deleteThemeVersion`, `activateThemeVersion`. Giao diện đang dùng luôn lấy theo web đang chạy, sửa qua Lưu nháp → Đăng lên web; giao diện khác lưu thẳng | `src/lib/cms-store.ts`, `src/app/api/admin/theme/versions/` |
+| Gói giao diện (xuất, nhập) | `buildThemePackage` để xuất (bỏ liên hệ), `parseThemePackageText` / `parseThemePackage` để nhập, lỗi trả mã `package_*` | `src/lib/theme-versions.ts` |
+| Thêm một gói có sẵn | Thêm tệp `<id>.theme.json` vào `src/theme-packages/` rồi khai báo trong `index.ts`; bài kiểm tra tự đọc thử và kiểm tra độ tương phản | `src/theme-packages/` |
+| Danh sách giao diện trong Studio | `ThemeVersionsPanel`, nằm ở thẻ "Giao diện" của cột trái | `src/components/admin/studio/ThemeVersionsPanel.tsx` |
 | Cột phải của Studio (sửa khối, đầu trang, chân trang) | `InspectorShell` (tên, mô tả, nút nhanh, thẻ), bên trong là `InspectorGroup`, `TextField`, `HrefField`, `LinkItemFields` | `src/components/admin/studio/InspectorShell.tsx`, `chrome-fields.tsx` |
 | Thêm ô sửa cho một loại khối | Khai báo trong `BLOCK_FIELDS`, nhãn ở `admin.blocks.types.<loại>.fields.<key>` (hoặc `admin.blocks.fields.<key>` dùng chung). Không viết JSX riêng cho từng khối | `src/components/admin/studio/block-fields.ts` |
 | Tên, mô tả, kiểu của khối và bố cục đầu/chân trang | Chỉ để mã trong code (`BLOCK_REGISTRY`, `HEADER_LAYOUT_IDS`, `FOOTER_LAYOUT_IDS`); chữ ở `admin.blocks.types.*` và `admin.studio.header/footer.layouts.*` | `src/lib/blocks/registry.ts`, `src/lib/chrome-config.ts` |
@@ -64,7 +69,7 @@ Một khái niệm dùng một từ trong toàn bộ trang quản trị.
 | Phòng | Room | Phòng lấy từ LOM, CMS chỉ thêm nội dung |
 | Bài viết | Post | Bài giới thiệu, cẩm nang |
 | Giao diện | Theme | Bộ màu, chữ và block của web |
-| Phiên bản giao diện | Theme version | Một bản giao diện đã lưu, có thể đổi qua lại (gói 7) |
-| Gói giao diện | Theme package | Giao diện lưu thành file để cơ sở khác dùng lại (gói 7) |
+| Giao diện (một bản đã lưu) | Theme | Một bộ giao diện đã lưu, có thể đổi qua lại. Trên màn hình gọi là "giao diện", không gọi "phiên bản" |
+| Gói giao diện | Theme package | Giao diện lưu thành tệp `.theme.json` để web khác dùng lại |
 | Bản nháp | Draft | Thay đổi chưa đưa lên web |
 | Xuất bản | Publish | Đưa thay đổi lên web cho khách thấy |

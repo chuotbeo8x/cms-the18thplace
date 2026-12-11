@@ -1,14 +1,22 @@
 import { NextResponse } from 'next/server';
 import { handleGatewayError, requireAdminOr401 } from '@/lib/api-utils';
 import { mergeLomCatalogWithCms } from '@/lib/catalog-merge';
-import { getCmsState, getStorageDiagnostics, getStudioWorkspaceData } from '@/lib/cms-store';
+import {
+  getCmsState,
+  getStorageDiagnostics,
+  getStudioWorkspaceData,
+  getThemeVersionsData,
+} from '@/lib/cms-store';
 import { fetchLomCatalog } from '@/lib/lom-client';
+import { BUILTIN_THEME_PACKAGES } from '@/theme-packages';
 
 export async function GET(req: Request) {
   const denied = requireAdminOr401(req);
   if (denied) return denied;
 
   try {
+    // Danh sách giao diện đọc trước: lần đầu nó tự tạo giao diện đầu tiên và ghi mã vào cấu hình web.
+    const themeVersions = await getThemeVersionsData();
     const [catalog, cmsState, workspace] = await Promise.all([
       fetchLomCatalog(),
       getCmsState(),
@@ -23,6 +31,9 @@ export async function GET(req: Request) {
         posts: cmsState.posts,
         draft: workspace.draft,
         snapshots: workspace.snapshots,
+        themeVersions: themeVersions.versions,
+        activeThemeVersionId: themeVersions.activeId,
+        themePackages: BUILTIN_THEME_PACKAGES,
         storage: getStorageDiagnostics(),
       },
       { headers: { 'Cache-Control': 'no-store' } },

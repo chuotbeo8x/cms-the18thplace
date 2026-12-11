@@ -931,7 +931,8 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     // Xác nhận bản published KHÔNG dính 'UNPUBLISHED_DRAFT' và draft vẫn còn nguyên
     const liveAfterLegacy = await getCmsState();
     expect(liveAfterLegacy.siteConfig.contactPhone).toBe('024 2222 2222');
-    expect(liveAfterLegacy.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
+    // Đăng từ Studio chỉ mang phần giao diện; tiêu đề chung của web không đổi theo bản nháp.
+    expect(liveAfterLegacy.siteConfig.heroTitle).not.toBe('UNPUBLISHED_DRAFT');
     expect(liveAfterLegacy.siteConfig.theme.brandColor).toBe('#24453A');
     expect(liveAfterLegacy.siteConfig.blocks?.[0]?.props.title).toBe('LIVE_PUBLISHED_HERO');
 
@@ -953,7 +954,8 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(brandPut.status).toBe(200);
     const liveAfterBrand = await getCmsState();
     expect(liveAfterBrand.siteConfig.contactPhone).toBe('024 3333 3333');
-    expect(liveAfterBrand.siteConfig.heroTitle).toBe('LIVE_PUBLISHED_HERO');
+    expect(liveAfterBrand.siteConfig.heroTitle).not.toBe('UNPUBLISHED_DRAFT');
+    expect(liveAfterBrand.siteConfig.blocks?.[0]?.props.title).toBe('LIVE_PUBLISHED_HERO');
     expect((await getStudioWorkspaceData()).draft?.siteConfig.heroTitle).toBe('UNPUBLISHED_DRAFT');
 
     // 5. Dữ liệu giao diện theo cơ sở gửi lên bị bỏ qua (mỗi bản cài chỉ có một cơ sở)

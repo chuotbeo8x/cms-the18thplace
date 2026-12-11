@@ -370,8 +370,50 @@ export interface SiteConfig {
   blocks?: PageBlock[];
   headerConfig?: SiteHeaderConfig;
   footerConfig?: SiteFooterConfig;
+  /** Giao diện đang dùng trên web (xem ThemeVersion). */
+  activeThemeVersionId?: string;
   updatedAt: string;
 }
+
+/**
+ * Phần "giao diện" của web: 7 lựa chọn màu và chữ, các khối trang chủ (kèm chữ và ảnh),
+ * đầu trang, chân trang. Tên, liên hệ, phòng, bài viết không nằm ở đây.
+ */
+export interface ThemeDesign {
+  theme: ThemeSettings;
+  blocks: PageBlock[];
+  headerConfig?: SiteHeaderConfig;
+  footerConfig?: SiteFooterConfig;
+}
+
+/** Một giao diện đã lưu của web. Tối đa MAX_THEME_VERSIONS, luôn có đúng một giao diện đang dùng. */
+export interface ThemeVersion {
+  id: string;
+  name: string;
+  createdAt: string;
+  updatedAt: string;
+  design: ThemeDesign;
+}
+
+/** Tệp gói giao diện: chép giao diện sang web khác. Không chứa phòng, bài viết, liên hệ. */
+export interface ThemePackage {
+  kind: string;
+  formatVersion: number;
+  name: string;
+  description: string;
+  createdAt: string;
+  design: ThemeDesign;
+  /** Đường link ảnh dùng trong gói (gói không chép ảnh). */
+  images: string[];
+}
+
+/** Gói giao diện có sẵn trong repo, kèm mã để chọn. */
+export interface BuiltinThemePackage {
+  id: string;
+  package: ThemePackage;
+}
+
+export type StudioSnapshotKind = 'publish' | 'switch' | 'restore';
 
 export interface StudioDraftPayload {
   siteConfig: SiteConfig;
@@ -383,6 +425,11 @@ export interface StudioSnapshot {
   label: string;
   createdAt: string;
   siteConfig: SiteConfig;
+  /** Đăng bản nháp, đổi giao diện, hay quay lại một dòng cũ. Bản cũ không có thì coi là đăng. */
+  kind?: StudioSnapshotKind;
+  /** Giao diện được dùng sau lần này. */
+  versionId?: string;
+  versionName?: string;
 }
 
 export interface RoomEditorialProfile {
@@ -425,6 +472,7 @@ export interface CmsState {
   posts: CmsPost[];
   draft?: StudioDraftPayload | null;
   snapshots?: StudioSnapshot[];
+  themeVersions?: ThemeVersion[];
 }
 
 export interface MergedSpace extends LomCatalogSpace {
