@@ -116,7 +116,13 @@
     "detailText": "Details of the selected item show here.",
     "confirmTitle": "Delete this post?",
     "confirmText": "The post will disappear from the website and can't be brought back.",
-    "confirmAction": "Delete for good"
+    "confirmAction": "Delete for good",
+    "calloutTitle": "Some text is hard to read",
+    "calloutText": "This box sits inside the form and stays until fixed.",
+    "calloutAction": "Make it readable",
+    "disclosureTitle": "Advanced",
+    "disclosureText": "Closed by default, click to open.",
+    "disclosureBody": "Options you rarely need live here."
   },
   "unsaved": {
     "title": "Discard unsaved changes?",
@@ -182,7 +188,40 @@
         "normal": "Normal",
         "airy": "Airy"
       },
-      "reset": "Reset to the base look"
+      "reset": "Reset to the base look",
+      "advanced": {
+        "title": "Advanced colours",
+        "text": "Pick your own background, text and border colours.",
+        "custom": "Use my own background and text colours",
+        "customHint": "Turn off to go back to the base colours.",
+        "modeHint": "Switching between light and dark puts these colours back to the base ones."
+      },
+      "neutral": {
+        "bg": "Page background",
+        "surface": "Card background",
+        "surfaceAlt": "Soft background",
+        "surfaceAltHint": "Used for soft bands and the footer.",
+        "ink": "Main text",
+        "muted": "Secondary text",
+        "border": "Borders"
+      },
+      "contrast": {
+        "title": "Some text is hard to read",
+        "text": "Text and background need enough difference, at least 4.5:1, so everyone can read them.",
+        "pair": "{foreground} on {background}: {ratio}:1",
+        "fix": "Make it readable",
+        "foreground": {
+          "ink": "Main text",
+          "muted": "Secondary text",
+          "primary": "Brand colour",
+          "accent": "Accent colour"
+        },
+        "background": {
+          "bg": "the page background",
+          "surface": "the card background",
+          "surfaceAlt": "the soft background"
+        }
+      }
     }
   },
   "rooms": {
@@ -339,6 +378,19 @@
       "header": "Header",
       "footer": "Footer",
       "empty": "This page has no blocks yet. Press <strong>Add block</strong> on the left to start."
+    },
+    "blockTone": {
+      "label": "Section background",
+      "hint": "Applies to this section only.",
+      "inherit": "Default",
+      "surface_alt": "Soft",
+      "accent_dark": "Strong"
+    },
+    "footerTone": {
+      "label": "Footer background",
+      "surface": "Like the page",
+      "surface_alt": "Soft",
+      "accent_dark": "Strong"
     }
   }
 }

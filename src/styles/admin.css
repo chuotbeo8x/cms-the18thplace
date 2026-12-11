@@ -893,6 +893,91 @@
   gap: var(--admin-space-4);
   margin-top: var(--admin-space-4);
 }
+/* ---------- Phần gập lại ---------- */
+.aui-disclosure {
+  border: 1px solid var(--admin-color-border);
+  border-radius: var(--admin-radius-control);
+  background: var(--admin-color-surface);
+}
+.aui-disclosure__summary {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 2px;
+  min-height: var(--admin-touch-target);
+  padding: var(--admin-space-2) var(--admin-space-3);
+  padding-inline-end: calc(var(--admin-space-3) + 20px);
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+  border-radius: var(--admin-radius-control);
+}
+.aui-disclosure__summary::-webkit-details-marker {
+  display: none;
+}
+.aui-disclosure__summary::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: var(--admin-space-3);
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  border-inline-end: 2px solid var(--admin-color-text-muted);
+  border-bottom: 2px solid var(--admin-color-text-muted);
+  transform: translateY(-70%) rotate(45deg);
+  transition: transform var(--admin-duration) var(--admin-easing);
+}
+.aui-disclosure[open] > .aui-disclosure__summary::after {
+  transform: translateY(-30%) rotate(-135deg);
+}
+.aui-disclosure__summary:focus-visible {
+  outline: none;
+  box-shadow: var(--admin-focus-ring);
+}
+.aui-disclosure__title {
+  font-weight: var(--admin-font-weight-semibold);
+}
+.aui-disclosure__text {
+  font-size: var(--admin-font-size-sm);
+  color: var(--admin-color-text-muted);
+}
+.aui-disclosure__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-4);
+  padding: var(--admin-space-2) var(--admin-space-3) var(--admin-space-4);
+}
+
+/* ---------- Khung báo trong biểu mẫu ---------- */
+.aui-callout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-2);
+  padding: var(--admin-space-3);
+  border-radius: var(--admin-radius-control);
+  border: 1px solid var(--admin-color-border);
+  border-inline-start-width: 4px;
+  background: var(--admin-color-surface-muted);
+  color: var(--admin-color-text);
+}
+.aui-callout--warning {
+  border-inline-start-color: var(--admin-color-warning);
+}
+.aui-callout--info {
+  border-inline-start-color: var(--admin-color-primary);
+}
+.aui-callout__title {
+  margin: 0;
+  font-weight: var(--admin-font-weight-semibold);
+}
+.aui-callout__body {
+  font-size: var(--admin-font-size-sm);
+}
+.aui-callout__body ul {
+  margin: 0;
+  padding-inline-start: var(--admin-space-4);
+}
+
 .aui-form-grid {
   display: grid;
   gap: var(--admin-space-4);

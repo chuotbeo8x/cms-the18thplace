@@ -1,6 +1,5 @@
 import type React from 'react';
 import { BLOCK_REGISTRY } from '@/lib/blocks/registry';
-import { sanitizeHexColor } from '@/lib/color';
 import type {
   BlockType,
   MergedCatalogResult,
@@ -98,23 +97,17 @@ export function PageBlockRenderer({
           renderList.findIndex((b) => b.type === block.type && (isStudioMode || b.enabled)) ===
           index;
 
-        const safeCustomBg = sanitizeHexColor(block.style?.customBg, '');
         const tone = block.style?.tone && block.style.tone !== 'inherit' ? block.style.tone : undefined;
         const pad = block.style?.paddingY;
         const width = block.style?.containerWidth;
 
-        const wrapperStyle = safeCustomBg
-          ? ({ '--block-custom-bg': safeCustomBg } as React.CSSProperties)
-          : undefined;
-
         const renderedBlock = (
           <div
-            className={`cms-block-wrapper${safeCustomBg ? ' has-custom-bg' : ''}`}
+            className="cms-block-wrapper"
             data-block-type={block.type}
             data-tone={tone}
             data-pad={pad}
             data-width={width}
-            style={wrapperStyle}
           >
             <Component
               block={block}

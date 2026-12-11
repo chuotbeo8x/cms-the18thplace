@@ -34,3 +34,26 @@ export function FormSection({ title, description, children }: { title: string; d
 export function FormGrid({ children }: { children: ReactNode }) {
   return <div className="aui-form-grid">{children}</div>;
 }
+
+export type CalloutTone = 'info' | 'warning';
+
+/** Khung báo ngay trong biểu mẫu, kèm một nút sửa nếu có. Không tự ẩn như thông báo nhanh. */
+export function Callout({
+  tone = 'info',
+  title,
+  children,
+  action,
+}: {
+  tone?: CalloutTone;
+  title: string;
+  children?: ReactNode;
+  action?: ReactNode;
+}) {
+  return (
+    <div className={cx('aui-callout', `aui-callout--${tone}`)} role={tone === 'warning' ? 'alert' : 'status'}>
+      <p className="aui-callout__title">{title}</p>
+      {children ? <div className="aui-callout__body">{children}</div> : null}
+      {action ? <div className="aui-callout__action">{action}</div> : null}
+    </div>
+  );
+}

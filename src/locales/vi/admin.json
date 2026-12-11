@@ -116,7 +116,13 @@
     "detailText": "Chi tiết mục đang chọn hiện ở đây.",
     "confirmTitle": "Xoá bài viết này?",
     "confirmText": "Bài sẽ biến mất khỏi web và không lấy lại được.",
-    "confirmAction": "Xoá vĩnh viễn"
+    "confirmAction": "Xoá vĩnh viễn",
+    "calloutTitle": "Một số chữ đang khó đọc",
+    "calloutText": "Khung này nằm ngay trong biểu mẫu và không tự ẩn.",
+    "calloutAction": "Chỉnh cho dễ đọc",
+    "disclosureTitle": "Phần nâng cao",
+    "disclosureText": "Đóng sẵn, bấm để mở.",
+    "disclosureBody": "Các lựa chọn ít khi cần nằm ở đây."
   },
   "unsaved": {
     "title": "Bỏ thay đổi chưa lưu?",
@@ -182,7 +188,40 @@
         "normal": "Vừa",
         "airy": "Thoáng"
       },
-      "reset": "Về giao diện gốc"
+      "reset": "Về giao diện gốc",
+      "advanced": {
+        "title": "Màu nâng cao",
+        "text": "Tự chọn màu nền, chữ và viền.",
+        "custom": "Tự chọn màu nền và chữ",
+        "customHint": "Tắt thì quay về màu gốc.",
+        "modeHint": "Khi đổi giữa nền sáng và nền tối, các màu ở đây quay về màu gốc."
+      },
+      "neutral": {
+        "bg": "Nền trang",
+        "surface": "Nền thẻ",
+        "surfaceAlt": "Nền phụ",
+        "surfaceAltHint": "Dùng cho các dải nền nhạt và chân trang.",
+        "ink": "Chữ chính",
+        "muted": "Chữ phụ",
+        "border": "Viền"
+      },
+      "contrast": {
+        "title": "Một số chữ đang khó đọc",
+        "text": "Chữ và nền cần khác nhau đủ rõ, ít nhất 4,5:1, để ai cũng đọc được.",
+        "pair": "{foreground} trên {background}: {ratio}:1",
+        "fix": "Chỉnh cho dễ đọc",
+        "foreground": {
+          "ink": "Chữ chính",
+          "muted": "Chữ phụ",
+          "primary": "Màu thương hiệu",
+          "accent": "Màu nhấn"
+        },
+        "background": {
+          "bg": "nền trang",
+          "surface": "nền thẻ",
+          "surfaceAlt": "nền phụ"
+        }
+      }
     }
   },
   "rooms": {
@@ -339,6 +378,19 @@
       "header": "Đầu trang",
       "footer": "Chân trang",
       "empty": "Trang chưa có khối nào. Bấm <strong>Thêm khối</strong> ở cột trái để bắt đầu."
+    },
+    "blockTone": {
+      "label": "Màu nền khối",
+      "hint": "Chỉ áp cho khối này.",
+      "inherit": "Mặc định",
+      "surface_alt": "Nhạt",
+      "accent_dark": "Đậm"
+    },
+    "footerTone": {
+      "label": "Màu nền chân trang",
+      "surface": "Như nền trang",
+      "surface_alt": "Nhạt",
+      "accent_dark": "Đậm"
     }
   }
 }

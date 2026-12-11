@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import { useTranslations } from 'next-intl';
+import { ChoiceGroup } from '@/components/admin/ui';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -26,7 +28,6 @@ import type {
   MergedLocation,
   PageBlock,
 } from '@/lib/types';
-import { HexColorInput } from './HexColorInput';
 import { SortableNestedList } from './SortableNestedList';
 
 interface BlockInspectorPanelProps {
@@ -88,6 +89,8 @@ function getArr<T>(props: Record<string, unknown>, key: string): T[] {
   return Array.isArray(props[key]) ? (props[key] as T[]) : [];
 }
 
+const BLOCK_TONES: BlockTone[] = ['inherit', 'surface_alt', 'accent_dark'];
+
 export function BlockInspectorPanel({
   block,
   locations,
@@ -98,6 +101,7 @@ export function BlockInspectorPanel({
   onResetBlockDefault,
   onNotice,
 }: BlockInspectorPanelProps) {
+  const tTone = useTranslations('admin.studio.blockTone');
   const [tab, setTab] = useState<InspectorTab>('content');
   const [uploading, setUploading] = useState(false);
   const [previewMd, setPreviewMd] = useState(false);
@@ -142,7 +146,7 @@ export function BlockInspectorPanel({
     if (!block) return;
     onUpdateBlock(block.instanceId, (prev) => {
       const nextStyle: BlockStyleTokens = { ...(prev.style ?? {}) };
-      if (value === undefined || value === '') {
+      if (value === undefined) {
         delete nextStyle[key];
       } else {
         nextStyle[key] = value;
@@ -1403,49 +1407,13 @@ export function BlockInspectorPanel({
               </div>
             </div>
 
-            <div className="studio-field">
-              <label className="studio-label" htmlFor="insp-tone">
-                Tông nền khối (Tone)
-              </label>
-              <select
-                id="insp-tone"
-                className="studio-select"
-                value={style.tone ?? 'inherit'}
-                onChange={(e) => setStyleField('tone', e.target.value as BlockTone)}
-              >
-                <option value="inherit">Mặc định theo Theme</option>
-                <option value="paper">Nền trang (Paper)</option>
-                <option value="surface">Nền sáng nổi (Surface)</option>
-                <option value="surface_alt">Nền ấm tương phản nhẹ (Surface Alt)</option>
-                <option value="accent_dark">Nền đậm chủ đạo (Accent Dark)</option>
-              </select>
-            </div>
-
-            <div className="studio-field">
-              <div className="studio-group-head">
-                <label className="studio-label" htmlFor="insp-custom-bg">
-                  Màu nền Hex riêng cho khối
-                </label>
-                {style.customBg && (
-                  <button
-                    type="button"
-                    className="studio-link-btn"
-                    onClick={() => setStyleField('customBg', undefined)}
-                  >
-                    Xóa màu riêng
-                  </button>
-                )}
-              </div>
-              <HexColorInput
-                id="insp-custom-bg"
-                value={style.customBg ?? ''}
-                pickerFallback="#F8F5EF"
-                allowEmpty
-                placeholder="Để trống để theo Tone"
-                ariaLabel="Màu nền Hex riêng cho khối"
-                onCommit={(hex) => setStyleField('customBg', hex || undefined)}
-              />
-            </div>
+            <ChoiceGroup
+              label={tTone('label')}
+              hint={tTone('hint')}
+              value={style.tone ?? 'inherit'}
+              options={BLOCK_TONES.map((value) => ({ value, label: tTone(value) }))}
+              onValueChange={(tone) => setStyleField('tone', tone === 'inherit' ? undefined : tone)}
+            />
 
             <div className="studio-grid-2">
               <div className="studio-field">

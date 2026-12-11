@@ -6,8 +6,10 @@ import { useTranslations } from 'next-intl';
 import {
   Badge,
   Button,
+  Callout,
   ColorInput,
   ConfirmDialog,
+  Disclosure,
   EmptyState,
   ErrorState,
   Field,
@@ -117,6 +119,12 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
             {(ids) => <TextArea id={ids.id} describedBy={ids.describedBy} />}
           </Field>
           <Switch label={t('switchLabel')} hint={t('switchHint')} checked={enabled} onCheckedChange={setEnabled} />
+          <Callout tone="warning" title={t('calloutTitle')} action={<Button variant="secondary" size="sm">{t('calloutAction')}</Button>}>
+            <p>{t('calloutText')}</p>
+          </Callout>
+          <Disclosure title={t('disclosureTitle')} description={t('disclosureText')}>
+            <p>{t('disclosureBody')}</p>
+          </Disclosure>
         </FormSection>
 
         <FormSection title={t('images')}>

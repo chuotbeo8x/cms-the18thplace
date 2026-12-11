@@ -565,7 +565,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
       'https://maps.google.com/maps?q=',
     );
 
-    // 2. SanitizePageBlocks: rich_text XSS/href, CSS injection in customBg, LOM rooms invariant
+    // 2. SanitizePageBlocks: rich_text XSS/href, drops custom block backgrounds, LOM rooms invariant
     const sanitized = sanitizePageBlocks([
       {
         instanceId: 'blk_rt_1',
@@ -618,7 +618,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(sanitized).toHaveLength(3);
     const rt = sanitized[0];
     expect(rt.variant).toBe('centered'); // fallback variant hợp lệ đầu tiên
-    expect(rt.style?.customBg).toBeUndefined(); // chặn CSS injection
+    expect(rt.style).toBeUndefined(); // màu nền cũ và mã màu tự nhập đều bị bỏ
     expect(rt.props.ctaHref).toBe(''); // chặn javascript: href
     expect(rt.props.imageUrl).toBe(''); // chặn javascript: image
     // Khi đi qua SafeMarkdown không có link nguy hiểm hay HTML thực thi
@@ -626,7 +626,7 @@ describe('Visual Theme & Block Studio — Bảo mật, Bất biến LOM & API Nh
     expect(parsedMd.some((b) => b.type === 'p' && b.segments.some((s) => s.type === 'link'))).toBe(false);
 
     const roomsBlk = sanitized[1];
-    expect(roomsBlk.style?.customBg).toBe('#F8F5EF');
+    expect(roomsBlk.style && 'customBg' in roomsBlk.style).toBeFalsy(); // không còn màu nền tự nhập
     expect(roomsBlk.props.locationCode).toBe('HN');
     expect(roomsBlk.props.columns).toBe(3);
     expect('spaces' in roomsBlk.props).toBe(false);
@@ -1131,7 +1131,7 @@ describe('Màu OKLCH, giao diện gốc & trình dựng Header/Footer', () => {
 
     expect(cleanFooter.layout).toBe('cta_split');
     expect(cleanFooter.tone).toBe('accent_dark');
-    expect(cleanFooter.customBg).toBe('');
+    expect('customBg' in cleanFooter).toBe(false);
     expect(cleanFooter.logoUrl).toBe('');
     expect(cleanFooter.columns).toHaveLength(MAX_FOOTER_COLUMNS);
     expect(cleanFooter.columns[0].links).toHaveLength(MAX_FOOTER_LINKS_PER_COLUMN);
@@ -1260,7 +1260,7 @@ describe('Màu OKLCH, giao diện gốc & trình dựng Header/Footer', () => {
           siteConfig: {
             theme: { brandColor: '#0F172A' },
             headerConfig: { layout: 'centered_logo', surfaceMode: 'tinted' },
-            footerConfig: { layout: 'multi_column', tone: 'paper' },
+            footerConfig: { layout: 'multi_column', tone: 'surface' },
           },
         }),
       }),

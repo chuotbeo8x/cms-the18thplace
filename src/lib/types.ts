@@ -180,7 +180,8 @@ export type FooterLayoutId =
   | 'multi_column'
   | 'cta_split'
   | 'minimal_compact';
-export type FooterTone = 'surface_alt' | 'surface' | 'paper' | 'accent_dark';
+/** Màu nền chân trang: như nền trang, nhạt, hoặc đậm theo màu thương hiệu. */
+export type FooterTone = 'surface' | 'surface_alt' | 'accent_dark';
 
 export interface HeaderNavItem {
   id: string;
@@ -240,7 +241,6 @@ export interface FooterSocialLinks {
 export interface SiteFooterConfig {
   layout: FooterLayoutId;
   tone: FooterTone;
-  customBg: string;
   logoUrl: string;
   description: string;
   columns: FooterColumn[];
@@ -295,7 +295,8 @@ export type BlockType =
   | 'contact'
   | 'spacer_divider';
 
-export type BlockTone = 'inherit' | 'paper' | 'surface' | 'surface_alt' | 'accent_dark';
+/** Màu nền một khối: mặc định, nhạt, hoặc đậm theo màu thương hiệu. */
+export type BlockTone = 'inherit' | 'surface_alt' | 'accent_dark';
 export type BlockPadding = 'none' | 'sm' | 'md' | 'lg';
 export type BlockWidth = 'narrow' | 'normal' | 'wide' | 'full';
 
@@ -303,7 +304,6 @@ export interface BlockStyleTokens {
   tone?: BlockTone;
   paddingY?: BlockPadding;
   containerWidth?: BlockWidth;
-  customBg?: string;
 }
 
 export interface PageBlock {

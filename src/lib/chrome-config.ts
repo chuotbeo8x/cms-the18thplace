@@ -1,5 +1,4 @@
 import { sanitizeUrl } from './format';
-import { sanitizeHexColor } from './color';
 import type {
   FooterColumn,
   FooterLayoutId,
@@ -111,12 +110,7 @@ const FOOTER_LAYOUT_SET = new Set<FooterLayoutId>([
   'minimal_compact',
 ]);
 
-const FOOTER_TONE_SET = new Set<FooterTone>([
-  'surface_alt',
-  'surface',
-  'paper',
-  'accent_dark',
-]);
+const FOOTER_TONE_SET = new Set<FooterTone>(['surface', 'surface_alt', 'accent_dark']);
 
 const CTA_STYLE_SET = new Set<'primary' | 'outline' | 'accent'>([
   'primary',
@@ -237,7 +231,6 @@ export function defaultFooterConfig(
   return {
     layout,
     tone: 'surface_alt',
-    customBg: '',
     logoUrl: '',
     description: desc,
     columns: [
@@ -478,8 +471,6 @@ export function sanitizeFooterConfig(
   return {
     layout,
     tone,
-    customBg:
-      obj.customBg !== undefined ? sanitizeHexColor(obj.customBg, '') : base.customBg,
     logoUrl:
       obj.logoUrl !== undefined
         ? sanitizeUrl(typeof obj.logoUrl === 'string' ? obj.logoUrl : '')
