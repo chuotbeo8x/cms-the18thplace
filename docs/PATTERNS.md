@@ -24,6 +24,10 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Đang tải, trống, lỗi | `QueryState` (hoặc `Skeleton`, `EmptyState`, `ErrorState` riêng lẻ) | `src/components/admin/ui/QueryState.tsx` |
 | Danh sách bên trái, chi tiết bên phải | `ListDetail` (có ô tìm, nhãn trạng thái, tự xếp chồng trên điện thoại) | `src/components/admin/ui/ListDetail.tsx` |
 | Soạn nội dung dài | `MarkdownEditor` (tab Viết và Xem trước) | `src/components/admin/ui/MarkdownEditor.tsx` |
+| Thêm một trang quản trị | Tạo `src/app/admin/(app)/<đường-dẫn>/page.tsx` chỉ gọi một component trong `src/components/admin/pages/`; thêm đường dẫn vào `ADMIN_ROUTES` và mục vào thanh bên `AdminShell` | `src/lib/admin-state.ts`, `src/components/admin/workspace/AdminShell.tsx` |
+| Dữ liệu chung của trang quản trị | `useAdminWorkspace()` → `data`, `loading`, `error`, `reload()`, `patch()`. Tải một lần cho mọi trang, không tự gọi `/api/admin/state` ở từng trang | `src/components/admin/workspace/AdminWorkspace.tsx` |
+| Form còn thay đổi chưa lưu | `useUnsavedChanges(key, dirty)`; trước khi đổi mục trong danh sách thì `await confirmLeave()`. Thanh bên và Đăng xuất tự hỏi lại | `src/components/admin/workspace/AdminWorkspace.tsx` |
+| Đăng nhập | Layout `src/app/admin/(app)/layout.tsx` kiểm tra phiên; chưa đăng nhập thì hiện `LoginScreen`. Đăng nhập, đăng xuất xong gọi `router.refresh()` | `src/app/admin/(app)/layout.tsx` |
 | Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 
 ## Biến thiết kế của trang quản trị

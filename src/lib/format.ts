@@ -21,6 +21,13 @@ export function formatCurrency(amount: number | null | undefined, currency = 'VN
   }).format(value);
 }
 
+/** Ngày giờ theo giờ Việt Nam, ví dụ "11/12/2026, 10:21". Chuỗi không đọc được thì trả lại nguyên văn. */
+export function formatDateTime(iso: string, locale = 'vi-VN', timeZone = 'Asia/Ho_Chi_Minh'): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeStyle: 'short', timeZone }).format(date);
+}
+
 export function formatWeekendDays(days: number[] | null | undefined): string {
   if (!Array.isArray(days) || days.length === 0) return 'Không áp dụng cuối tuần';
   return [...days]

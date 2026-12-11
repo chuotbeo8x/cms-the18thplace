@@ -1,33 +1,18 @@
 {
   "login": {
-    "title": "Quản trị CMS & Đa Giao Diện",
-    "intro": "Đăng nhập để viết bài giới thiệu, làm đẹp nội dung cho phòng tự sinh từ LOM và tùy biến theme.",
-    "devPasswordHint": "Môi trường phát triển cục bộ: mật khẩu mặc định là <code>{password}</code> (hoặc theo biến <code>{envName}</code>).",
-    "emailLabel": "Email tài khoản Firebase Admin",
+    "title": "Đăng nhập trang quản trị",
+    "intro": "Đăng nhập để sửa nội dung phòng, bài viết và giao diện web.",
+    "devPasswordHint": "Khi chạy trên máy: mật khẩu là <code>{password}</code> (đổi bằng biến <code>{envName}</code>).",
+    "emailLabel": "Email",
     "emailPlaceholder": "admin@the18thplace.vn",
-    "passwordLabel": "Mật khẩu quản trị",
-    "submit": "Đăng nhập quản trị",
-    "failed": "Đăng nhập thất bại.",
-    "networkError": "Không kết nối được tới máy chủ CMS.",
-    "backToSite": "← Quay về trang đặt phòng công khai"
-  },
-  "header": {
-    "title": "CMS Giới Thiệu & Đa Giao Diện — Kết nối LOM",
-    "catalogVersion": "Đồng bộ 1 chiều từ LOM · Phiên bản danh mục: <code>{version}</code>",
-    "reload": "Đồng bộ lại từ LOM",
-    "openSite": "Mở website công khai"
-  },
-  "lockNotice": "<strong>Nguyên tắc khóa chặt:</strong> Client/CMS không có chức năng tạo/xóa phòng hay sửa giá. Mọi phòng đều tự sinh từ danh mục đang mở bán của LOM; CMS chỉ bổ sung bài viết mô tả, ảnh đẹp và SEO lên đúng phòng thật.",
-  "tabs": {
-    "rooms": "1. Phòng tự sinh từ LOM ({count})",
-    "posts": "2. Bài viết giới thiệu ({count})",
-    "themes": "3. Visual Theme & Block Studio",
-    "brand": "4. Thương hiệu & Kết nối LOM"
+    "passwordLabel": "Mật khẩu",
+    "submit": "Đăng nhập",
+    "backToSite": "Về trang web"
   },
   "previewGate": {
-    "title": "Chưa đăng nhập quản trị CMS",
-    "intro": "Trang xem trước trực tiếp (Studio Live Preview) chỉ khả dụng sau khi bạn đăng nhập tài khoản quản trị CMS.",
-    "goToLogin": "Đăng nhập vào Quản trị CMS"
+    "title": "Bạn cần đăng nhập",
+    "intro": "Trang xem thử giao diện chỉ mở được sau khi đăng nhập trang quản trị.",
+    "goToLogin": "Đăng nhập"
   },
   "ui": {
     "working": "Đang xử lý...",
@@ -69,7 +54,13 @@
     "invalid_request": "Thông tin chưa đúng. Bạn kiểm tra lại các ô rồi lưu lại.",
     "invalid_post_input": "Bài viết cần có tiêu đề và nội dung.",
     "auth_not_configured": "Trang quản trị chưa được cài đặt đăng nhập.",
-    "invalid_credentials": "Email hoặc mật khẩu chưa đúng."
+    "invalid_credentials": "Email hoặc mật khẩu chưa đúng.",
+    "internal_error": "Có lỗi xảy ra. Bạn thử lại sau ít phút nhé.",
+    "invalid_attached_space": "Một phòng đã chọn không còn trên LOM. Bỏ chọn phòng đó rồi lưu lại.",
+    "invalid_location_code": "Cơ sở đã chọn không còn trên LOM. Chọn lại cơ sở rồi lưu.",
+    "room_not_in_lom_catalog": "Phòng này không còn mở bán trên LOM nên chưa lưu được.",
+    "missing_snapshot_id": "Chưa chọn bản cần khôi phục.",
+    "snapshot_not_found": "Không còn bản này để khôi phục."
   },
   "kit": {
     "lightTitle": "Thành phần admin: nền sáng",
@@ -126,5 +117,177 @@
     "confirmTitle": "Xoá bài viết này?",
     "confirmText": "Bài sẽ biến mất khỏi web và không lấy lại được.",
     "confirmAction": "Xoá vĩnh viễn"
+  },
+  "unsaved": {
+    "title": "Bỏ thay đổi chưa lưu?",
+    "description": "Bạn có thay đổi chưa lưu. Rời đi bây giờ thì các thay đổi đó sẽ mất.",
+    "discard": "Bỏ thay đổi"
+  },
+  "shell": {
+    "role": "Trang quản trị",
+    "skipToContent": "Bỏ qua menu, tới nội dung",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "viewSite": "Xem web",
+    "navLabel": "Các mục quản trị"
+  },
+  "nav": {
+    "rooms": "Phòng",
+    "posts": "Bài viết",
+    "theme": "Giao diện",
+    "brand": "Thông tin chung",
+    "settings": "Cài đặt"
+  },
+  "theme": {
+    "title": "Giao diện"
+  },
+  "rooms": {
+    "title": "Phòng",
+    "lockNotice": "Tên phòng, giá và sức chứa lấy từ LOM. Muốn sửa thì sửa trên LOM.",
+    "reload": "Tải lại phòng",
+    "listLabel": "Danh sách phòng",
+    "listMeta": "{price}/đêm · {guests} khách",
+    "hasContent": "Đã có nội dung",
+    "noContent": "Chưa có",
+    "emptyTitle": "Chưa có phòng nào.",
+    "emptyDescription": "Phòng đang mở bán trên LOM sẽ tự hiện ở đây.",
+    "archivedNote": "{count} phòng đã ngừng bán trên LOM nên đang ẩn khỏi web. Nội dung cũ vẫn được giữ để dùng lại khi mở bán.",
+    "saved": "Đã lưu nội dung phòng {name}",
+    "viewRoom": "Xem trang phòng",
+    "discard": "Bỏ thay đổi",
+    "facts": {
+      "code": "Mã phòng",
+      "price": "Giá ngày thường / cuối tuần",
+      "priceValue": "{weekday} / {weekend}",
+      "guests": "Số khách",
+      "guestsValue": "{included} khách chuẩn, tối đa {max}",
+      "fees": "Phụ thu thêm khách / phí dọn",
+      "feesValue": "{extra} / {cleaning}"
+    },
+    "sections": {
+      "intro": "Giới thiệu",
+      "photos": "Ảnh và video",
+      "photosHint": "Ảnh đầu tiên là ảnh chính của phòng.",
+      "listing": "Thứ tự trên web",
+      "search": "Khi tìm trên Google",
+      "searchHint": "Bỏ trống thì web tự dùng tên và giới thiệu của phòng."
+    },
+    "fields": {
+      "title": "Tên hiện trên web",
+      "titleHint": "Bỏ trống thì dùng tên trên LOM.",
+      "subtitle": "Câu giới thiệu ngắn",
+      "highlights": "Điểm nổi bật",
+      "highlightsHint": "Mỗi dòng một ý.",
+      "description": "Bài giới thiệu",
+      "video": "Link video",
+      "videoHint": "Ví dụ link YouTube.",
+      "featured": "Đưa lên đầu danh sách phòng",
+      "featuredHint": "Phòng nổi bật hiện trước các phòng khác.",
+      "sortOrder": "Thứ tự",
+      "sortOrderHint": "Số nhỏ hiện trước.",
+      "slug": "Đường dẫn trang",
+      "slugHint": "Phần cuối địa chỉ trang, ví dụ phong-vuon.",
+      "seoTitle": "Tiêu đề trên Google",
+      "seoDescription": "Mô tả trên Google"
+    }
+  },
+  "posts": {
+    "title": "Bài viết",
+    "description": "Bài giới thiệu, cẩm nang cho khách.",
+    "listLabel": "Danh sách bài viết",
+    "new": "Viết bài mới",
+    "status": {
+      "published": "Đã đăng",
+      "draft": "Nháp"
+    },
+    "emptyTitle": "Chưa có bài viết nào.",
+    "emptyDescription": "Bấm Viết bài mới để bắt đầu.",
+    "editTitle": "Sửa bài viết",
+    "newTitle": "Bài viết mới",
+    "viewPost": "Xem trên web",
+    "saved": "Đã lưu bài viết",
+    "deleted": "Đã xoá bài viết",
+    "sections": {
+      "content": "Nội dung",
+      "publishing": "Đăng bài",
+      "search": "Khi tìm trên Google",
+      "searchHint": "Bỏ trống thì web tự dùng tiêu đề và tóm tắt của bài."
+    },
+    "fields": {
+      "title": "Tiêu đề",
+      "excerpt": "Tóm tắt",
+      "excerptHint": "Một hai câu hiện trong danh sách bài viết.",
+      "cover": "Ảnh bìa",
+      "body": "Nội dung bài",
+      "status": "Trạng thái",
+      "statusHint": "Bài nháp chỉ bạn thấy, chưa hiện trên web.",
+      "category": "Chuyên mục",
+      "categoryHint": "Ví dụ Cẩm nang, Tin tức.",
+      "location": "Cơ sở",
+      "allLocations": "Mọi cơ sở",
+      "rooms": "Gợi ý phòng cuối bài",
+      "roomsHint": "Khách đọc xong có thể đặt ngay các phòng này.",
+      "slug": "Đường dẫn trang",
+      "slugHint": "Bỏ trống để tự tạo từ tiêu đề.",
+      "seoTitle": "Tiêu đề trên Google",
+      "seoDescription": "Mô tả trên Google"
+    },
+    "errors": {
+      "titleRequired": "Bài viết cần có tiêu đề.",
+      "bodyRequired": "Bài viết cần có nội dung."
+    },
+    "deleteTitle": "Xoá bài \"{title}\"?",
+    "deleteDescription": "Bài sẽ biến mất khỏi web và không lấy lại được.",
+    "deleteConfirm": "Xoá vĩnh viễn"
+  },
+  "brand": {
+    "title": "Thông tin chung",
+    "description": "Tên, khẩu hiệu và cách khách liên hệ với bạn.",
+    "sections": {
+      "identity": "Tên và khẩu hiệu",
+      "contact": "Liên hệ",
+      "contactHint": "Hiện ở cuối mọi trang trên web."
+    },
+    "fields": {
+      "name": "Tên cơ sở",
+      "tagline": "Khẩu hiệu",
+      "taglineHint": "Một câu ngắn hiện dưới tên.",
+      "phone": "Số điện thoại",
+      "email": "Email",
+      "address": "Địa chỉ",
+      "footerNote": "Dòng chữ cuối trang",
+      "footerNoteHint": "Ví dụ giờ nhận phòng hoặc lời chào."
+    },
+    "errors": {
+      "nameRequired": "Cần có tên cơ sở."
+    },
+    "themeNote": "Ảnh bìa, tiêu đề lớn và câu chuyện trên trang chủ sửa ở <link>Giao diện</link>."
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "description": "Web đang lấy phòng từ đâu và lưu nội dung ở đâu.",
+    "rooms": {
+      "label": "Phòng",
+      "live": "Đang lấy từ LOM",
+      "demo": "Đang dùng dữ liệu mẫu",
+      "liveNote": "Cập nhật lúc {time}",
+      "demoNote": "Chưa nối với LOM nên khách chưa đặt phòng thật được."
+    },
+    "location": {
+      "label": "Cơ sở",
+      "none": "Chưa có"
+    },
+    "content": {
+      "label": "Nơi lưu nội dung",
+      "cloud": "Firebase",
+      "local": "Trên máy chủ web",
+      "localNote": "Nội dung có thể mất khi web cập nhật. Nên bật Firebase trước khi dùng thật."
+    },
+    "images": {
+      "label": "Nơi lưu ảnh",
+      "cloud": "Firebase",
+      "local": "Trên máy chủ web",
+      "localNote": "Ảnh tải lên có thể mất khi web cập nhật."
+    }
   }
 }
