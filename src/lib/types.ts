@@ -374,6 +374,8 @@ export interface SiteConfig {
   activeThemeVersionId?: string;
   /** Cách web hiện trên Google và khi chia sẻ link. Thuộc về web, không đi theo giao diện. */
   seo?: SiteSeoSettings;
+  /** Nút nhắn nhanh (Zalo, Gọi điện, Messenger, WhatsApp). Thuộc về web, không đi theo giao diện. */
+  quickContact?: QuickContactSettings;
   updatedAt: string;
 }
 
@@ -388,6 +390,23 @@ export interface SiteSeoSettings {
   propertyKind: PropertyKind;
   /** Mã trong thẻ xác minh HTML của Google Search Console. */
   googleVerification: string;
+}
+
+/** Phần "Nút nhắn nhanh" ở Thông tin chung. Ô số trống thì lấy số điện thoại ở phần Liên hệ. */
+export interface QuickContactSettings {
+  enabled: boolean;
+  channels: Record<'zalo' | 'phone' | 'messenger' | 'whatsapp', boolean>;
+  zaloPhone: string;
+  /** Đường dẫn Zalo OA (https://zalo.me/<mã>). Có thì mở OA thay cho số Zalo. */
+  zaloOaUrl: string;
+  callPhone: string;
+  /** Tên trang Facebook (phần sau facebook.com/). */
+  messengerPage: string;
+  whatsappPhone: string;
+  /** Giờ trả lời theo giờ Việt Nam, từ 0 đến 24. */
+  replyFrom: number;
+  replyTo: number;
+  greeting: string;
 }
 
 /**

@@ -11,5 +11,23 @@
     "roomNotFound": "Room not found",
     "postNotFound": "Story not found",
     "locationNotFound": "Location not found"
+  },
+  "quickContact": {
+    "open": "Ask us",
+    "close": "Close",
+    "heading": "Have a question? Pick how to reach us",
+    "channels": {
+      "zalo": "Ask on Zalo",
+      "phone": "Call us",
+      "messenger": "Message on Messenger",
+      "whatsapp": "Message on WhatsApp"
+    },
+    "copied": "Your question is copied. Paste it into Zalo to send.",
+    "offHours": "We reply from {from} to {to}. You can still book right here on the site.",
+    "message": {
+      "roomDates": "Hi, I'd like to ask about the {room} room from {checkIn} to {checkOut}.",
+      "room": "Hi, I'd like to ask about the {room} room.",
+      "general": "Hi, I'd like to ask about {brand}."
+    }
   }
 }

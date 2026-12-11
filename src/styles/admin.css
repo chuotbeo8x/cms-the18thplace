@@ -1538,3 +1538,12 @@
   font-size: var(--admin-font-size-xs);
   color: var(--admin-color-text-muted);
 }
+
+/* Nút nhắn nhanh ở Thông tin chung: mỗi kênh một hàng, ô của kênh hiện dưới công tắc. */
+.admin-quick-contact__channel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--admin-space-3);
+  padding-top: var(--admin-space-3);
+  border-top: 1px solid var(--admin-color-border);
+}

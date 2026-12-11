@@ -18,18 +18,23 @@ import {
 } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
 import { ADMIN_ROUTES } from '@/lib/admin-state';
+import { sanitizeQuickContact } from '@/lib/quick-contact';
 import { parseGoogleVerification, sanitizeSiteSeo } from '@/lib/seo';
-import type { MergedCatalogResult, SiteConfig, SiteSeoSettings } from '@/lib/types';
+import type { MergedCatalogResult, QuickContactSettings, SiteConfig, SiteSeoSettings } from '@/lib/types';
 import type { PublicSiteStatus } from '@/lib/admin-state';
 import { useAdminWorkspace, useUnsavedChanges } from '../workspace/AdminWorkspace';
+import { hasQuickContactErrors, QuickContactSection } from './QuickContactSection';
 import { isVerificationInvalid, SeoSection } from './SeoSection';
 
 const BRAND_FIELDS = ['brandName', 'tagline', 'contactPhone', 'contactEmail', 'contactAddress', 'footerNote'] as const;
-type BrandForm = Pick<SiteConfig, (typeof BRAND_FIELDS)[number]> & { seo: SiteSeoSettings };
+type BrandForm = Pick<SiteConfig, (typeof BRAND_FIELDS)[number]> & {
+  seo: SiteSeoSettings;
+  quickContact: QuickContactSettings;
+};
 
 function formFromSite(site: SiteConfig): BrandForm {
   const text = Object.fromEntries(BRAND_FIELDS.map((key) => [key, site[key] ?? '']));
-  return { ...text, seo: sanitizeSiteSeo(site.seo) } as BrandForm;
+  return { ...text, seo: sanitizeSiteSeo(site.seo), quickContact: sanitizeQuickContact(site.quickContact) } as BrandForm;
 }
 
 /** Thông tin chung: tên, khẩu hiệu, liên hệ. Ảnh bìa và câu chuyện sửa ở trang Giao diện. */
@@ -81,7 +86,8 @@ function BrandForm({
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
   useUnsavedChanges('brand', dirty);
   const nameMissing = !form.brandName.trim();
-  const hasErrors = nameMissing || isVerificationInvalid(form.seo.googleVerification);
+  const hasErrors =
+    nameMissing || isVerificationInvalid(form.seo.googleVerification) || hasQuickContactErrors(form.quickContact);
 
   const update = (key: (typeof BRAND_FIELDS)[number], value: string) =>
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -93,10 +99,11 @@ function BrandForm({
       return;
     }
     setSaving(true);
-    // Người dùng có thể dán cả thẻ xác minh: chỉ giữ phần mã.
+    // Người dùng có thể dán cả thẻ xác minh: chỉ giữ phần mã. Số điện thoại, trang Facebook viết gọn lại.
     const toSave: BrandForm = {
       ...form,
       seo: { ...form.seo, googleVerification: parseGoogleVerification(form.seo.googleVerification) },
+      quickContact: sanitizeQuickContact(form.quickContact),
     };
     try {
       const result = await adminSend<{ siteConfig: SiteConfig }>('/api/admin/theme', 'PUT', {
@@ -211,6 +218,13 @@ function BrandForm({
             )}
           </Field>
         </FormSection>
+
+        <QuickContactSection
+          settings={form.quickContact}
+          contactPhone={form.contactPhone}
+          onChange={(quickContact) => setForm((prev) => ({ ...prev, quickContact }))}
+          showErrors={showErrors}
+        />
 
         <SeoSection
           site={{ ...site, ...form }}
