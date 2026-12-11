@@ -122,7 +122,11 @@
     "calloutAction": "Chỉnh cho dễ đọc",
     "disclosureTitle": "Phần nâng cao",
     "disclosureText": "Đóng sẵn, bấm để mở.",
-    "disclosureBody": "Các lựa chọn ít khi cần nằm ở đây."
+    "disclosureBody": "Các lựa chọn ít khi cần nằm ở đây.",
+    "menuLabel": "Việc khác",
+    "menuCopy": "Nhân bản",
+    "menuRemove": "Xoá",
+    "menuDisabled": "Chưa dùng được"
   },
   "unsaved": {
     "title": "Bỏ thay đổi chưa lưu?",
@@ -377,7 +381,10 @@
     "preview": {
       "header": "Đầu trang",
       "footer": "Chân trang",
-      "empty": "Trang chưa có khối nào. Bấm <strong>Thêm khối</strong> ở cột trái để bắt đầu."
+      "empty": "Trang chưa có khối nào. Bấm <strong>Thêm khối</strong> ở cột trái để bắt đầu.",
+      "aria": "Xem trước trang chủ",
+      "frame": "Trang chủ khi xem trước",
+      "zoom": "{width}px · {percent}%"
     },
     "blockTone": {
       "label": "Màu nền khối",
@@ -391,6 +398,540 @@
       "surface": "Như nền trang",
       "surface_alt": "Nhạt",
       "accent_dark": "Đậm"
+    },
+    "inspector": {
+      "aria": "Sửa khối",
+      "emptyTitle": "Chưa chọn khối",
+      "emptyText": "Bấm vào một khối ở cột trái hoặc trong khung xem thử để sửa.",
+      "tabContent": "Nội dung",
+      "tabStyle": "Hiển thị",
+      "lomBadge": "Từ LOM",
+      "lomNote": "Phòng, giá và lịch trống lấy từ LOM. Ở đây bạn chỉ chọn cách hiển thị.",
+      "variant": "Kiểu hiển thị",
+      "paddingY": {
+        "label": "Khoảng cách trên dưới",
+        "default": "Mặc định",
+        "none": "Không có",
+        "sm": "Ít",
+        "md": "Vừa",
+        "lg": "Nhiều"
+      },
+      "width": {
+        "label": "Độ rộng",
+        "default": "Mặc định",
+        "narrow": "Hẹp",
+        "normal": "Vừa",
+        "wide": "Rộng",
+        "full": "Tràn màn hình"
+      },
+      "reset": "Trả khối về mặc định"
+    },
+    "actions": {
+      "hide": "Ẩn khối",
+      "show": "Hiện khối",
+      "duplicate": "Nhân bản khối",
+      "remove": "Xoá khối",
+      "moveUp": "Đưa lên",
+      "moveDown": "Đưa xuống",
+      "more": "Việc khác với khối {name}",
+      "named": "{action}: {name}"
+    },
+    "outline": {
+      "aria": "Khối và giao diện",
+      "tabBlocks": "Khối",
+      "tabTheme": "Màu và chữ",
+      "tabHistory": "Lịch sử",
+      "count": "{count}/{max} khối",
+      "add": "Thêm khối",
+      "closeLibrary": "Đóng",
+      "libraryHint": "Bấm để chèn sau khối đang chọn, hoặc kéo vào chỗ muốn đặt.",
+      "all": "Tất cả",
+      "tileUsed": "Trang đã có khối này.",
+      "header": "Đầu trang",
+      "footer": "Chân trang",
+      "pinned": "Luôn có",
+      "listAria": "Các khối trên trang",
+      "hidden": "Đang ẩn",
+      "drag": "Kéo để đổi chỗ khối {name}",
+      "emptyDrop": "Thả vào đây để thêm khối đầu tiên.",
+      "empty": "Trang chưa có khối nào. Bấm Thêm khối hoặc kéo một khối vào đây."
+    },
+    "history": {
+      "emptyTitle": "Chưa có lịch sử",
+      "emptyText": "Mỗi lần bạn đăng lên web, một bản được giữ lại ở đây (10 bản gần nhất) để quay lại khi cần.",
+      "intro": "10 lần đăng gần nhất. Mở một bản để sửa tiếp, hoặc đăng lại bản đó lên web.",
+      "blocks": "{count} khối",
+      "toDraft": "Mở để sửa",
+      "publish": "Đăng lại lên web"
+    },
+    "chrome": {
+      "layout": "Kiểu bố cục",
+      "linkLabel": "Chữ hiển thị",
+      "linkHref": "Dẫn đến",
+      "linkHrefHint": "Ví dụ: /phong, #lien-he hoặc https://...",
+      "linkBad": "Địa chỉ này chưa đúng. Dùng /..., #..., tel:... hoặc https://...",
+      "newTab": "Mở trong thẻ mới",
+      "logo": "Logo",
+      "logoHint": "Để trống thì hiện tên cơ sở bằng chữ.",
+      "showAdminLink": "Hiện liên kết vào trang quản trị",
+      "reset": "Đặt lại như ban đầu",
+      "extras": "Thêm"
+    },
+    "header": {
+      "aria": "Chỉnh đầu trang",
+      "title": "Đầu trang",
+      "description": "Thanh trên cùng của mọi trang: logo, menu và nút đặt phòng.",
+      "tabLayout": "Bố cục và menu",
+      "tabBrand": "Logo và nút",
+      "layouts": {
+        "editorial_3col": {
+          "name": "Ba cột cân đối",
+          "description": "Logo bên trái, menu ở giữa, nút đặt phòng bên phải."
+        },
+        "classic_left": {
+          "name": "Dồn về bên trái",
+          "description": "Logo và menu nằm liền nhau bên trái, nút đặt phòng bên phải."
+        },
+        "centered_logo": {
+          "name": "Logo ở giữa",
+          "description": "Menu bên trái, logo ở giữa, nút đặt phòng bên phải."
+        },
+        "minimal_glass": {
+          "name": "Thanh bo tròn",
+          "description": "Một thanh nhỏ bo tròn, nền mờ, nổi trên ảnh lớn."
+        },
+        "two_tier_announcement": {
+          "name": "Hai tầng có thông báo",
+          "description": "Tầng trên là dòng thông báo, tầng dưới là logo và menu."
+        }
+      },
+      "surface": {
+        "label": "Màu nền",
+        "auto": "Tự chọn theo khối đầu tiên",
+        "overlay": "Trong suốt, nằm trên ảnh lớn",
+        "solid": "Nền trắng",
+        "tinted": "Nền nhạt",
+        "dark_primary": "Màu thương hiệu"
+      },
+      "sticky": "Luôn hiện khi cuộn trang",
+      "menu": "Mục menu",
+      "autoLocations": "Tự thêm các cơ sở vào menu",
+      "addMenuItem": "Thêm mục menu",
+      "logoAlt": "Mô tả logo cho người không xem được ảnh",
+      "logoHeight": "Chiều cao logo: {value}px",
+      "showTagline": "Hiện khẩu hiệu dưới tên",
+      "notice": {
+        "title": "Dòng thông báo",
+        "enabled": "Hiện dòng thông báo trên cùng",
+        "enabledHint": "Kiểu hai tầng luôn hiện dòng này.",
+        "badge": "Nhãn nhỏ",
+        "text": "Nội dung thông báo",
+        "linkLabel": "Chữ của liên kết"
+      },
+      "button": {
+        "title": "Nút đặt phòng",
+        "enabled": "Hiện nút bên phải",
+        "label": "Chữ trên nút",
+        "style": "Kiểu nút",
+        "primary": "Màu thương hiệu",
+        "accent": "Màu nhấn",
+        "outline": "Chỉ có viền"
+      },
+      "showPhone": "Hiện số điện thoại"
+    },
+    "footer": {
+      "aria": "Chỉnh chân trang",
+      "title": "Chân trang",
+      "description": "Phần cuối của mọi trang: giới thiệu, liên hệ, liên kết và mạng xã hội.",
+      "tabLayout": "Bố cục và nội dung",
+      "tabColumns": "Liên kết",
+      "layouts": {
+        "editorial_giant": {
+          "name": "Tên cơ sở cỡ lớn",
+          "description": "Các cột thông tin, phía dưới là tên cơ sở chữ thật lớn."
+        },
+        "multi_column": {
+          "name": "Nhiều cột",
+          "description": "Giới thiệu, tối đa 4 cột liên kết, danh sách cơ sở và mạng xã hội."
+        },
+        "cta_split": {
+          "name": "Có dải mời đặt phòng",
+          "description": "Một dải mời đặt phòng nổi bật, bên dưới là các cột liên kết."
+        },
+        "minimal_compact": {
+          "name": "Gọn một hàng",
+          "description": "Thấp và gọn: tên, liên kết chính, liên hệ và bản quyền."
+        }
+      },
+      "brand": "Logo và giới thiệu",
+      "about": "Đoạn giới thiệu ngắn",
+      "banner": {
+        "title": "Dải mời đặt phòng",
+        "enabled": "Hiện dải mời đặt phòng",
+        "enabledHint": "Chỉ hiện ở kiểu \"Có dải mời đặt phòng\".",
+        "heading": "Tiêu đề",
+        "subtitle": "Câu phụ",
+        "buttonLabel": "Chữ trên nút"
+      },
+      "contact": "Liên hệ",
+      "showContact": "Hiện địa chỉ, số điện thoại và email",
+      "supportHours": "Giờ lễ tân trực",
+      "copyright": "Dòng bản quyền",
+      "copyrightHint": "Viết {year} để tự ghi năm, {brand} để tự ghi tên cơ sở.",
+      "showWordmark": "Hiện tên cơ sở cỡ lớn",
+      "showWordmarkHint": "Chỉ hiện ở kiểu \"Tên cơ sở cỡ lớn\".",
+      "showBackToTop": "Hiện nút về đầu trang",
+      "columns": "Cột liên kết",
+      "autoLocations": "Tự thêm một cột danh sách cơ sở",
+      "addColumn": "Thêm cột",
+      "columnHeading": "Tên cột",
+      "links": "Liên kết trong cột",
+      "addLink": "Thêm liên kết",
+      "socials": "Mạng xã hội",
+      "socialsHint": "Dán địa chỉ trang, bắt đầu bằng https://",
+      "socialBad": "Địa chỉ cần bắt đầu bằng https://"
+    },
+    "toolbar": {
+      "aria": "Các việc chính trong Studio",
+      "hasDraft": "Có bản nháp chưa đăng",
+      "unsaved": "Có thay đổi chưa lưu",
+      "viewport": "Xem trên thiết bị",
+      "desktop": "Máy tính ({width}px)",
+      "tablet": "Máy tính bảng ({width}px)",
+      "mobile": "Điện thoại ({width}px)",
+      "undo": "Hoàn tác (Ctrl+Z)",
+      "redo": "Làm lại (Ctrl+Shift+Z)",
+      "fullscreenOn": "Mở rộng toàn màn hình",
+      "fullscreenOff": "Thu nhỏ lại",
+      "more": "Việc khác",
+      "viewDraft": "Xem bản nháp trong thẻ mới",
+      "discardDraft": "Bỏ bản nháp",
+      "saveDraft": "Lưu nháp",
+      "publish": "Đăng lên web",
+      "publishTitle": "Đăng các thay đổi lên web?",
+      "publishText": "Khách sẽ thấy giao diện mới ngay. Bản đang chạy vẫn nằm trong Lịch sử.",
+      "publishName": "Tên cho lần đăng này",
+      "publishNamePlaceholder": "Ví dụ: Giao diện mùa hè",
+      "publishNow": "Đăng ngay",
+      "discardTitle": "Bỏ bản nháp?",
+      "discardText": "Các thay đổi chưa đăng sẽ mất. Web đang chạy không đổi."
+    },
+    "notice": {
+      "tooManyBlocks": "Mỗi trang có tối đa {max} khối.",
+      "alreadyOnPage": "Trang đã có khối {name}, nên đã chọn khối đó.",
+      "noDuplicate": "Khối {name} chỉ dùng được một lần trên trang.",
+      "draftSaved": "Đã lưu nháp. Web chưa đổi cho tới khi bạn đăng.",
+      "draftDiscarded": "Đã bỏ bản nháp.",
+      "published": "Đã đăng lên web.",
+      "restoredPublished": "Đã đăng lại bản cũ lên web.",
+      "restoredDraft": "Đã mở bản cũ để sửa. Xong thì bấm Đăng lên web."
+    }
+  },
+  "blocks": {
+    "categories": {
+      "lom": "Lấy từ LOM",
+      "content": "Nội dung",
+      "media": "Ảnh, video, bản đồ",
+      "conversion": "Ưu đãi và liên hệ",
+      "layout": "Khoảng cách"
+    },
+    "icons": {
+      "sparkles": "Nổi bật",
+      "wifi": "Wifi",
+      "coffee": "Trà, cà phê",
+      "trees": "Sân vườn",
+      "shield": "An toàn, riêng tư",
+      "clock": "Giờ giấc linh hoạt",
+      "map-pin": "Vị trí",
+      "sun": "Nhiều ánh sáng",
+      "utensils": "Bếp, ăn uống",
+      "car": "Đỗ xe, đưa đón",
+      "bath": "Bồn tắm",
+      "mountain": "Cảnh núi",
+      "heart": "Chăm sóc chu đáo",
+      "award": "Chất lượng",
+      "key": "Nhận phòng nhanh",
+      "phone": "Lễ tân 24/7"
+    },
+    "fields": {
+      "title": "Tiêu đề",
+      "subtitle": "Dòng mô tả",
+      "badge": "Nhãn nhỏ trên tiêu đề",
+      "eyebrow": "Dòng chữ nhỏ trên tiêu đề",
+      "description": "Mô tả",
+      "markdown": "Nội dung",
+      "imageUrl": "Ảnh",
+      "ctaLabel": "Chữ trên nút",
+      "ctaHref": "Nút dẫn đến",
+      "locationCode": "Chỉ lấy của cơ sở",
+      "maxItems": "Hiện tối đa",
+      "address": "Địa chỉ",
+      "phone": "Số điện thoại",
+      "email": "Email",
+      "hours": "Giờ mở cửa",
+      "note": "Ghi chú"
+    },
+    "hints": {
+      "ctaHref": "Ví dụ: /phong hoặc #tim-phong",
+      "imageOptional": "Có thể để trống."
+    },
+    "options": {
+      "allLocations": "Tất cả cơ sở",
+      "firstLocation": "Cơ sở đầu tiên",
+      "alignLeft": "Căn trái",
+      "alignCenter": "Căn giữa",
+      "columns": "{count} cột",
+      "stars": "{count} sao"
+    },
+    "list": {
+      "count": "Các mục ({count}/{max})",
+      "item": "Mục {position}",
+      "add": "Thêm mục",
+      "full": "Đã đủ {max} mục.",
+      "empty": "Chưa có mục nào.",
+      "drag": "Kéo để đổi chỗ mục {position}",
+      "moveUp": "Đưa mục {position} lên",
+      "moveDown": "Đưa mục {position} xuống",
+      "remove": "Xoá mục {position}"
+    },
+    "check": {
+      "mapBad": "Link này không phải bản đồ Google để nhúng. Trang đang dùng địa chỉ để hiện bản đồ.",
+      "mapOk": "Link bản đồ dùng được.",
+      "videoBad": "Chỉ dùng được link YouTube hoặc Vimeo.",
+      "videoOk": "Link video dùng được."
+    },
+    "types": {
+      "hero": {
+        "name": "Ảnh bìa đầu trang",
+        "description": "Ảnh lớn đầu trang, kèm tiêu đề và nút bấm.",
+        "variants": {
+          "full_bleed": "Ảnh tràn màn hình",
+          "split_editorial": "Chữ một bên, ảnh một bên",
+          "minimal_compact": "Gọn, ít chữ"
+        },
+        "fields": {
+          "title": "Tiêu đề lớn",
+          "imageUrl": "Ảnh bìa",
+          "primaryCtaText": "Chữ trên nút chính",
+          "primaryCtaHref": "Nút chính dẫn đến",
+          "secondaryCtaText": "Chữ trên nút phụ",
+          "secondaryCtaHref": "Nút phụ dẫn đến",
+          "overlayOpacity": "Độ tối phủ lên ảnh",
+          "align": "Căn chữ"
+        },
+        "hints": {
+          "secondaryCtaText": "Để trống thì nút hiện số phòng.",
+          "overlayOpacity": "Ảnh tối hơn giúp chữ trắng dễ đọc."
+        }
+      },
+      "booking_bar": {
+        "name": "Ô tìm phòng",
+        "description": "Khách chọn ngày, số người và xem giá thật.",
+        "variants": {
+          "floating": "Nằm đè lên ảnh bìa",
+          "card": "Thẻ có tiêu đề",
+          "compact": "Thanh ngang gọn"
+        },
+        "fields": {
+          "defaultLocationCode": "Cơ sở chọn sẵn"
+        },
+        "hints": {
+          "title": "Không hiện khi ô nằm đè lên ảnh bìa."
+        }
+      },
+      "rooms": {
+        "name": "Danh sách phòng",
+        "description": "Các phòng lấy từ LOM, kèm giá và số người ở.",
+        "variants": {
+          "properties_and_grid": "Ảnh cơ sở và lưới phòng",
+          "grid_only": "Chỉ lưới phòng",
+          "featured_spotlight": "Một phòng nổi bật và lưới"
+        },
+        "fields": {
+          "columns": "Số cột",
+          "maxItems": "Số phòng hiện tối đa",
+          "showProperties": "Hiện ảnh cơ sở phía trên",
+          "showCta": "Hiện nút xem tất cả phòng"
+        },
+        "hints": {
+          "showProperties": "Chỉ có ở kiểu Ảnh cơ sở và lưới phòng.",
+          "ctaLabel": "Để trống thì nút tự ghi số phòng."
+        }
+      },
+      "promotions": {
+        "name": "Ưu đãi",
+        "description": "Các ưu đãi đang chạy, lấy từ LOM.",
+        "variants": {
+          "cards_photo": "Thẻ có ảnh",
+          "compact_list": "Danh sách gọn",
+          "banner_strip": "Dải ngang"
+        }
+      },
+      "articles": {
+        "name": "Bài viết",
+        "description": "Các bài viết mới nhất.",
+        "variants": {
+          "editorial_grid": "Lưới bài viết",
+          "featured_plus_list": "Một bài lớn và danh sách"
+        }
+      },
+      "story": {
+        "name": "Giới thiệu",
+        "description": "Đoạn giới thiệu kèm một ảnh.",
+        "variants": {
+          "photo_right": "Ảnh bên phải",
+          "photo_left": "Ảnh bên trái",
+          "centered_editorial": "Chữ ở giữa"
+        },
+        "fields": {
+          "showLocations": "Hiện danh sách cơ sở"
+        },
+        "hints": {
+          "imageUrl": "Để trống thì dùng ảnh từ LOM."
+        }
+      },
+      "rich_text": {
+        "name": "Đoạn văn",
+        "description": "Đoạn văn tự viết, có thể kèm ảnh và nút.",
+        "variants": {
+          "centered": "Chữ ở giữa",
+          "split_media_left": "Ảnh bên trái",
+          "split_media_right": "Ảnh bên phải"
+        }
+      },
+      "features": {
+        "name": "Tiện ích",
+        "description": "Lưới các tiện ích, mỗi mục có một biểu tượng.",
+        "variants": {
+          "grid_3": "Lưới 3 cột",
+          "grid_4": "Lưới 4 cột",
+          "minimal_list": "Danh sách gọn"
+        },
+        "items": {
+          "add": "Thêm tiện ích",
+          "icon": "Biểu tượng",
+          "title": "Tên tiện ích",
+          "description": "Mô tả ngắn"
+        }
+      },
+      "testimonials": {
+        "name": "Khách nói gì",
+        "description": "Lời nhận xét của khách đã ở.",
+        "variants": {
+          "cards_grid": "Lưới thẻ",
+          "spotlight_quote": "Một lời nổi bật"
+        },
+        "items": {
+          "add": "Thêm nhận xét",
+          "quote": "Lời nhận xét",
+          "author": "Tên khách",
+          "rating": "Số sao",
+          "roleOrStay": "Thông tin thêm",
+          "roleOrStayHint": "Ví dụ: 3 đêm, phòng đôi",
+          "locationCode": "Mã cơ sở"
+        }
+      },
+      "faq": {
+        "name": "Câu hỏi thường gặp",
+        "description": "Câu hỏi và câu trả lời cho khách.",
+        "variants": {
+          "accordion": "Bấm để mở từng câu",
+          "two_column": "Hai cột"
+        },
+        "items": {
+          "add": "Thêm câu hỏi",
+          "question": "Câu hỏi",
+          "answer": "Câu trả lời"
+        }
+      },
+      "gallery": {
+        "name": "Bộ ảnh",
+        "description": "Nhiều ảnh xếp thành lưới.",
+        "variants": {
+          "bento": "Ô to ô nhỏ",
+          "grid_3": "Lưới 3 cột",
+          "masonry_strip": "Dải ảnh ngang"
+        },
+        "items": {
+          "add": "Thêm ảnh",
+          "imageUrl": "Ảnh",
+          "caption": "Chú thích",
+          "tag": "Nhãn ở góc ảnh"
+        }
+      },
+      "video_showcase": {
+        "name": "Video",
+        "description": "Video YouTube hoặc Vimeo kèm lời giới thiệu.",
+        "variants": {
+          "cinematic_wide": "Video tràn ngang",
+          "split_story": "Chữ bên cạnh video"
+        },
+        "fields": {
+          "videoUrl": "Link video",
+          "posterUrl": "Ảnh hiện khi chưa có video"
+        }
+      },
+      "map_embed": {
+        "name": "Bản đồ",
+        "description": "Bản đồ Google kèm địa chỉ và giờ mở cửa.",
+        "variants": {
+          "split_info": "Bản đồ cạnh thông tin",
+          "full_width": "Bản đồ tràn ngang"
+        },
+        "fields": {
+          "embedUrl": "Link bản đồ Google"
+        },
+        "hints": {
+          "embedUrl": "Trong Google Maps, chọn Chia sẻ rồi Nhúng bản đồ, sao chép link trong đó."
+        }
+      },
+      "promo_countdown": {
+        "name": "Đếm ngược ưu đãi",
+        "description": "Ưu đãi có hạn, kèm mã giảm giá và đồng hồ đếm ngược.",
+        "variants": {
+          "banner_moss": "Dải màu chính",
+          "card_warm": "Thẻ nền nhạt"
+        },
+        "fields": {
+          "endAt": "Ngày kết thúc",
+          "voucherCode": "Mã giảm giá"
+        },
+        "hints": {
+          "voucherCode": "Khách bấm vào là sao chép được."
+        }
+      },
+      "contact": {
+        "name": "Liên hệ",
+        "description": "Lời mời đặt phòng cuối trang, kèm số điện thoại, email và địa chỉ.",
+        "variants": {
+          "photo_banner": "Có ảnh nền",
+          "warm_card": "Thẻ hai cột"
+        },
+        "fields": {
+          "imageUrl": "Ảnh nền",
+          "primaryCtaLabel": "Chữ trên nút",
+          "primaryCtaHref": "Nút dẫn đến"
+        },
+        "hints": {
+          "phone": "Để trống thì dùng số chung trong Thông tin."
+        }
+      },
+      "spacer_divider": {
+        "name": "Khoảng trống, đường kẻ",
+        "description": "Thêm khoảng trống hoặc đường kẻ giữa hai khối.",
+        "variants": {
+          "hairline": "Đường kẻ mảnh",
+          "ornament": "Đường kẻ có chữ giữa",
+          "space_only": "Chỉ khoảng trống"
+        },
+        "fields": {
+          "label": "Chữ giữa đường kẻ",
+          "heightPx": "Chiều cao"
+        },
+        "hints": {
+          "label": "Chỉ hiện ở kiểu Đường kẻ có chữ giữa. Để trống thì hiện dấu ✦."
+        }
+      }
     }
   }
 }

@@ -30,85 +30,36 @@ export const MAX_HEADER_NAV_ITEMS = 10;
 export const MAX_FOOTER_COLUMNS = 4;
 export const MAX_FOOTER_LINKS_PER_COLUMN = 8;
 
-export interface ChromeLayoutOption<T extends string> {
-  id: T;
-  label: string;
-  description: string;
-}
-
-export const HEADER_LAYOUT_OPTIONS: ReadonlyArray<ChromeLayoutOption<HeaderLayoutId>> = [
-  {
-    id: 'editorial_3col',
-    label: 'Editorial 3 cột cân bằng',
-    description: 'Logo bên trái, menu ở giữa, nút CTA & quản trị bên phải — chuẩn mực tạp chí boutique.',
-  },
-  {
-    id: 'classic_left',
-    label: 'Cổ điển căn trái',
-    description: 'Logo và thanh điều hướng xếp liền mạch bên trái, chừa khoảng thoáng cho nút đặt phòng bên phải.',
-  },
-  {
-    id: 'centered_logo',
-    label: 'Logo chính giữa',
-    description: 'Menu nằm bên trái, thương hiệu nổi bật tại tâm giữa và các tác vụ đặt phòng ở bên phải.',
-  },
-  {
-    id: 'minimal_glass',
-    label: 'Kính mờ tối giản (Pill Glass)',
-    description: 'Thanh điều hướng bo tròn dạng kính mờ gọn nhẹ, hiện đại và tinh tế trên mọi nền ảnh.',
-  },
-  {
-    id: 'two_tier_announcement',
-    label: '2 tầng kèm thanh thông báo',
-    description: 'Tầng trên hiển thị thông báo ưu đãi & hotline, tầng dưới là thanh logo + menu điều hướng chính.',
-  },
-];
-
-export const FOOTER_LAYOUT_OPTIONS: ReadonlyArray<ChromeLayoutOption<FooterLayoutId>> = [
-  {
-    id: 'editorial_giant',
-    label: 'Editorial Wordmark khổ lớn',
-    description: 'Bố cục nhiều cột sang trọng kết hợp tên thương hiệu khổ lớn đặc trưng ở chân trang.',
-  },
-  {
-    id: 'multi_column',
-    label: 'Nhiều cột tiêu chuẩn (Multi-Column)',
-    description: 'Trưng bày rõ ràng cột thương hiệu, tối đa 4 cột liên kết, danh sách cơ sở LOM và mạng xã hội.',
-  },
-  {
-    id: 'cta_split',
-    label: 'Banner CTA nổi bật + Cột liên kết',
-    description: 'Dải kêu gọi đặt phòng nổi bật phía trên, kết nối trực tiếp xuống hệ thống cột liên kết phía dưới.',
-  },
-  {
-    id: 'minimal_compact',
-    label: 'Gọn nhẹ 1 hàng (Minimal Compact)',
-    description: 'Tối giản chiều cao, gom gọn thương hiệu, liên kết chính, liên hệ và bản quyền trong 1 khung gọn.',
-  },
-];
-
-const HEADER_LAYOUT_SET = new Set<HeaderLayoutId>([
+/** Thứ tự các kiểu bố cục trong Studio; tên và mô tả nằm ở file ngôn ngữ (admin.studio.header.layouts). */
+export const HEADER_LAYOUT_IDS: readonly HeaderLayoutId[] = [
   'editorial_3col',
   'classic_left',
   'centered_logo',
   'minimal_glass',
   'two_tier_announcement',
-]);
+];
 
-const HEADER_SURFACE_SET = new Set<HeaderSurfaceMode>([
+/** Thứ tự các kiểu chân trang; tên và mô tả nằm ở admin.studio.footer.layouts. */
+export const FOOTER_LAYOUT_IDS: readonly FooterLayoutId[] = [
+  'editorial_giant',
+  'multi_column',
+  'cta_split',
+  'minimal_compact',
+];
+
+export const HEADER_SURFACE_MODES: readonly HeaderSurfaceMode[] = [
   'auto',
   'overlay',
   'solid',
   'tinted',
   'dark_primary',
-]);
+];
 
-const FOOTER_LAYOUT_SET = new Set<FooterLayoutId>([
-  'editorial_giant',
-  'multi_column',
-  'cta_split',
-  'minimal_compact',
-]);
+const HEADER_LAYOUT_SET = new Set<HeaderLayoutId>(HEADER_LAYOUT_IDS);
+
+const HEADER_SURFACE_SET = new Set<HeaderSurfaceMode>(HEADER_SURFACE_MODES);
+
+const FOOTER_LAYOUT_SET = new Set<FooterLayoutId>(FOOTER_LAYOUT_IDS);
 
 const FOOTER_TONE_SET = new Set<FooterTone>(['surface', 'surface_alt', 'accent_dark']);
 

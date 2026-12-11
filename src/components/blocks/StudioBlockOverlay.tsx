@@ -2,13 +2,15 @@
 
 import type React from 'react';
 import { ArrowDown, ArrowUp, Copy, EyeOff, Trash2 } from 'lucide-react';
+import { useTranslations } from 'next-intl';
 import { STUDIO_HEADER_ID } from '@/components/admin/studio/protocol';
+import type { BlockType } from '@/lib/types';
 import type { StudioPreviewControls } from './types';
 
 interface StudioBlockOverlayProps {
   instanceId: string;
-  blockLabel: string;
-  variantLabel: string;
+  blockType: BlockType;
+  variant: string;
   enabled: boolean;
   isFirst: boolean;
   isLast: boolean;
@@ -20,8 +22,8 @@ interface StudioBlockOverlayProps {
 
 export function StudioBlockOverlay({
   instanceId,
-  blockLabel,
-  variantLabel,
+  blockType,
+  variant,
   enabled,
   isFirst,
   isLast,
@@ -30,6 +32,12 @@ export function StudioBlockOverlay({
   controls,
   children,
 }: StudioBlockOverlayProps) {
+  const tBlocks = useTranslations('admin.blocks');
+  const tAction = useTranslations('admin.studio.actions');
+  const tOutline = useTranslations('admin.studio.outline');
+  // Khoá ghép theo loại khối; mọi khoá đều có trong file ngôn ngữ (đã kiểm tra bằng test).
+  const blockLabel = tBlocks(`types.${blockType}.name` as never) as string;
+  const variantLabel = tBlocks(`types.${blockType}.variants.${variant}` as never) as string;
   const isSelected = controls.selectedInstanceId === instanceId;
 
   function handleSurfaceClickCapture(e: React.MouseEvent<HTMLDivElement>) {
@@ -73,7 +81,7 @@ export function StudioBlockOverlay({
           {!enabled && (
             <span className="studio-preview-hidden-pill">
               <EyeOff size={11} aria-hidden="true" />
-              <span>Đang ẩn</span>
+              <span>{tOutline('hidden')}</span>
             </span>
           )}
         </button>
@@ -82,8 +90,8 @@ export function StudioBlockOverlay({
           <button
             type="button"
             className="studio-preview-action-btn"
-            title="Di chuyển lên"
-            aria-label={`Di chuyển khối ${blockLabel} lên`}
+            title={tAction('moveUp')}
+            aria-label={tAction('named', { action: tAction('moveUp'), name: blockLabel })}
             disabled={isFirst}
             onClick={(e) => {
               e.stopPropagation();
@@ -95,8 +103,8 @@ export function StudioBlockOverlay({
           <button
             type="button"
             className="studio-preview-action-btn"
-            title="Di chuyển xuống"
-            aria-label={`Di chuyển khối ${blockLabel} xuống`}
+            title={tAction('moveDown')}
+            aria-label={tAction('named', { action: tAction('moveDown'), name: blockLabel })}
             disabled={isLast}
             onClick={(e) => {
               e.stopPropagation();
@@ -109,8 +117,8 @@ export function StudioBlockOverlay({
             <button
               type="button"
               className="studio-preview-action-btn"
-              title="Nhân bản khối"
-              aria-label={`Nhân bản khối ${blockLabel}`}
+              title={tAction('duplicate')}
+              aria-label={tAction('named', { action: tAction('duplicate'), name: blockLabel })}
               onClick={(e) => {
                 e.stopPropagation();
                 controls.onDuplicateBlock?.(instanceId);
@@ -122,8 +130,8 @@ export function StudioBlockOverlay({
           <button
             type="button"
             className="studio-preview-action-btn is-danger"
-            title="Xóa khối"
-            aria-label={`Xóa khối ${blockLabel}`}
+            title={tAction('remove')}
+            aria-label={tAction('named', { action: tAction('remove'), name: blockLabel })}
             onClick={(e) => {
               e.stopPropagation();
               controls.onDeleteBlock?.(instanceId);

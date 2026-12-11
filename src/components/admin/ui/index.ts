@@ -19,6 +19,7 @@ export { ImageGallery, moveItem } from './ImageGallery';
 export { ImageInput, UploadButton, useImageUpload, IMAGE_ACCEPT } from './ImageInput';
 export { ListDetail, type ListDetailItem } from './ListDetail';
 export { MarkdownEditor } from './MarkdownEditor';
+export { Menu, type MenuItem } from './Menu';
 export { Disclosure } from './Disclosure';
 export { Callout, FormGrid, FormSection, PageHeader, Panel, type CalloutTone } from './Panel';
 export { EmptyState, ErrorState, QueryState, Skeleton } from './QueryState';

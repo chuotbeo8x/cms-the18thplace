@@ -1,19 +1,32 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslations } from 'next-intl';
 import {
   ExternalLink,
   Maximize2,
   Minimize2,
   Monitor,
+  MoreHorizontal,
   Redo2,
-  RotateCcw,
   Save,
   Smartphone,
   Tablet,
+  Trash2,
   Undo2,
   UploadCloud,
 } from 'lucide-react';
+import {
+  Badge,
+  Button,
+  ConfirmDialog,
+  Field,
+  Menu,
+  TextInput,
+  useAdminErrorMessage,
+  useToast,
+} from '@/components/admin/ui';
+import { adminSend } from '@/lib/admin-api';
 import { BLOCK_REGISTRY, createBlockInstance } from '@/lib/blocks/registry';
 import {
   blocksToLegacySections,
@@ -22,8 +35,6 @@ import {
   sanitizePageBlocks,
 } from '@/lib/blocks/schema';
 import {
-  FOOTER_LAYOUT_OPTIONS,
-  HEADER_LAYOUT_OPTIONS,
   resolveEffectiveFooterConfig,
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
@@ -61,7 +72,6 @@ interface ThemeBlockStudioProps {
   initialSnapshots: StudioSnapshot[];
   onWorkspaceUpdated: (patch: StudioWorkspacePatch) => void;
   onStateChanged: () => Promise<void>;
-  onNotice: (notice: { tone: 'ok' | 'err'; text: string } | null) => void;
 }
 
 interface StudioDoc {
@@ -84,6 +94,21 @@ const VIEWPORT_WIDTH_PX: Record<ViewportMode, number> = {
   tablet: 768,
   mobile: 390,
 };
+
+const VIEWPORTS: Array<{ mode: ViewportMode; icon: typeof Monitor }> = [
+  { mode: 'desktop', icon: Monitor },
+  { mode: 'tablet', icon: Tablet },
+  { mode: 'mobile', icon: Smartphone },
+];
+
+const DRAFT_PREVIEW_HREF = '/?preview=draft';
+const MAX_HISTORY_ENTRIES = 10;
+
+interface ThemeSaveResponse {
+  draft?: StudioDraftPayload;
+  siteConfig?: SiteConfig;
+  snapshot?: StudioSnapshot;
+}
 
 function ensureHomeBlocks(site: SiteConfig): SiteConfig {
   const blocks =
@@ -108,8 +133,12 @@ export function ThemeBlockStudio({
   initialSnapshots,
   onWorkspaceUpdated,
   onStateChanged,
-  onNotice,
 }: ThemeBlockStudioProps) {
+  const t = useTranslations('admin.studio');
+  const tCommon = useTranslations('common');
+  const toast = useToast();
+  const errorMessage = useAdminErrorMessage();
+  const tBlocks = useTranslations('admin.blocks.types');
   const [history, setHistory] = useState<HistoryState>(() => ({
     past: [],
     present: buildInitialDoc(publishedSiteConfig, initialDraft),
@@ -133,6 +162,7 @@ export function ThemeBlockStudio({
   const [busy, setBusy] = useState(false);
   const [publishBarOpen, setPublishBarOpen] = useState(false);
   const [snapshotLabel, setSnapshotLabel] = useState('');
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
 
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const stageRef = useRef<HTMLDivElement | null>(null);
@@ -271,10 +301,7 @@ export function ThemeBlockStudio({
       if (!meta) return;
 
       if (activeBlocks.length >= MAX_BLOCKS_PER_PAGE) {
-        onNotice({
-          tone: 'err',
-          text: `Mỗi trang chỉ hỗ trợ tối đa ${MAX_BLOCKS_PER_PAGE} khối để giữ tốc độ tải nhanh.`,
-        });
+        toast.error(t('notice.tooManyBlocks', { max: MAX_BLOCKS_PER_PAGE }));
         return;
       }
 
@@ -282,10 +309,7 @@ export function ThemeBlockStudio({
         const existing = activeBlocks.find((b) => b.type === type);
         if (existing) {
           setSelectedInstanceId(existing.instanceId);
-          onNotice({
-            tone: 'err',
-            text: `Khối "${meta.label}" đã tồn tại trên trang này. Đã chọn sẵn khối hiện có.`,
-          });
+          toast.info(t('notice.alreadyOnPage', { name: tBlocks(`${type}.name`) }));
           return;
         }
       }
@@ -305,7 +329,7 @@ export function ThemeBlockStudio({
       });
       setSelectedInstanceId(instance.instanceId);
     },
-    [activeBlocks, doc.siteConfig, onNotice, setActiveBlocks],
+    [activeBlocks, doc.siteConfig, setActiveBlocks, t, tBlocks, toast],
   );
 
   const handleReorderBlocks = useCallback(
@@ -360,11 +384,11 @@ export function ThemeBlockStudio({
       if (!target) return;
       const meta = BLOCK_REGISTRY[target.type];
       if (meta && !meta.allowMultiple) {
-        onNotice({ tone: 'err', text: `Khối "${meta.label}" không hỗ trợ nhân bản nhiều lần.` });
+        toast.error(t('notice.noDuplicate', { name: tBlocks(`${target.type}.name`) }));
         return;
       }
       if (activeBlocks.length >= MAX_BLOCKS_PER_PAGE) {
-        onNotice({ tone: 'err', text: `Đã đạt tối đa ${MAX_BLOCKS_PER_PAGE} khối trên trang.` });
+        toast.error(t('notice.tooManyBlocks', { max: MAX_BLOCKS_PER_PAGE }));
         return;
       }
 
@@ -381,7 +405,7 @@ export function ThemeBlockStudio({
       });
       setSelectedInstanceId(clone.instanceId);
     },
-    [activeBlocks, onNotice, setActiveBlocks],
+    [activeBlocks, setActiveBlocks, t, tBlocks, toast],
   );
 
   const handleDeleteBlock = useCallback(
@@ -509,34 +533,27 @@ export function ThemeBlockStudio({
     return () => window.removeEventListener('message', handleIframeMessage);
   }, [handleMoveBlock, handleDuplicateBlock, handleDeleteBlock]);
 
+  function draftBody() {
+    return {
+      ...doc.siteConfig,
+      headerConfig: doc.siteConfig.headerConfig ?? null,
+      footerConfig: doc.siteConfig.footerConfig ?? null,
+    };
+  }
+
   async function handleSaveDraft() {
     setBusy(true);
-    onNotice(null);
     try {
-      const res = await fetch('/api/admin/theme', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'draft',
-          siteConfig: {
-            ...doc.siteConfig,
-            headerConfig: doc.siteConfig.headerConfig ?? null,
-            footerConfig: doc.siteConfig.footerConfig ?? null,
-          },
-        }),
+      const json = await adminSend<ThemeSaveResponse>('/api/admin/theme', 'PUT', {
+        mode: 'draft',
+        siteConfig: draftBody(),
       });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không lưu được bản nháp.' });
-      } else {
-        setHasServerDraft(true);
-        setHistory((prev) => ({ ...prev, isDirty: false }));
-        onWorkspaceUpdated({ draft: json.draft as StudioDraftPayload });
-        onNotice({
-          tone: 'ok',
-          text: 'Đã lưu bản nháp Studio. Website công khai chưa thay đổi cho tới khi bạn bấm Xuất bản.',
-        });
-      }
+      setHasServerDraft(true);
+      setHistory((prev) => ({ ...prev, isDirty: false }));
+      onWorkspaceUpdated({ draft: json.draft ?? null });
+      toast.success(t('notice.draftSaved'));
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -544,67 +561,45 @@ export function ThemeBlockStudio({
 
   async function handleDiscardDraft() {
     setBusy(true);
-    onNotice(null);
     try {
-      const res = await fetch('/api/admin/theme', { method: 'DELETE' });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không hủy được bản nháp.' });
-      } else {
-        const cleanDoc = buildInitialDoc(publishedSiteConfig, null);
-        setHistory({
-          past: [],
-          present: cleanDoc,
-          future: [],
-          isDirty: false,
-        });
-        setHasServerDraft(false);
-        setSelectedInstanceId(cleanDoc.siteConfig.blocks?.[0]?.instanceId ?? null);
-        onWorkspaceUpdated({ draft: null });
-        onNotice({ tone: 'ok', text: 'Đã hủy bản nháp và khôi phục về cấu hình đang xuất bản.' });
-      }
+      await adminSend('/api/admin/theme', 'DELETE');
+      const cleanDoc = buildInitialDoc(publishedSiteConfig, null);
+      setHistory({ past: [], present: cleanDoc, future: [], isDirty: false });
+      setHasServerDraft(false);
+      setSelectedInstanceId(cleanDoc.siteConfig.blocks?.[0]?.instanceId ?? null);
+      onWorkspaceUpdated({ draft: null });
+      setConfirmDiscard(false);
+      toast.success(t('notice.draftDiscarded'));
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
   }
 
+  function withNewSnapshot(snapshot: StudioSnapshot | undefined): StudioSnapshot[] {
+    return snapshot ? [snapshot, ...snapshots].slice(0, MAX_HISTORY_ENTRIES) : snapshots;
+  }
+
   async function handlePublish() {
     setBusy(true);
-    onNotice(null);
     try {
-      const res = await fetch('/api/admin/theme', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          mode: 'publish',
-          siteConfig: {
-            ...doc.siteConfig,
-            headerConfig: doc.siteConfig.headerConfig ?? null,
-            footerConfig: doc.siteConfig.footerConfig ?? null,
-          },
-          snapshotLabel: snapshotLabel.trim() || undefined,
-        }),
+      const json = await adminSend<ThemeSaveResponse>('/api/admin/theme', 'PUT', {
+        mode: 'publish',
+        siteConfig: draftBody(),
+        snapshotLabel: snapshotLabel.trim() || undefined,
       });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không xuất bản được giao diện.' });
-      } else {
-        const nextSnapshots = json.snapshot
-          ? [json.snapshot as StudioSnapshot, ...snapshots].slice(0, 10)
-          : snapshots;
-        setHasServerDraft(false);
-        setHistory((prev) => ({ ...prev, isDirty: false }));
-        setPublishBarOpen(false);
-        setSnapshotLabel('');
-        setSnapshots(nextSnapshots);
-        onWorkspaceUpdated({
-          siteConfig: json.siteConfig as SiteConfig,
-          draft: null,
-          snapshots: nextSnapshots,
-        });
-        onNotice({ tone: 'ok', text: 'Đã xuất bản giao diện & bố cục mới lên website công khai!' });
-        await onStateChanged();
-      }
+      const nextSnapshots = withNewSnapshot(json.snapshot);
+      setHasServerDraft(false);
+      setHistory((prev) => ({ ...prev, isDirty: false }));
+      setPublishBarOpen(false);
+      setSnapshotLabel('');
+      setSnapshots(nextSnapshots);
+      onWorkspaceUpdated({ siteConfig: json.siteConfig, draft: null, snapshots: nextSnapshots });
+      toast.success(t('notice.published'));
+      await onStateChanged();
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
@@ -612,22 +607,10 @@ export function ThemeBlockStudio({
 
   async function handleRestoreSnapshot(snapshotId: string, mode: 'draft' | 'publish') {
     setBusy(true);
-    onNotice(null);
     try {
-      const res = await fetch('/api/admin/theme/snapshots', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ snapshotId, mode }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không khôi phục được bản lưu.' });
-        return;
-      }
-
-      const restoredDoc: StudioDoc = {
-        siteConfig: ensureHomeBlocks(json.siteConfig as SiteConfig),
-      };
+      const json = await adminSend<ThemeSaveResponse>('/api/admin/theme/snapshots', 'POST', { snapshotId, mode });
+      if (!json.siteConfig) return;
+      const restoredDoc: StudioDoc = { siteConfig: ensureHomeBlocks(json.siteConfig) };
       setHistory((prev) => ({
         past: [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present],
         present: restoredDoc,
@@ -636,32 +619,24 @@ export function ThemeBlockStudio({
       }));
 
       if (mode === 'publish') {
-        const nextSnapshots = json.snapshot
-          ? [json.snapshot as StudioSnapshot, ...snapshots].slice(0, 10)
-          : snapshots;
+        const nextSnapshots = withNewSnapshot(json.snapshot);
         setHasServerDraft(false);
         setSnapshots(nextSnapshots);
-        onWorkspaceUpdated({
-          siteConfig: json.siteConfig as SiteConfig,
-          draft: null,
-          snapshots: nextSnapshots,
-        });
-        onNotice({ tone: 'ok', text: 'Đã khôi phục và xuất bản ngay ra website!' });
+        onWorkspaceUpdated({ siteConfig: json.siteConfig, draft: null, snapshots: nextSnapshots });
+        toast.success(t('notice.restoredPublished'));
         await onStateChanged();
       } else {
         setHasServerDraft(true);
-        onWorkspaceUpdated({ draft: json.draft as StudioDraftPayload });
-        onNotice({
-          tone: 'ok',
-          text: 'Đã khôi phục bản lưu vào bản nháp Studio. Kiểm tra xong hãy bấm Xuất bản.',
-        });
+        onWorkspaceUpdated({ draft: json.draft ?? null });
+        toast.success(t('notice.restoredDraft'));
       }
+    } catch (err) {
+      toast.error(errorMessage(err));
     } finally {
       setBusy(false);
     }
   }
 
-  const draftPreviewHref = '/?preview=draft';
   const previewRouteLabel = '/';
 
   // True-viewport scale computation
@@ -675,165 +650,152 @@ export function ThemeBlockStudio({
 
   return (
     <div className={`studio-shell${isFullscreen ? ' is-fullscreen' : ''}`}>
-      {/* TOP TOOLBAR */}
-      <div className="studio-toolbar">
+      <div className="studio-toolbar" role="toolbar" aria-label={t('toolbar.aria')}>
         <div className="studio-toolbar-left">
-          {hasServerDraft && (
-            <span className="studio-status-pill is-draft">Đang có bản nháp</span>
-          )}
-          {isDirty && (
-            <span className="studio-status-pill is-dirty">Chưa lưu thay đổi</span>
-          )}
-        </div>
-
-        <div className="studio-toolbar-center">
-          <div className="studio-segmented" role="group" aria-label="Khung thiết bị xem trước">
-            <button
-              type="button"
-              className={`studio-seg-btn${viewport === 'desktop' ? ' is-active' : ''}`}
-              onClick={() => setViewport('desktop')}
-              title="Máy tính (1280px)"
-              aria-label="Xem trước máy tính 1280px"
-            >
-              <Monitor size={14} aria-hidden="true" />
-              <span>1280</span>
-            </button>
-            <button
-              type="button"
-              className={`studio-seg-btn${viewport === 'tablet' ? ' is-active' : ''}`}
-              onClick={() => setViewport('tablet')}
-              title="Máy tính bảng (768px)"
-              aria-label="Xem trước máy tính bảng 768px"
-            >
-              <Tablet size={14} aria-hidden="true" />
-              <span>768</span>
-            </button>
-            <button
-              type="button"
-              className={`studio-seg-btn${viewport === 'mobile' ? ' is-active' : ''}`}
-              onClick={() => setViewport('mobile')}
-              title="Di động (390px)"
-              aria-label="Xem trước di động 390px"
-            >
-              <Smartphone size={14} aria-hidden="true" />
-              <span>390</span>
-            </button>
+          <div className="studio-segmented" role="group" aria-label={t('toolbar.viewport')}>
+            {VIEWPORTS.map(({ mode, icon: Icon }) => (
+              <Button
+                key={mode}
+                size="sm"
+                variant={viewport === mode ? 'secondary' : 'ghost'}
+                iconOnly
+                icon={<Icon size={16} aria-hidden="true" />}
+                aria-pressed={viewport === mode}
+                onClick={() => setViewport(mode)}
+              >
+                {t(`toolbar.${mode}`, { width: VIEWPORT_WIDTH_PX[mode] })}
+              </Button>
+            ))}
           </div>
-
-          <div className="studio-segmented" role="group" aria-label="Hoàn tác / Làm lại">
-            <button
-              type="button"
-              className="studio-seg-btn"
+          <div className="studio-segmented" role="group">
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              icon={<Undo2 size={16} aria-hidden="true" />}
               disabled={history.past.length === 0}
               onClick={handleUndo}
-              title="Hoàn tác (Ctrl/Cmd+Z)"
-              aria-label="Hoàn tác"
             >
-              <Undo2 size={14} aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              className="studio-seg-btn"
+              {t('toolbar.undo')}
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              icon={<Redo2 size={16} aria-hidden="true" />}
               disabled={history.future.length === 0}
               onClick={handleRedo}
-              title="Làm lại (Ctrl/Cmd+Shift+Z)"
-              aria-label="Làm lại"
             >
-              <Redo2 size={14} aria-hidden="true" />
-            </button>
+              {t('toolbar.redo')}
+            </Button>
           </div>
-
-          <button
-            type="button"
-            className="studio-btn-sm"
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={isFullscreen ? <Minimize2 size={16} aria-hidden="true" /> : <Maximize2 size={16} aria-hidden="true" />}
+            aria-pressed={isFullscreen}
             onClick={() => setIsFullscreen((v) => !v)}
-            title={isFullscreen ? 'Thu gọn khỏi toàn màn hình' : 'Mở toàn màn hình Studio'}
           >
-            {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-          </button>
+            {isFullscreen ? t('toolbar.fullscreenOff') : t('toolbar.fullscreenOn')}
+          </Button>
         </div>
 
         <div className="studio-toolbar-right">
-          {hasServerDraft && (
-            <>
-              <a
-                href={draftPreviewHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="studio-btn-sm"
-                title="Mở bản nháp trong tab mới"
-              >
-                <ExternalLink size={13} aria-hidden="true" />
-                <span>Xem nháp</span>
-              </a>
-              <button
-                type="button"
-                className="studio-btn-sm is-danger-outline"
-                disabled={busy}
-                onClick={() => void handleDiscardDraft()}
-              >
-                <RotateCcw size={13} aria-hidden="true" />
-                <span>Hủy nháp</span>
-              </button>
-            </>
-          )}
-
-          <button
-            type="button"
-            className="studio-btn-sm"
+          <div className="studio-toolbar-status" aria-live="polite">
+            {isDirty ? (
+              <Badge tone="warning">{t('toolbar.unsaved')}</Badge>
+            ) : hasServerDraft ? (
+              <Badge tone="primary">{t('toolbar.hasDraft')}</Badge>
+            ) : null}
+          </div>
+          <Menu
+            label={t('toolbar.more')}
+            icon={<MoreHorizontal size={16} aria-hidden="true" />}
+            items={[
+              {
+                key: 'view-draft',
+                label: t('toolbar.viewDraft'),
+                icon: <ExternalLink size={16} aria-hidden="true" />,
+                href: DRAFT_PREVIEW_HREF,
+                disabled: !hasServerDraft,
+              },
+              {
+                key: 'discard-draft',
+                label: t('toolbar.discardDraft'),
+                icon: <Trash2 size={16} aria-hidden="true" />,
+                danger: true,
+                disabled: !hasServerDraft || busy,
+                onSelect: () => setConfirmDiscard(true),
+              },
+            ]}
+          />
+          <Button
+            size="sm"
+            icon={<Save size={16} aria-hidden="true" />}
+            loading={busy && !publishBarOpen}
             disabled={busy}
             onClick={() => void handleSaveDraft()}
           >
-            <Save size={13} aria-hidden="true" />
-            <span>{busy ? 'Đang xử lý...' : 'Lưu nháp'}</span>
-          </button>
-
-          <button
-            type="button"
-            className="studio-btn-sm is-primary"
+            {t('toolbar.saveDraft')}
+          </Button>
+          <Button
+            size="sm"
+            variant="primary"
+            icon={<UploadCloud size={16} aria-hidden="true" />}
             disabled={busy}
+            aria-expanded={publishBarOpen}
             onClick={() => setPublishBarOpen((v) => !v)}
           >
-            <UploadCloud size={13} aria-hidden="true" />
-            <span>Xuất bản ra website</span>
-          </button>
+            {t('toolbar.publish')}
+          </Button>
         </div>
       </div>
 
       {publishBarOpen && (
-        <div className="studio-publish-bar">
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap', flex: 1 }}>
-            <strong style={{ fontSize: '0.84rem' }}>Xác nhận xuất bản ra website công khai:</strong>
-            <input
-              type="text"
-              className="studio-input-sm"
-              style={{ maxWidth: '320px' }}
-              placeholder="Nhãn bản lưu (tùy chọn, vd: Giao diện mùa hè 2026)"
-              value={snapshotLabel}
-              onChange={(e) => setSnapshotLabel(e.target.value)}
-            />
+        <div className="studio-publish-bar" role="region" aria-label={t('toolbar.publishTitle')}>
+          <div className="studio-publish-text">
+            <strong>{t('toolbar.publishTitle')}</strong>
+            <p>{t('toolbar.publishText')}</p>
           </div>
-          <div style={{ display: 'flex', gap: '0.5rem' }}>
-            <button
-              type="button"
-              className="studio-btn-sm"
-              disabled={busy}
-              onClick={() => setPublishBarOpen(false)}
-            >
-              Hủy
-            </button>
-            <button
-              type="button"
-              className="studio-btn-sm is-primary"
-              disabled={busy}
+          <Field label={t('toolbar.publishName')} optional className="studio-publish-name">
+            {(ids) => (
+              <TextInput
+                id={ids.id}
+                describedBy={ids.describedBy}
+                placeholder={t('toolbar.publishNamePlaceholder')}
+                value={snapshotLabel}
+                onChange={(e) => setSnapshotLabel(e.target.value)}
+              />
+            )}
+          </Field>
+          <div className="studio-publish-actions">
+            <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPublishBarOpen(false)}>
+              {tCommon('actions.cancel')}
+            </Button>
+            <Button
+              size="sm"
+              variant="primary"
+              icon={<UploadCloud size={16} aria-hidden="true" />}
+              loading={busy}
               onClick={() => void handlePublish()}
             >
-              <UploadCloud size={13} aria-hidden="true" />
-              <span>{busy ? 'Đang xuất bản...' : 'Xuất bản ngay'}</span>
-            </button>
+              {t('toolbar.publishNow')}
+            </Button>
           </div>
         </div>
       )}
+
+      <ConfirmDialog
+        open={confirmDiscard}
+        title={t('toolbar.discardTitle')}
+        description={t('toolbar.discardText')}
+        confirmLabel={t('toolbar.discardDraft')}
+        tone="danger"
+        busy={busy}
+        onConfirm={() => void handleDiscardDraft()}
+        onCancel={() => setConfirmDiscard(false)}
+      />
 
       {/* 3-COLUMN WORKSPACE */}
       <div className="studio-workspace">
@@ -841,14 +803,8 @@ export function ThemeBlockStudio({
         <BlockOutlinePanel
           activeTab={leftTab}
           onChangeTab={setLeftTab}
-          headerLayoutLabel={
-            HEADER_LAYOUT_OPTIONS.find((o) => o.id === effectiveHeaderConfig.layout)?.label ??
-            effectiveHeaderConfig.layout
-          }
-          footerLayoutLabel={
-            FOOTER_LAYOUT_OPTIONS.find((o) => o.id === effectiveFooterConfig.layout)?.label ??
-            effectiveFooterConfig.layout
-          }
+          headerLayoutLabel={t(`header.layouts.${effectiveHeaderConfig.layout}.name`)}
+          footerLayoutLabel={t(`footer.layouts.${effectiveFooterConfig.layout}.name`)}
           blocks={activeBlocks}
           selectedInstanceId={selectedInstanceId}
           onSelectBlock={setSelectedInstanceId}
@@ -866,11 +822,11 @@ export function ThemeBlockStudio({
         />
 
         {/* CENTER COLUMN: TRUE-VIEWPORT SCALED LIVE PREVIEW IFRAME */}
-        <section className="studio-col studio-col-center" aria-label="Khung xem trước trực tiếp">
+        <section className="studio-col studio-col-center" aria-label={t('preview.aria')}>
           <div className="studio-preview-bar">
             <span className="studio-preview-url">{previewRouteLabel}</span>
             <span className="studio-preview-zoom-pill tabular-nums">
-              {targetWidth}px · {zoomPercent}%
+              {t('preview.zoom', { width: targetWidth, percent: zoomPercent })}
             </span>
           </div>
 
@@ -890,7 +846,7 @@ export function ThemeBlockStudio({
                 <iframe
                   ref={iframeRef}
                   src="/admin/preview"
-                  title="Xem trước trực tiếp giao diện website"
+                  title={t('preview.frame')}
                   className="studio-preview-iframe"
                   onLoad={() => {
                     setPreviewReady(true);
@@ -908,14 +864,12 @@ export function ThemeBlockStudio({
             headerConfig={effectiveHeaderConfig}
             onChangeHeaderConfig={handleChangeHeaderConfig}
             onResetDefault={handleResetHeaderDefault}
-            onNotice={onNotice}
           />
         ) : selectedInstanceId === STUDIO_FOOTER_ID ? (
           <FooterInspectorPanel
             footerConfig={effectiveFooterConfig}
             onChangeFooterConfig={handleChangeFooterConfig}
             onResetDefault={handleResetFooterDefault}
-            onNotice={onNotice}
           />
         ) : (
           <BlockInspectorPanel
@@ -926,7 +880,6 @@ export function ThemeBlockStudio({
             onDuplicateBlock={handleDuplicateBlock}
             onDeleteBlock={handleDeleteBlock}
             onResetBlockDefault={handleResetBlockDefault}
-            onNotice={onNotice}
           />
         )}
       </div>

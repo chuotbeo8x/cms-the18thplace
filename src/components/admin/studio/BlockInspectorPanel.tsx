@@ -2,32 +2,27 @@
 
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
-import { ChoiceGroup } from '@/components/admin/ui';
+import { Copy, Eye, EyeOff, Lock, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react';
 import {
-  AlertTriangle,
-  CheckCircle2,
-  Copy,
-  Eye,
-  EyeOff,
-  Lock,
-  Paintbrush,
-  RotateCcw,
-  SlidersHorizontal,
-  Trash2,
-  Upload,
-} from 'lucide-react';
-import { SafeMarkdown } from '@/components/SafeMarkdown';
-import { BLOCK_REGISTRY, FEATURE_ICON_OPTIONS } from '@/lib/blocks/registry';
+  Badge,
+  Button,
+  ChoiceGroup,
+  EmptyState,
+  Field,
+  ImageInput,
+  MarkdownEditor,
+  Select,
+  Switch,
+  TextArea,
+  TextInput,
+  type SelectOption,
+} from '@/components/admin/ui';
+import { BLOCK_REGISTRY, FEATURE_ICON_IDS } from '@/lib/blocks/registry';
 import { sanitizeMapEmbedUrl, sanitizeVideoEmbedUrl } from '@/lib/blocks/schema';
-import { sanitizeUrl } from '@/lib/format';
-import type {
-  BlockPadding,
-  BlockStyleTokens,
-  BlockTone,
-  BlockWidth,
-  MergedLocation,
-  PageBlock,
-} from '@/lib/types';
+import type { BlockPadding, BlockStyleTokens, BlockTone, BlockWidth, MergedLocation, PageBlock } from '@/lib/types';
+import { BLOCK_FIELDS, type BlockFieldSpec, type BlockItemFieldSpec } from './block-fields';
+import { LinkCheck } from './chrome-fields';
+import { InspectorShell } from './InspectorShell';
 import { SortableNestedList } from './SortableNestedList';
 
 interface BlockInspectorPanelProps {
@@ -38,39 +33,15 @@ interface BlockInspectorPanelProps {
   onDuplicateBlock: (instanceId: string) => void;
   onDeleteBlock: (instanceId: string) => void;
   onResetBlockDefault: (instanceId: string) => void;
-  onNotice: (notice: { tone: 'ok' | 'err'; text: string }) => void;
 }
 
 type InspectorTab = 'content' | 'style';
+type ListItem = Record<string, unknown> & { id: string };
 
-interface GalleryItem {
-  id: string;
-  imageUrl: string;
-  caption: string;
-  tag: string;
-}
-
-interface FeatureItem {
-  id: string;
-  icon: string;
-  title: string;
-  description: string;
-}
-
-interface TestimonialItem {
-  id: string;
-  quote: string;
-  author: string;
-  roleOrStay: string;
-  locationCode: string;
-  rating: number;
-}
-
-interface FaqItem {
-  id: string;
-  question: string;
-  answer: string;
-}
+const BLOCK_TONES: BlockTone[] = ['inherit', 'surface_alt', 'accent_dark'];
+const PADDINGS: BlockPadding[] = ['none', 'sm', 'md', 'lg'];
+const WIDTHS: BlockWidth[] = ['narrow', 'normal', 'wide', 'full'];
+const RATINGS = [5, 4, 3, 2, 1];
 
 function getStr(props: Record<string, unknown>, key: string): string {
   return typeof props[key] === 'string' ? (props[key] as string) : '';
@@ -78,18 +49,33 @@ function getStr(props: Record<string, unknown>, key: string): string {
 
 function getNum(props: Record<string, unknown>, key: string, fallback: number): number {
   const n = Number(props[key]);
-  return Number.isFinite(n) ? n : fallback;
+  return props[key] !== undefined && props[key] !== '' && Number.isFinite(n) ? n : fallback;
 }
 
 function getBool(props: Record<string, unknown>, key: string, fallback: boolean): boolean {
   return typeof props[key] === 'boolean' ? (props[key] as boolean) : fallback;
 }
 
-function getArr<T>(props: Record<string, unknown>, key: string): T[] {
-  return Array.isArray(props[key]) ? (props[key] as T[]) : [];
+function getItems(props: Record<string, unknown>, key: string): ListItem[] {
+  return Array.isArray(props[key]) ? (props[key] as ListItem[]) : [];
 }
 
-const BLOCK_TONES: BlockTone[] = ['inherit', 'surface_alt', 'accent_dark'];
+function clamp(value: number, min: number, max: number, fallback: number): number {
+  if (!Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, Math.round(value)));
+}
+
+/**
+ * Chữ của các khối nằm ở admin.blocks; khoá ghép theo loại khối nên đọc qua hàm này
+ * (mỗi khoá đều có trong file ngôn ngữ, đã kiểm tra bằng test blockInspector).
+ */
+function useBlockText() {
+  const t = useTranslations('admin.blocks');
+  const text = (key: string, values?: Record<string, string | number>) =>
+    t(key as never, values as never) as string;
+  const has = (key: string) => t.has(key as never);
+  return { text, has };
+}
 
 export function BlockInspectorPanel({
   block,
@@ -99,1383 +85,511 @@ export function BlockInspectorPanel({
   onDuplicateBlock,
   onDeleteBlock,
   onResetBlockDefault,
-  onNotice,
 }: BlockInspectorPanelProps) {
+  const t = useTranslations('admin.studio.inspector');
+  const tAction = useTranslations('admin.studio.actions');
   const tTone = useTranslations('admin.studio.blockTone');
+  const { text, has } = useBlockText();
   const [tab, setTab] = useState<InspectorTab>('content');
-  const [uploading, setUploading] = useState(false);
-  const [previewMd, setPreviewMd] = useState(false);
 
   if (!block) {
     return (
-      <aside className="studio-col studio-col-right" aria-label="Thuộc tính khối">
+      <aside className="studio-col studio-col-right" aria-label={t('aria')}>
         <div className="studio-col-scroll">
-          <div className="studio-empty-panel" style={{ marginTop: '2rem' }}>
-            <SlidersHorizontal size={22} aria-hidden="true" />
-            <div style={{ fontWeight: 600 }}>Chưa chọn khối nào</div>
-            <p style={{ margin: 0, fontSize: '0.8rem', color: '#6b7280' }}>
-              Hãy bấm vào một khối trong cột <strong>Khối trang</strong> bên trái hoặc bấm trực tiếp lên khối trong khung xem trước để chỉnh sửa nội dung và giao diện.
-            </p>
+          <div className="studio-empty-panel">
+            <SlidersHorizontal size={24} aria-hidden="true" />
+            <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
           </div>
         </div>
       </aside>
     );
   }
 
-  const meta = BLOCK_REGISTRY[block.type];
-  const props = block.props;
-  const style: BlockStyleTokens = block.style ?? {};
-  const isLomDataLocked =
-    block.type === 'rooms' ||
-    block.type === 'promotions' ||
-    block.type === 'booking_bar' ||
-    block.type === 'articles';
+  const current = block;
+  const meta = BLOCK_REGISTRY[current.type];
+  const props = current.props;
+  const style: BlockStyleTokens = current.style ?? {};
+  const blockName = text(`types.${current.type}.name`);
 
   function setProp(key: string, value: unknown) {
-    if (!block) return;
-    onUpdateBlock(block.instanceId, (prev) => ({
-      ...prev,
-      props: { ...prev.props, [key]: value },
-    }));
+    onUpdateBlock(current.instanceId, (prev) => ({ ...prev, props: { ...prev.props, [key]: value } }));
   }
 
-  function setStyleField<K extends keyof BlockStyleTokens>(
-    key: K,
-    value: BlockStyleTokens[K] | undefined,
-  ) {
-    if (!block) return;
-    onUpdateBlock(block.instanceId, (prev) => {
+  function setStyleField<K extends keyof BlockStyleTokens>(key: K, value: BlockStyleTokens[K] | undefined) {
+    onUpdateBlock(current.instanceId, (prev) => {
       const nextStyle: BlockStyleTokens = { ...(prev.style ?? {}) };
-      if (value === undefined) {
-        delete nextStyle[key];
-      } else {
-        nextStyle[key] = value;
-      }
-      return {
-        ...prev,
-        style: Object.keys(nextStyle).length > 0 ? nextStyle : undefined,
-      };
+      if (value === undefined) delete nextStyle[key];
+      else nextStyle[key] = value;
+      return { ...prev, style: Object.keys(nextStyle).length > 0 ? nextStyle : undefined };
     });
   }
 
-  async function uploadBlockImage(file: File | undefined, onSuccess: (url: string) => void) {
-    if (!file) return;
-    setUploading(true);
-    try {
-      const fd = new FormData();
-      fd.set('file', file);
-      fd.set('folder', 'blocks');
-      const res = await fetch('/api/admin/upload', { method: 'POST', body: fd });
-      const json = await res.json();
-      if (!res.ok) {
-        onNotice({ tone: 'err', text: json.message || 'Không tải ảnh lên được.' });
-      } else {
-        onSuccess(String(json.url));
-        onNotice({ tone: 'ok', text: 'Đã tải ảnh khối lên thành công.' });
-      }
-    } catch {
-      onNotice({ tone: 'err', text: 'Lỗi kết nối khi tải ảnh lên máy chủ.' });
-    } finally {
-      setUploading(false);
-    }
+  function fieldLabel(key: string): string {
+    const own = `types.${current.type}.fields.${key}`;
+    return has(own) ? text(own) : text(`fields.${key}`);
   }
 
-  function renderImageField(label: string, value: string, onChange: (next: string) => void) {
-    return (
-      <div className="studio-field">
-        <div className="studio-group-head">
-          <span className="studio-label">{label}</span>
-          <label className="studio-btn-xs" style={{ cursor: uploading ? 'wait' : 'pointer' }}>
-            <Upload size={11} aria-hidden="true" />
-            <span>{uploading ? 'Đang tải...' : 'Tải ảnh lên'}</span>
-            <input
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              style={{ display: 'none' }}
-              disabled={uploading}
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                e.currentTarget.value = '';
-                void uploadBlockImage(file, onChange);
-              }}
-            />
-          </label>
+  function fieldHint(spec: BlockFieldSpec): string | undefined {
+    const own = `types.${current.type}.hints.${spec.key}`;
+    if (has(own)) return text(own);
+    return spec.hint ? text(`hints.${spec.hint}`) : undefined;
+  }
+
+  function locationOptions(empty: 'allLocations' | 'firstLocation'): SelectOption[] {
+    return [
+      { value: '', label: text(`options.${empty}`) },
+      ...locations.map((loc) => ({ value: loc.code.toUpperCase(), label: `${loc.name} (${loc.code.toUpperCase()})` })),
+    ];
+  }
+
+  function renderField(spec: BlockFieldSpec) {
+    if (spec.showIf && !spec.showIf(props)) return null;
+    // Cặp ô và danh sách không có nhãn riêng: nhãn nằm ở từng ô bên trong.
+    if (spec.kind === 'pair') {
+      return (
+        <div key={spec.key} className="studio-field-pair">
+          {spec.fields.map((inner) => renderField(inner))}
         </div>
-        <input
-          type="text"
-          className="studio-input-sm"
-          placeholder="/images/... hoặc https://..."
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-        />
-        {(() => {
-          const safeSrc = sanitizeUrl(value);
-          return safeSrc ? (
-            <div className="studio-img-preview">
-              <img src={safeSrc} alt={label} />
-            </div>
-          ) : null;
-        })()}
-      </div>
-    );
-  }
+      );
+    }
+    if (spec.kind === 'list') return renderList(spec);
+    const label = fieldLabel(spec.key);
+    const hint = fieldHint(spec);
 
-  function renderLocationSelect(label: string, propKey: string, emptyLabel = 'Tất cả cơ sở LOM') {
-    return (
-      <div className="studio-field">
-        <label className="studio-label" htmlFor={`insp-${block?.instanceId}-${propKey}`}>
-          {label}
-        </label>
-        <select
-          id={`insp-${block?.instanceId}-${propKey}`}
-          className="studio-select"
-          value={getStr(props, propKey)}
-          onChange={(e) => setProp(propKey, e.target.value)}
-        >
-          <option value="">{emptyLabel}</option>
-          {locations.map((loc) => (
-            <option key={loc.id} value={loc.code.toUpperCase()}>
-              {loc.name} ({loc.code.toUpperCase()})
-            </option>
-          ))}
-        </select>
-      </div>
-    );
-  }
-
-  function renderContentFields() {
-    if (!block) return null;
-
-    switch (block.type) {
-      case 'hero':
+    switch (spec.kind) {
+      case 'text':
         return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Huy hiệu phía trên (Badge)</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'badge')}
-                onChange={(e) => setProp('badge', e.target.value)}
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <TextInput
+                id={ids.id}
+                describedBy={ids.describedBy}
+                value={getStr(props, spec.key)}
+                placeholder={spec.placeholder}
+                onChange={(e) => setProp(spec.key, spec.upperCase ? e.target.value.toUpperCase() : e.target.value)}
               />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề chính (H1)</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả ngắn</label>
-              <textarea
-                className="studio-textarea"
-                rows={3}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            {renderImageField('Ảnh bìa Hero', getStr(props, 'imageUrl'), (url) =>
-              setProp('imageUrl', url),
             )}
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Nút CTA chính</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'primaryCtaText')}
-                  onChange={(e) => setProp('primaryCtaText', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Link CTA chính</label>
-                <input
-                  className="studio-input-sm"
-                  placeholder="#tim-phong"
-                  value={getStr(props, 'primaryCtaHref')}
-                  onChange={(e) => setProp('primaryCtaHref', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Nút CTA phụ</label>
-                <input
-                  className="studio-input-sm"
-                  placeholder="Để trống để hiện số phòng"
-                  value={getStr(props, 'secondaryCtaText')}
-                  onChange={(e) => setProp('secondaryCtaText', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Link CTA phụ</label>
-                <input
-                  className="studio-input-sm"
-                  placeholder="/phong"
-                  value={getStr(props, 'secondaryCtaHref')}
-                  onChange={(e) => setProp('secondaryCtaHref', e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">
-                  Độ tối lớp phủ ({getNum(props, 'overlayOpacity', 52)}%)
-                </label>
-                <input
-                  type="range"
-                  min={0}
-                  max={85}
-                  value={getNum(props, 'overlayOpacity', 52)}
-                  onChange={(e) => setProp('overlayOpacity', Number(e.target.value))}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Căn lề nội dung</label>
-                <select
-                  className="studio-select"
-                  value={props.align === 'center' ? 'center' : 'left'}
-                  onChange={(e) => setProp('align', e.target.value)}
-                >
-                  <option value="left">Căn trái Editorial</option>
-                  <option value="center">Căn giữa</option>
-                </select>
-              </div>
-            </div>
-          </div>
+          </Field>
         );
-
-      case 'booking_bar':
+      case 'textarea':
         return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề (khi ở dạng Thẻ tiêu chuẩn)</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <TextArea
+                id={ids.id}
+                describedBy={ids.describedBy}
+                rows={spec.rows ?? 2}
+                value={getStr(props, spec.key)}
+                onChange={(e) => setProp(spec.key, e.target.value)}
               />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả hướng dẫn</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            {renderLocationSelect(
-              'Cơ sở chọn sẵn mặc định',
-              'defaultLocationCode',
-              'Tự chọn cơ sở đầu tiên từ LOM',
             )}
-          </div>
+          </Field>
         );
-
-      case 'rooms':
+      case 'markdown':
         return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề khối</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <MarkdownEditor
+                id={ids.id}
+                describedBy={ids.describedBy}
+                minRows={6}
+                value={getStr(props, spec.key)}
+                onChange={(value) => setProp(spec.key, value)}
               />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            {renderLocationSelect('Lọc phòng theo cơ sở LOM', 'locationCode')}
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Số cột lưới phòng</label>
-                <select
-                  className="studio-select"
-                  value={String(getNum(props, 'columns', 2))}
-                  onChange={(e) => setProp('columns', Number(e.target.value) === 3 ? 3 : 2)}
-                >
-                  <option value="2">2 cột (Editorial rộng)</option>
-                  <option value="3">3 cột (Hiển thị nhiều)</option>
-                </select>
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Số phòng tối đa (1–24)</label>
-                <input
-                  type="number"
-                  min={1}
-                  max={24}
-                  className="studio-input-sm"
-                  value={getNum(props, 'maxItems', 6)}
-                  onChange={(e) => setProp('maxItems', Math.min(24, Math.max(1, Number(e.target.value) || 6)))}
-                />
-              </div>
-            </div>
-            <label
-              className="studio-checkbox"
-              style={block.variant !== 'properties_and_grid' ? { opacity: 0.6 } : undefined}
-            >
-              <input
-                type="checkbox"
-                checked={getBool(props, 'showProperties', true)}
-                disabled={block.variant !== 'properties_and_grid'}
-                onChange={(e) => setProp('showProperties', e.target.checked)}
-              />
-              <span>
-                Hiển thị thẻ ảnh cơ sở phía trên lưới phòng
-                {block.variant !== 'properties_and_grid'
-                  ? ' (chỉ áp dụng ở biến thể "Thẻ cơ sở + Lưới phòng")'
-                  : ''}
-              </span>
-            </label>
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                checked={getBool(props, 'showCta', true)}
-                onChange={(e) => setProp('showCta', e.target.checked)}
-              />
-              <span>Hiển thị nút &ldquo;Xem tất cả phòng&rdquo;</span>
-            </label>
-            {getBool(props, 'showCta', true) && (
-              <div className="studio-field">
-                <label className="studio-label">Nhãn nút CTA (tùy chọn)</label>
-                <input
-                  className="studio-input-sm"
-                  placeholder="Để trống để tự đếm số phòng"
-                  value={getStr(props, 'ctaLabel')}
-                  onChange={(e) => setProp('ctaLabel', e.target.value)}
-                />
-              </div>
             )}
-          </div>
+          </Field>
         );
-
-      case 'promotions':
+      case 'image':
         return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề khối</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <ImageInput
+                id={ids.id}
+                describedBy={ids.describedBy}
+                folder="blocks"
+                value={getStr(props, spec.key)}
+                onChange={(url) => setProp(spec.key, url)}
               />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
+            )}
+          </Field>
+        );
+      case 'date':
+        return (
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <TextInput
+                id={ids.id}
+                describedBy={ids.describedBy}
+                type="date"
+                value={getStr(props, spec.key).slice(0, 10)}
+                onChange={(e) => setProp(spec.key, e.target.value)}
               />
-            </div>
-            {renderLocationSelect('Lọc ưu đãi theo cơ sở LOM', 'locationCode')}
-            <div className="studio-field">
-              <label className="studio-label">Số quy tắc hiển thị tối đa (1–12)</label>
-              <input
+            )}
+          </Field>
+        );
+      case 'number':
+        return (
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <TextInput
+                id={ids.id}
+                describedBy={ids.describedBy}
                 type="number"
-                min={1}
-                max={12}
-                className="studio-input-sm"
-                value={getNum(props, 'maxItems', 6)}
-                onChange={(e) => setProp('maxItems', Math.min(12, Math.max(1, Number(e.target.value) || 6)))}
+                inputMode="numeric"
+                min={spec.min}
+                max={spec.max}
+                value={getNum(props, spec.key, spec.fallback)}
+                onChange={(e) => setProp(spec.key, clamp(Number(e.target.value), spec.min, spec.max, spec.fallback))}
               />
-            </div>
-          </div>
-        );
-
-      case 'articles':
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề khối</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            {renderLocationSelect('Lọc bài viết theo cơ sở', 'locationCode')}
-            <div className="studio-field">
-              <label className="studio-label">Số bài tối đa (1–12)</label>
-              <input
-                type="number"
-                min={1}
-                max={12}
-                className="studio-input-sm"
-                value={getNum(props, 'maxItems', 3)}
-                onChange={(e) => setProp('maxItems', Math.min(12, Math.max(1, Number(e.target.value) || 3)))}
-              />
-            </div>
-          </div>
-        );
-
-      case 'story':
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề câu chuyện</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <div className="studio-group-head">
-                <span className="studio-label">Nội dung Markdown an toàn</span>
-                <button
-                  type="button"
-                  className="studio-btn-xs"
-                  onClick={() => setPreviewMd((v) => !v)}
-                >
-                  {previewMd ? 'Soạn thảo' : 'Xem trước Markdown'}
-                </button>
-              </div>
-              {previewMd ? (
-                <div className="studio-md-preview">
-                  <SafeMarkdown markdown={getStr(props, 'markdown')} />
-                </div>
-              ) : (
-                <textarea
-                  className="studio-textarea"
-                  rows={6}
-                  value={getStr(props, 'markdown')}
-                  onChange={(e) => setProp('markdown', e.target.value)}
-                />
-              )}
-            </div>
-            {renderImageField('Ảnh minh họa (để trống dùng ảnh LOM)', getStr(props, 'imageUrl'), (url) =>
-              setProp('imageUrl', url),
             )}
-            <label className="studio-checkbox">
-              <input
-                type="checkbox"
-                checked={getBool(props, 'showLocations', true)}
-                onChange={(e) => setProp('showLocations', e.target.checked)}
-              />
-              <span>Hiển thị danh sách cơ sở LOM &amp; giờ nhận/trả</span>
-            </label>
-          </div>
+          </Field>
         );
-
-      case 'rich_text':
+      case 'range': {
+        const value = getNum(props, spec.key, spec.fallback);
         return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Nhãn nhỏ phía trên (Eyebrow)</label>
+          <Field key={spec.key} label={`${label}: ${value}${spec.unit}`} hint={hint}>
+            {(ids) => (
               <input
-                className="studio-input-sm"
-                value={getStr(props, 'eyebrow')}
-                onChange={(e) => setProp('eyebrow', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề mục</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <div className="studio-group-head">
-                <span className="studio-label">Nội dung Markdown an toàn</span>
-                <button
-                  type="button"
-                  className="studio-btn-xs"
-                  onClick={() => setPreviewMd((v) => !v)}
-                >
-                  {previewMd ? 'Soạn thảo' : 'Xem trước Markdown'}
-                </button>
-              </div>
-              {previewMd ? (
-                <div className="studio-md-preview">
-                  <SafeMarkdown markdown={getStr(props, 'markdown')} />
-                </div>
-              ) : (
-                <textarea
-                  className="studio-textarea"
-                  rows={6}
-                  value={getStr(props, 'markdown')}
-                  onChange={(e) => setProp('markdown', e.target.value)}
-                />
-              )}
-            </div>
-            {renderImageField('Ảnh minh họa (tùy chọn)', getStr(props, 'imageUrl'), (url) =>
-              setProp('imageUrl', url),
-            )}
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Nhãn nút CTA</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'ctaLabel')}
-                  onChange={(e) => setProp('ctaLabel', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Đường dẫn CTA</label>
-                <input
-                  className="studio-input-sm"
-                  placeholder="/phong"
-                  value={getStr(props, 'ctaHref')}
-                  onChange={(e) => setProp('ctaHref', e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        );
-
-      case 'gallery': {
-        const items = getArr<GalleryItem>(props, 'items');
-        const setItems = (next: GalleryItem[]) => setProp('items', next);
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề album</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả album</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            <SortableNestedList<GalleryItem>
-              listKey={`gallery-${block.instanceId}`}
-              items={items}
-              addLabel="Thêm ảnh"
-              onAdd={() =>
-                setItems([
-                  ...items,
-                  {
-                    id: `gal_${Date.now().toString(36)}`,
-                    imageUrl: '/images/room-deluxe.jpg',
-                    caption: 'Góc không gian mới',
-                    tag: 'Không gian',
-                  },
-                ])
-              }
-              onReorder={setItems}
-              onDelete={(idx) => setItems(items.filter((_, i) => i !== idx))}
-              renderFields={(item, idx) => (
-                <div className="studio-stack" style={{ gap: '0.45rem' }}>
-                  {renderImageField('Ảnh', item.imageUrl, (url) => {
-                    const copy = [...items];
-                    copy[idx] = { ...item, imageUrl: url };
-                    setItems(copy);
-                  })}
-                  <input
-                    className="studio-input-sm"
-                    placeholder="Chú thích ảnh"
-                    value={item.caption ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, caption: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                  <input
-                    className="studio-input-sm"
-                    placeholder="Nhãn góc ảnh (vd: Sân vườn)"
-                    value={item.tag ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, tag: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                </div>
-              )}
-            />
-          </div>
-        );
-      }
-
-      case 'features': {
-        const items = getArr<FeatureItem>(props, 'items');
-        const setItems = (next: FeatureItem[]) => setProp('items', next);
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề mục</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            <SortableNestedList<FeatureItem>
-              listKey={`features-${block.instanceId}`}
-              items={items}
-              addLabel="Thêm tiện ích"
-              onAdd={() =>
-                setItems([
-                  ...items,
-                  {
-                    id: `feat_${Date.now().toString(36)}`,
-                    icon: 'sparkles',
-                    title: 'Tiện ích mới',
-                    description: 'Mô tả ngắn về tiện ích dành cho khách lưu trú.',
-                  },
-                ])
-              }
-              onReorder={setItems}
-              onDelete={(idx) => setItems(items.filter((_, i) => i !== idx))}
-              renderFields={(item, idx) => (
-                <div className="studio-stack" style={{ gap: '0.45rem' }}>
-                  <select
-                    className="studio-select"
-                    value={item.icon || 'sparkles'}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, icon: e.target.value };
-                      setItems(copy);
-                    }}
-                  >
-                    {FEATURE_ICON_OPTIONS.map((opt) => (
-                      <option key={opt.id} value={opt.id}>
-                        {opt.label}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    className="studio-input-sm"
-                    placeholder="Tên tiện ích"
-                    value={item.title ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, title: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                  <textarea
-                    className="studio-textarea"
-                    rows={2}
-                    placeholder="Mô tả ngắn"
-                    value={item.description ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, description: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                </div>
-              )}
-            />
-          </div>
-        );
-      }
-
-      case 'testimonials': {
-        const items = getArr<TestimonialItem>(props, 'items');
-        const setItems = (next: TestimonialItem[]) => setProp('items', next);
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề mục</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            <SortableNestedList<TestimonialItem>
-              listKey={`testimonials-${block.instanceId}`}
-              items={items}
-              addLabel="Thêm đánh giá"
-              onAdd={() =>
-                setItems([
-                  ...items,
-                  {
-                    id: `rev_${Date.now().toString(36)}`,
-                    quote: 'Không gian sạch đẹp, nhân viên chu đáo và đặt phòng rất thuận tiện.',
-                    author: 'Khách lưu trú',
-                    roleOrStay: 'Lưu trú cuối tuần',
-                    locationCode: locations[0]?.code.toUpperCase() || '',
-                    rating: 5,
-                  },
-                ])
-              }
-              onReorder={setItems}
-              onDelete={(idx) => setItems(items.filter((_, i) => i !== idx))}
-              renderFields={(item, idx) => (
-                <div className="studio-stack" style={{ gap: '0.45rem' }}>
-                  <textarea
-                    className="studio-textarea"
-                    rows={3}
-                    placeholder="Nội dung nhận xét"
-                    value={item.quote ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, quote: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                  <div className="studio-grid-2">
-                    <input
-                      className="studio-input-sm"
-                      placeholder="Tên khách"
-                      value={item.author ?? ''}
-                      onChange={(e) => {
-                        const copy = [...items];
-                        copy[idx] = { ...item, author: e.target.value };
-                        setItems(copy);
-                      }}
-                    />
-                    <select
-                      className="studio-select"
-                      value={String(item.rating ?? 5)}
-                      onChange={(e) => {
-                        const copy = [...items];
-                        copy[idx] = { ...item, rating: Number(e.target.value) };
-                        setItems(copy);
-                      }}
-                    >
-                      <option value="5">5 sao ★★★★★</option>
-                      <option value="4">4 sao ★★★★</option>
-                      <option value="3">3 sao ★★★</option>
-                      <option value="2">2 sao ★★</option>
-                      <option value="1">1 sao ★</option>
-                    </select>
-                  </div>
-                  <div className="studio-grid-2">
-                    <input
-                      className="studio-input-sm"
-                      placeholder="Nhãn lưu trú (vd: 3 đêm · Suite)"
-                      value={item.roleOrStay ?? ''}
-                      onChange={(e) => {
-                        const copy = [...items];
-                        copy[idx] = { ...item, roleOrStay: e.target.value };
-                        setItems(copy);
-                      }}
-                    />
-                    <input
-                      className="studio-input-sm"
-                      placeholder="Mã cơ sở (vd: HN)"
-                      value={item.locationCode ?? ''}
-                      onChange={(e) => {
-                        const copy = [...items];
-                        copy[idx] = { ...item, locationCode: e.target.value.toUpperCase() };
-                        setItems(copy);
-                      }}
-                    />
-                  </div>
-                </div>
-              )}
-            />
-          </div>
-        );
-      }
-
-      case 'faq': {
-        const items = getArr<FaqItem>(props, 'items');
-        const setItems = (next: FaqItem[]) => setProp('items', next);
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề mục</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            <SortableNestedList<FaqItem>
-              listKey={`faq-${block.instanceId}`}
-              items={items}
-              addLabel="Thêm câu hỏi"
-              onAdd={() =>
-                setItems([
-                  ...items,
-                  {
-                    id: `faq_${Date.now().toString(36)}`,
-                    question: 'Câu hỏi mới của khách đặt phòng?',
-                    answer: 'Nội dung giải đáp rõ ràng và ngắn gọn.',
-                  },
-                ])
-              }
-              onReorder={setItems}
-              onDelete={(idx) => setItems(items.filter((_, i) => i !== idx))}
-              renderFields={(item, idx) => (
-                <div className="studio-stack" style={{ gap: '0.45rem' }}>
-                  <input
-                    className="studio-input-sm"
-                    placeholder="Câu hỏi"
-                    value={item.question ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, question: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                  <textarea
-                    className="studio-textarea"
-                    rows={3}
-                    placeholder="Câu trả lời"
-                    value={item.answer ?? ''}
-                    onChange={(e) => {
-                      const copy = [...items];
-                      copy[idx] = { ...item, answer: e.target.value };
-                      setItems(copy);
-                    }}
-                  />
-                </div>
-              )}
-            />
-          </div>
-        );
-      }
-
-      case 'map_embed': {
-        const rawEmbed = getStr(props, 'embedUrl');
-        const address = getStr(props, 'address');
-        const sanitizedEmbed = sanitizeMapEmbedUrl(rawEmbed, address);
-        const rawProvidedButRejected = Boolean(rawEmbed.trim()) && sanitizeMapEmbedUrl(rawEmbed) === '';
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề khối</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả phụ</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Địa chỉ cơ sở</label>
-              <input
-                className="studio-input-sm"
-                value={address}
-                onChange={(e) => setProp('address', e.target.value)}
-              />
-            </div>
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Giờ phục vụ</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'hours')}
-                  onChange={(e) => setProp('hours', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Số hotline</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'phone')}
-                  onChange={(e) => setProp('phone', e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">URL Google Maps Embed (tùy chọn)</label>
-              <input
-                className="studio-input-sm"
-                placeholder="https://www.google.com/maps/embed?..."
-                value={rawEmbed}
-                onChange={(e) => setProp('embedUrl', e.target.value)}
-              />
-              {rawProvidedButRejected ? (
-                <div className="studio-validation-msg is-warn">
-                  <AlertTriangle size={12} />
-                  <span>Chỉ chấp nhận URL google.com/maps/embed hoặc maps.google.com/...output=embed. Đang tự dùng địa chỉ thay thế.</span>
-                </div>
-              ) : sanitizedEmbed ? (
-                <div className="studio-validation-msg is-ok">
-                  <CheckCircle2 size={12} />
-                  <span>Liên kết Google Maps nhúng hợp lệ và an toàn.</span>
-                </div>
-              ) : null}
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Ghi chú di chuyển</label>
-              <textarea
-                className="studio-textarea"
-                rows={2}
-                value={getStr(props, 'note')}
-                onChange={(e) => setProp('note', e.target.value)}
-              />
-            </div>
-          </div>
-        );
-      }
-
-      case 'video_showcase': {
-        const rawVideo = getStr(props, 'videoUrl');
-        const safeVideo = sanitizeVideoEmbedUrl(rawVideo);
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Nhãn nhỏ (Eyebrow)</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'eyebrow')}
-                onChange={(e) => setProp('eyebrow', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề video</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả ngắn</label>
-              <textarea
-                className="studio-textarea"
-                rows={3}
-                value={getStr(props, 'description')}
-                onChange={(e) => setProp('description', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Liên kết YouTube hoặc Vimeo</label>
-              <input
-                className="studio-input-sm"
-                placeholder="https://www.youtube.com/watch?v=... hoặc https://vimeo.com/..."
-                value={rawVideo}
-                onChange={(e) => setProp('videoUrl', e.target.value)}
-              />
-              {rawVideo.trim() && !safeVideo ? (
-                <div className="studio-validation-msg is-warn">
-                  <AlertTriangle size={12} />
-                  <span>Liên kết chưa hợp lệ. Chỉ hỗ trợ tên miền YouTube hoặc Vimeo chính thức.</span>
-                </div>
-              ) : safeVideo ? (
-                <div className="studio-validation-msg is-ok">
-                  <CheckCircle2 size={12} />
-                  <span>Đã chuẩn hóa nhúng an toàn: {safeVideo}</span>
-                </div>
-              ) : null}
-            </div>
-            {renderImageField('Ảnh bìa dự phòng (khi chưa gắn video)', getStr(props, 'posterUrl'), (url) =>
-              setProp('posterUrl', url),
-            )}
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Nhãn nút CTA</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'ctaLabel')}
-                  onChange={(e) => setProp('ctaLabel', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Link CTA</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'ctaHref')}
-                  onChange={(e) => setProp('ctaHref', e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        );
-      }
-
-      case 'promo_countdown':
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Nhãn nổi bật (Badge)</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'badge')}
-                onChange={(e) => setProp('badge', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề ưu đãi</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả điều kiện</label>
-              <textarea
-                className="studio-textarea"
-                rows={3}
-                value={getStr(props, 'description')}
-                onChange={(e) => setProp('description', e.target.value)}
-              />
-            </div>
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Ngày kết thúc (YYYY-MM-DD)</label>
-                <input
-                  type="date"
-                  className="studio-input-sm tabular-nums"
-                  value={getStr(props, 'endAt').slice(0, 10)}
-                  onChange={(e) => setProp('endAt', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Mã ưu đãi LOM</label>
-                <input
-                  className="studio-input-sm"
-                  placeholder="WELCOME10"
-                  value={getStr(props, 'voucherCode')}
-                  onChange={(e) => setProp('voucherCode', e.target.value.toUpperCase())}
-                />
-              </div>
-            </div>
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Nhãn nút CTA</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'ctaLabel')}
-                  onChange={(e) => setProp('ctaLabel', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Link CTA</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'ctaHref')}
-                  onChange={(e) => setProp('ctaHref', e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        );
-
-      case 'contact':
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Tiêu đề kêu gọi</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'title')}
-                onChange={(e) => setProp('title', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Mô tả ngắn</label>
-              <textarea
-                className="studio-textarea"
-                rows={3}
-                value={getStr(props, 'subtitle')}
-                onChange={(e) => setProp('subtitle', e.target.value)}
-              />
-            </div>
-            {renderImageField('Ảnh nền Banner (tùy chọn)', getStr(props, 'imageUrl'), (url) =>
-              setProp('imageUrl', url),
-            )}
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Nhãn nút chính</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'primaryCtaLabel')}
-                  onChange={(e) => setProp('primaryCtaLabel', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Link nút chính</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'primaryCtaHref')}
-                  onChange={(e) => setProp('primaryCtaHref', e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label">Hotline (để trống dùng chung)</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'phone')}
-                  onChange={(e) => setProp('phone', e.target.value)}
-                />
-              </div>
-              <div className="studio-field">
-                <label className="studio-label">Email liên hệ</label>
-                <input
-                  className="studio-input-sm"
-                  value={getStr(props, 'email')}
-                  onChange={(e) => setProp('email', e.target.value)}
-                />
-              </div>
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">Địa chỉ</label>
-              <input
-                className="studio-input-sm"
-                value={getStr(props, 'address')}
-                onChange={(e) => setProp('address', e.target.value)}
-              />
-            </div>
-          </div>
-        );
-
-      case 'spacer_divider':
-        return (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <label className="studio-label">Chữ giữa đường kẻ (kiểu Có điểm nhấn)</label>
-              <input
-                className="studio-input-sm"
-                placeholder="Để trống sẽ hiện ký hiệu ✦"
-                value={getStr(props, 'label')}
-                onChange={(e) => setProp('label', e.target.value)}
-              />
-            </div>
-            <div className="studio-field">
-              <label className="studio-label">
-                Chiều cao đệm: {getNum(props, 'heightPx', 32)}px
-              </label>
-              <input
+                id={ids.id}
+                aria-describedby={ids.describedBy}
+                className="aui-range"
                 type="range"
-                min={8}
-                max={160}
-                step={4}
-                value={getNum(props, 'heightPx', 32)}
-                onChange={(e) => setProp('heightPx', Number(e.target.value))}
+                min={spec.min}
+                max={spec.max}
+                step={spec.step ?? 1}
+                value={value}
+                onChange={(e) => setProp(spec.key, Number(e.target.value))}
               />
-            </div>
-          </div>
+            )}
+          </Field>
         );
+      }
+      case 'columns':
+        return (
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <Select
+                id={ids.id}
+                describedBy={ids.describedBy}
+                value={String(getNum(props, spec.key, spec.fallback))}
+                options={spec.options.map((count) => ({ value: String(count), label: text('options.columns', { count }) }))}
+                onChange={(e) => setProp(spec.key, Number(e.target.value))}
+              />
+            )}
+          </Field>
+        );
+      case 'align':
+        return (
+          <ChoiceGroup
+            key={spec.key}
+            label={label}
+            hint={hint}
+            value={getStr(props, spec.key) === 'center' ? 'center' : 'left'}
+            options={[
+              { value: 'left', label: text('options.alignLeft') },
+              { value: 'center', label: text('options.alignCenter') },
+            ]}
+            onValueChange={(value) => setProp(spec.key, value)}
+          />
+        );
+      case 'switch': {
+        const disabled = Boolean(spec.onlyVariant) && current.variant !== spec.onlyVariant;
+        return (
+          <Switch
+            key={spec.key}
+            label={label}
+            hint={hint}
+            checked={getBool(props, spec.key, spec.fallback)}
+            disabled={disabled}
+            onCheckedChange={(checked) => setProp(spec.key, checked)}
+          />
+        );
+      }
+      case 'location':
+        return (
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <Select
+                id={ids.id}
+                describedBy={ids.describedBy}
+                value={getStr(props, spec.key)}
+                options={locationOptions(spec.empty)}
+                onChange={(e) => setProp(spec.key, e.target.value)}
+              />
+            )}
+          </Field>
+        );
+      case 'mapUrl': {
+        const raw = getStr(props, spec.key);
+        const rejected = Boolean(raw.trim()) && sanitizeMapEmbedUrl(raw) === '';
+        const ok = !rejected && Boolean(sanitizeMapEmbedUrl(raw));
+        return (
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <>
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  inputMode="url"
+                  value={raw}
+                  onChange={(e) => setProp(spec.key, e.target.value)}
+                />
+                <LinkCheck state={rejected ? 'bad' : ok ? 'ok' : 'none'} bad={text('check.mapBad')} good={text('check.mapOk')} />
+              </>
+            )}
+          </Field>
+        );
+      }
+      case 'videoUrl': {
+        const raw = getStr(props, spec.key);
+        const safe = sanitizeVideoEmbedUrl(raw);
+        const state = raw.trim() ? (safe ? 'ok' : 'bad') : 'none';
+        return (
+          <Field key={spec.key} label={label} hint={hint}>
+            {(ids) => (
+              <>
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  inputMode="url"
+                  value={raw}
+                  onChange={(e) => setProp(spec.key, e.target.value)}
+                />
+                <LinkCheck state={state} bad={text('check.videoBad')} good={text('check.videoOk')} />
+              </>
+            )}
+          </Field>
+        );
+      }
     }
   }
+
+  function renderList(spec: Extract<BlockFieldSpec, { kind: 'list' }>) {
+    const items = getItems(props, spec.key);
+    const setItems = (next: ListItem[]) => setProp(spec.key, next);
+    const updateItem = (index: number, key: string, value: unknown) => {
+      const copy = [...items];
+      copy[index] = { ...copy[index], [key]: value };
+      setItems(copy);
+    };
+    const itemText = (key: string) => text(`types.${current.type}.items.${key}`);
+
+    function renderItemField(field: BlockItemFieldSpec, item: ListItem, index: number) {
+      const label = itemText(field.key);
+      const value = typeof item[field.key] === 'string' ? (item[field.key] as string) : '';
+      switch (field.kind) {
+        case 'image':
+          return (
+            <Field key={field.key} label={label}>
+              {(ids) => (
+                <ImageInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  folder="blocks"
+                  value={value}
+                  onChange={(url) => updateItem(index, field.key, url)}
+                />
+              )}
+            </Field>
+          );
+        case 'icon':
+          return (
+            <Field key={field.key} label={label}>
+              {(ids) => (
+                <Select
+                  id={ids.id}
+                  value={value || 'sparkles'}
+                  options={FEATURE_ICON_IDS.map((icon) => ({ value: icon, label: text(`icons.${icon}`) }))}
+                  onChange={(e) => updateItem(index, field.key, e.target.value)}
+                />
+              )}
+            </Field>
+          );
+        case 'rating':
+          return (
+            <Field key={field.key} label={label}>
+              {(ids) => (
+                <Select
+                  id={ids.id}
+                  value={String(Number(item[field.key]) || 5)}
+                  options={RATINGS.map((count) => ({ value: String(count), label: text('options.stars', { count }) }))}
+                  onChange={(e) => updateItem(index, field.key, Number(e.target.value))}
+                />
+              )}
+            </Field>
+          );
+        case 'textarea':
+          return (
+            <Field key={field.key} label={label}>
+              {(ids) => (
+                <TextArea
+                  id={ids.id}
+                  rows={field.rows ?? 2}
+                  value={value}
+                  onChange={(e) => updateItem(index, field.key, e.target.value)}
+                />
+              )}
+            </Field>
+          );
+        case 'text':
+          return (
+            <Field key={field.key} label={label} hint={field.hint ? itemText(`${field.key}Hint`) : undefined}>
+              {(ids) => (
+                <TextInput
+                  id={ids.id}
+                  describedBy={ids.describedBy}
+                  value={value}
+                  onChange={(e) =>
+                    updateItem(index, field.key, field.upperCase ? e.target.value.toUpperCase() : e.target.value)
+                  }
+                />
+              )}
+            </Field>
+          );
+      }
+    }
+
+    return (
+      <SortableNestedList<ListItem>
+        key={spec.key}
+        listKey={`${spec.idPrefix}-${current.instanceId}`}
+        items={items}
+        addLabel={itemText('add')}
+        onAdd={() =>
+          setItems([
+            ...items,
+            {
+              id: `${spec.idPrefix}_${Date.now().toString(36)}`,
+              ...spec.newItem({ firstLocationCode: locations[0]?.code.toUpperCase() ?? '' }),
+            },
+          ])
+        }
+        onReorder={setItems}
+        onDelete={(index) => setItems(items.filter((_, i) => i !== index))}
+        renderFields={(item, index) => (
+          <div className="studio-stack">{spec.items.map((field) => renderItemField(field, item, index))}</div>
+        )}
+      />
+    );
+  }
+
+  const fields = BLOCK_FIELDS[current.type];
 
   return (
-    <aside className="studio-col studio-col-right" aria-label="Trình chỉnh sửa khối">
-      <div className="studio-inspector-head">
-        <div>
-          <div className="studio-inspector-title-row">
-            <strong>{meta?.label ?? block.type}</strong>
-            {meta?.isLomBound && <span className="studio-lom-badge">LOM</span>}
-          </div>
-          <div className="studio-inspector-sub">{meta?.description}</div>
-        </div>
-
-        <div className="studio-inspector-quick">
-          <button
-            type="button"
-            className="studio-icon-btn"
-            title={block.enabled ? 'Ẩn khối' : 'Hiện khối'}
-            onClick={() => onToggleEnabled(block.instanceId)}
+    <InspectorShell<InspectorTab>
+      ariaLabel={t('aria')}
+      title={blockName}
+      description={text(`types.${current.type}.description`)}
+      badge={meta.isLomBound ? <Badge tone="primary">{t('lomBadge')}</Badge> : null}
+      actions={
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={current.enabled ? <Eye size={16} aria-hidden="true" /> : <EyeOff size={16} aria-hidden="true" />}
+            onClick={() => onToggleEnabled(current.instanceId)}
           >
-            {block.enabled ? <Eye size={14} /> : <EyeOff size={14} />}
-          </button>
-          {meta?.allowMultiple !== false && (
-            <button
-              type="button"
-              className="studio-icon-btn"
-              title="Nhân bản khối"
-              onClick={() => onDuplicateBlock(block.instanceId)}
+            {current.enabled ? tAction('hide') : tAction('show')}
+          </Button>
+          {meta.allowMultiple ? (
+            <Button
+              size="sm"
+              variant="ghost"
+              iconOnly
+              icon={<Copy size={16} aria-hidden="true" />}
+              onClick={() => onDuplicateBlock(current.instanceId)}
             >
-              <Copy size={14} />
-            </button>
-          )}
-          <button
-            type="button"
-            className="studio-icon-btn is-danger"
-            title="Xóa khối"
-            onClick={() => onDeleteBlock(block.instanceId)}
+              {tAction('duplicate')}
+            </Button>
+          ) : null}
+          <Button
+            size="sm"
+            variant="ghost"
+            iconOnly
+            icon={<Trash2 size={16} aria-hidden="true" />}
+            onClick={() => onDeleteBlock(current.instanceId)}
           >
-            <Trash2 size={14} />
-          </button>
-        </div>
-      </div>
+            {tAction('remove')}
+          </Button>
+        </>
+      }
+      tabs={[
+        { key: 'content', label: t('tabContent') },
+        { key: 'style', label: t('tabStyle') },
+      ]}
+      activeTab={tab}
+      onTabChange={setTab}
+    >
+      {tab === 'content' ? (
+        <>
+          {meta.isLomBound ? (
+            <p className="studio-lom-lock-note">
+              <Lock size={16} aria-hidden="true" />
+              <span>{t('lomNote')}</span>
+            </p>
+          ) : null}
+          {fields.map((spec) => renderField(spec))}
+        </>
+      ) : (
+        <>
+          <ChoiceGroup
+            label={t('variant')}
+            layout="stack"
+            value={current.variant}
+            options={meta.variants.map((id) => ({ value: id, label: text(`types.${current.type}.variants.${id}`) }))}
+            onValueChange={(variant) => onUpdateBlock(current.instanceId, (prev) => ({ ...prev, variant }))}
+          />
 
-      <div className="studio-subtabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'content'}
-          className={`studio-subtab${tab === 'content' ? ' is-active' : ''}`}
-          onClick={() => setTab('content')}
-        >
-          <SlidersHorizontal size={13} aria-hidden="true" />
-          <span>Nội dung</span>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === 'style'}
-          className={`studio-subtab${tab === 'style' ? ' is-active' : ''}`}
-          onClick={() => setTab('style')}
-        >
-          <Paintbrush size={13} aria-hidden="true" />
-          <span>Giao diện khối</span>
-        </button>
-      </div>
+          <ChoiceGroup
+            label={tTone('label')}
+            hint={tTone('hint')}
+            value={style.tone ?? 'inherit'}
+            options={BLOCK_TONES.map((value) => ({ value, label: tTone(value) }))}
+            onValueChange={(tone) => setStyleField('tone', tone === 'inherit' ? undefined : tone)}
+          />
 
-      <div className="studio-col-scroll">
-        {tab === 'content' ? (
-          <div className="studio-stack">
-            {isLomDataLocked && (
-              <div className="studio-lom-lock-note">
-                <Lock size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
-                <span>
-                  <strong>Khóa đồng bộ 1 chiều từ LOM:</strong> Dữ liệu phòng, lịch trống, giá đêm, đợt Lễ và bài viết lấy trực tiếp từ hệ thống gốc. Tại đây bạn chỉ cấu hình cách trưng bày, bộ lọc cơ sở và tiêu đề.
-                </span>
-              </div>
+          <Field label={t('paddingY.label')}>
+            {(ids) => (
+              <Select
+                id={ids.id}
+                value={style.paddingY ?? ''}
+                options={[
+                  { value: '', label: t('paddingY.default') },
+                  ...PADDINGS.map((value) => ({ value, label: t(`paddingY.${value}`) })),
+                ]}
+                onChange={(e) => setStyleField('paddingY', e.target.value ? (e.target.value as BlockPadding) : undefined)}
+              />
             )}
-            {renderContentFields()}
+          </Field>
+
+          <Field label={t('width.label')}>
+            {(ids) => (
+              <Select
+                id={ids.id}
+                value={style.containerWidth ?? ''}
+                options={[
+                  { value: '', label: t('width.default') },
+                  ...WIDTHS.map((value) => ({ value, label: t(`width.${value}`) })),
+                ]}
+                onChange={(e) =>
+                  setStyleField('containerWidth', e.target.value ? (e.target.value as BlockWidth) : undefined)
+                }
+              />
+            )}
+          </Field>
+
+          <div className="studio-inspector-reset">
+            <Button
+              size="sm"
+              icon={<RotateCcw size={16} aria-hidden="true" />}
+              onClick={() => onResetBlockDefault(current.instanceId)}
+            >
+              {t('reset')}
+            </Button>
           </div>
-        ) : (
-          <div className="studio-stack">
-            <div className="studio-field">
-              <span className="studio-label">Biến thể bố cục (Variant)</span>
-              <div className="studio-variant-list">
-                {(meta?.variants ?? []).map((v) => {
-                  const active = block.variant === v.id;
-                  return (
-                    <button
-                      key={v.id}
-                      type="button"
-                      className={`studio-variant-pill${active ? ' is-active' : ''}`}
-                      onClick={() =>
-                        onUpdateBlock(block.instanceId, (prev) => ({
-                          ...prev,
-                          variant: v.id,
-                        }))
-                      }
-                    >
-                      {v.label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
-            <ChoiceGroup
-              label={tTone('label')}
-              hint={tTone('hint')}
-              value={style.tone ?? 'inherit'}
-              options={BLOCK_TONES.map((value) => ({ value, label: tTone(value) }))}
-              onValueChange={(tone) => setStyleField('tone', tone === 'inherit' ? undefined : tone)}
-            />
-
-            <div className="studio-grid-2">
-              <div className="studio-field">
-                <label className="studio-label" htmlFor="insp-pad">
-                  Khoảng đệm dọc
-                </label>
-                <select
-                  id="insp-pad"
-                  className="studio-select"
-                  value={style.paddingY ?? ''}
-                  onChange={(e) =>
-                    setStyleField(
-                      'paddingY',
-                      e.target.value ? (e.target.value as BlockPadding) : undefined,
-                    )
-                  }
-                >
-                  <option value="">Mặc định</option>
-                  <option value="none">Không đệm (0)</option>
-                  <option value="sm">Gọn (SM)</option>
-                  <option value="md">Cân bằng (MD)</option>
-                  <option value="lg">Thoáng rộng (LG)</option>
-                </select>
-              </div>
-
-              <div className="studio-field">
-                <label className="studio-label" htmlFor="insp-width">
-                  Độ rộng khung chứa
-                </label>
-                <select
-                  id="insp-width"
-                  className="studio-select"
-                  value={style.containerWidth ?? ''}
-                  onChange={(e) =>
-                    setStyleField(
-                      'containerWidth',
-                      e.target.value ? (e.target.value as BlockWidth) : undefined,
-                    )
-                  }
-                >
-                  <option value="">Mặc định</option>
-                  <option value="narrow">Hẹp đọc sâu (Narrow)</option>
-                  <option value="normal">Chuẩn (Normal)</option>
-                  <option value="wide">Rộng (Wide)</option>
-                  <option value="full">Toàn khung (Full)</option>
-                </select>
-              </div>
-            </div>
-
-            <div style={{ paddingTop: '0.75rem', borderTop: '1px solid #e5e7eb' }}>
-              <button
-                type="button"
-                className="studio-btn-sm"
-                onClick={() => onResetBlockDefault(block.instanceId)}
-              >
-                <RotateCcw size={13} aria-hidden="true" />
-                <span>Đặt lại mặc định khối</span>
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
-    </aside>
+        </>
+      )}
+    </InspectorShell>
   );
 }

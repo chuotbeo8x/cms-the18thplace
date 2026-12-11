@@ -659,6 +659,26 @@
 .aui-choice__input:focus-visible + .aui-choice__text {
   box-shadow: var(--admin-focus-ring);
 }
+.aui-choice--stack .aui-choice__options {
+  flex-direction: column;
+  flex-wrap: nowrap;
+}
+.aui-choice--stack .aui-choice__option {
+  min-width: 0;
+}
+.aui-choice--stack .aui-choice__text {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 2px;
+  padding: var(--admin-space-2) var(--admin-space-3);
+  text-align: start;
+}
+.aui-choice__description {
+  font-size: var(--admin-font-size-xs);
+  font-weight: var(--admin-font-weight-regular);
+  color: var(--admin-color-text-muted);
+}
 
 /* ---------- Ảnh ---------- */
 .aui-image {
@@ -1265,4 +1285,69 @@
 }
 .aui-kit__spacer {
   height: var(--admin-space-6);
+}
+
+/* ---------- Menu việc phụ (Menu.tsx) ---------- */
+.aui-menu {
+  position: relative;
+  display: inline-flex;
+}
+.aui-menu__list {
+  position: absolute;
+  top: calc(100% + var(--admin-space-1));
+  z-index: 40;
+  min-width: 220px;
+  padding: var(--admin-space-1);
+  display: flex;
+  flex-direction: column;
+  background: var(--admin-color-surface);
+  border: 1px solid var(--admin-color-border);
+  border-radius: var(--admin-radius-control);
+  box-shadow: 0 8px 24px rgb(16 24 20 / 14%);
+}
+.aui-menu__list.is-end {
+  inset-inline-end: 0;
+}
+.aui-menu__list.is-start {
+  inset-inline-start: 0;
+}
+.aui-menu__item {
+  display: flex;
+  align-items: center;
+  gap: var(--admin-space-2);
+  min-height: var(--admin-touch-target);
+  padding: 0 var(--admin-space-3);
+  border: 0;
+  border-radius: calc(var(--admin-radius-control) - 2px);
+  background: transparent;
+  color: var(--admin-color-text);
+  font: inherit;
+  font-size: var(--admin-font-size-sm);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.aui-menu__item:hover,
+.aui-menu__item:focus-visible {
+  background: var(--admin-color-surface-muted);
+  outline: none;
+}
+.aui-menu__item:focus-visible {
+  box-shadow: var(--admin-focus-ring);
+}
+.aui-menu__item.is-danger {
+  color: var(--admin-color-danger);
+}
+.aui-menu__item[aria-disabled='true'] {
+  color: var(--admin-color-text-muted);
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* ---------- Thanh kéo chọn giá trị ---------- */
+.aui-range {
+  width: 100%;
+  min-height: var(--admin-touch-target);
+  accent-color: var(--admin-color-primary);
 }

@@ -1,6 +1,8 @@
 'use client';
 
-import { History, RotateCcw, UploadCloud } from 'lucide-react';
+import { RotateCcw, UploadCloud } from 'lucide-react';
+import { useFormatter, useTranslations } from 'next-intl';
+import { Button, EmptyState } from '@/components/admin/ui';
 import type { StudioSnapshot } from '@/lib/types';
 
 interface SnapshotHistoryPanelProps {
@@ -9,82 +11,61 @@ interface SnapshotHistoryPanelProps {
   onRestoreSnapshot: (snapshotId: string, mode: 'draft' | 'publish') => Promise<void>;
 }
 
-function formatSnapshotDate(iso: string): string {
-  const ts = Date.parse(iso);
-  if (!Number.isFinite(ts)) return iso;
-  return new Intl.DateTimeFormat('vi-VN', {
-    dateStyle: 'short',
-    timeStyle: 'short',
-  }).format(new Date(ts));
-}
+/** Các lần đăng lên web gần nhất; mở lại để sửa hoặc đăng lại. */
+export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: SnapshotHistoryPanelProps) {
+  const t = useTranslations('admin.studio.history');
+  const format = useFormatter();
 
-export function SnapshotHistoryPanel({
-  snapshots,
-  busy,
-  onRestoreSnapshot,
-}: SnapshotHistoryPanelProps) {
   if (snapshots.length === 0) {
-    return (
-      <div className="studio-empty-panel">
-        <History size={22} aria-hidden="true" />
-        <div style={{ fontWeight: 600 }}>Chưa có lịch sử xuất bản</div>
-        <p style={{ margin: 0, fontSize: '0.8rem', color: '#6b7280' }}>
-          Mỗi lần bạn bấm <strong>Xuất bản ra website</strong>, Studio sẽ tự động lưu một bản chụp (tối đa 10 bản gần nhất) để bạn khôi phục bất kỳ lúc nào.
-        </p>
-      </div>
-    );
+    return <EmptyState title={t('emptyTitle')} description={t('emptyText')} />;
   }
 
   return (
     <div className="studio-stack">
-      <div className="studio-section-hint">
-        Hiển thị tối đa 10 bản đã xuất bản gần nhất. Bạn có thể nạp lại vào bản nháp để xem thử hoặc xuất bản ngay lập tức.
-      </div>
+      <p className="studio-section-hint">{t('intro')}</p>
 
       {snapshots.map((snap) => {
         const brandColor = snap.siteConfig.theme?.brandColor;
         const blockCount = snap.siteConfig.blocks?.length ?? snap.siteConfig.sections.length;
+        const createdAt = Date.parse(snap.createdAt);
 
         return (
-          <div key={snap.id} className="studio-card">
+          <article key={snap.id} className="studio-card">
             <div className="studio-card-head">
-              <strong className="studio-card-title">{snap.label}</strong>
-              {brandColor && (
-                <span
-                  className="studio-color-dot"
-                  style={{ background: brandColor }}
-                  aria-hidden="true"
-                />
-              )}
+              <h3 className="studio-card-title">{snap.label}</h3>
+              {brandColor ? (
+                <span className="studio-color-dot" style={{ background: brandColor }} aria-hidden="true" />
+              ) : null}
             </div>
 
-            <div className="studio-card-meta tabular-nums">
-              <span>{formatSnapshotDate(snap.createdAt)}</span>
-              <span>·</span>
-              <span>{blockCount} khối trang chủ</span>
-            </div>
+            <p className="studio-card-meta tabular-nums">
+              {Number.isFinite(createdAt)
+                ? format.dateTime(new Date(createdAt), { dateStyle: 'short', timeStyle: 'short' })
+                : snap.createdAt}
+              {' · '}
+              {t('blocks', { count: blockCount })}
+            </p>
 
             <div className="studio-card-actions">
-              <button
-                type="button"
-                className="studio-btn-sm"
+              <Button
+                size="sm"
+                icon={<RotateCcw size={16} aria-hidden="true" />}
                 disabled={busy}
                 onClick={() => void onRestoreSnapshot(snap.id, 'draft')}
               >
-                <RotateCcw size={13} aria-hidden="true" />
-                <span>Khôi phục vào nháp</span>
-              </button>
-              <button
-                type="button"
-                className="studio-btn-sm is-primary"
+                {t('toDraft')}
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                icon={<UploadCloud size={16} aria-hidden="true" />}
                 disabled={busy}
                 onClick={() => void onRestoreSnapshot(snap.id, 'publish')}
               >
-                <UploadCloud size={13} aria-hidden="true" />
-                <span>Khôi phục &amp; Xuất bản</span>
-              </button>
+                {t('publish')}
+              </Button>
             </div>
-          </div>
+          </article>
         );
       })}
     </div>

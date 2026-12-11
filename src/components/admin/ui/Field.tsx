@@ -173,6 +173,8 @@ export function ColorInput({ id, value, onValueChange, invalid, describedBy, dis
 export interface ChoiceOption<T extends string> {
   value: T;
   label: string;
+  /** Một câu giải thích dưới tên lựa chọn; chỉ hiện khi xếp dọc. */
+  description?: string;
 }
 
 export interface ChoiceGroupProps<T extends string> {
@@ -182,6 +184,8 @@ export interface ChoiceGroupProps<T extends string> {
   options: ChoiceOption<T>[];
   onValueChange: (value: T) => void;
   className?: string;
+  /** row: các nút nằm ngang (2 đến 4 lựa chọn ngắn). stack: xếp dọc, hợp với tên dài hoặc có giải thích. */
+  layout?: 'row' | 'stack';
 }
 
 /** Nhóm nút chọn một trong vài lựa chọn ngắn (2 đến 4), dùng thay ô chọn thả xuống. */
@@ -192,11 +196,12 @@ export function ChoiceGroup<T extends string>({
   options,
   onValueChange,
   className,
+  layout = 'row',
 }: ChoiceGroupProps<T>) {
   const name = useId();
   const hintId = hint ? `${name}-hint` : undefined;
   return (
-    <fieldset className={cx('aui-choice', className)} aria-describedby={hintId}>
+    <fieldset className={cx('aui-choice', layout === 'stack' && 'aui-choice--stack', className)} aria-describedby={hintId}>
       <legend className="aui-field__label">{label}</legend>
       {hint ? (
         <p className="aui-field__hint" id={hintId}>
@@ -214,7 +219,12 @@ export function ChoiceGroup<T extends string>({
               checked={option.value === value}
               onChange={() => onValueChange(option.value)}
             />
-            <span className="aui-choice__text">{option.label}</span>
+            <span className="aui-choice__text">
+              <span className="aui-choice__label">{option.label}</span>
+              {layout === 'stack' && option.description ? (
+                <span className="aui-choice__description">{option.description}</span>
+              ) : null}
+            </span>
           </label>
         ))}
       </div>
