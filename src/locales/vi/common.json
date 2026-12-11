@@ -1,0 +1,8 @@
+{
+  "actions": {
+    "logout": "Đăng xuất"
+  },
+  "status": {
+    "checking": "Đang kiểm tra..."
+  }
+}

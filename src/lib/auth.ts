@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
+import { DEV_ADMIN_PASSWORD } from './admin-dev-defaults';
 import { getFirebaseAuth, isFirebaseConfigured } from './firebase-admin';
 
 export const ADMIN_SESSION_COOKIE = 'lom_cms_session';
@@ -9,7 +10,7 @@ function resolveAdminPassword(): string | null {
   const configured = process.env.CMS_ADMIN_PASSWORD?.trim();
   if (configured) return configured;
   if (process.env.NODE_ENV !== 'production') {
-    return 'lom-cms-dev';
+    return DEV_ADMIN_PASSWORD;
   }
   return null;
 }

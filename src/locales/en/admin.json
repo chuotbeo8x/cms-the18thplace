@@ -1,0 +1,32 @@
+{
+  "login": {
+    "title": "CMS & Multi-Theme Admin",
+    "intro": "Sign in to write introduction posts, polish content for rooms synced from LOM and customise the theme.",
+    "devPasswordHint": "Local development: the default password is <code>{password}</code> (or the <code>{envName}</code> variable).",
+    "emailLabel": "Firebase Admin account email",
+    "emailPlaceholder": "admin@the18thplace.vn",
+    "passwordLabel": "Admin password",
+    "submit": "Sign in",
+    "failed": "Sign-in failed.",
+    "networkError": "Couldn't reach the CMS.",
+    "backToSite": "← Back to the public booking site"
+  },
+  "header": {
+    "title": "Introduction CMS & Multi-Theme — Connected to LOM",
+    "catalogVersion": "One-way sync from LOM · Catalog version: <code>{version}</code>",
+    "reload": "Reload from LOM",
+    "openSite": "Open public website"
+  },
+  "lockNotice": "<strong>Locked rules:</strong> The CMS can't create or delete rooms or change prices. Every room comes from the LOM catalogue that is on sale; the CMS only adds descriptions, photos and SEO to real rooms.",
+  "tabs": {
+    "rooms": "1. Rooms from LOM ({count})",
+    "posts": "2. Introduction posts ({count})",
+    "themes": "3. Visual Theme & Block Studio",
+    "brand": "4. Brand & LOM connection"
+  },
+  "previewGate": {
+    "title": "Not signed in to the CMS",
+    "intro": "The live Studio preview is only available after you sign in with a CMS admin account.",
+    "goToLogin": "Sign in to the CMS"
+  }
+}

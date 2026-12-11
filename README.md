@@ -74,6 +74,7 @@ npm run dev
 npm run typecheck
 npm run lint
 npm test
+npm run check-i18n
 npm run build
 ```
 

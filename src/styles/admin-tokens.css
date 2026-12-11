@@ -1,0 +1,82 @@
+/*
+ * Biến thiết kế của trang quản trị (màu, chữ, khoảng cách, bo góc).
+ * Mọi màn hình admin chỉ lấy giá trị từ đây, không viết cứng mã màu hay cỡ chữ.
+ * Gói 1 mới khai báo; từ gói 2 các thành phần (nút, ô nhập, thẻ) bắt đầu dùng.
+ * Không đụng tới giao diện web công khai: web dùng biến riêng trong site.css.
+ */
+:root {
+  /* Màu: sáng */
+  --admin-color-bg: #f7f7f5;
+  --admin-color-surface: #ffffff;
+  --admin-color-surface-muted: #f1f1ee;
+  --admin-color-text: #1c1f1d;
+  --admin-color-text-muted: #5f6661;
+  --admin-color-border: #dedfda;
+  --admin-color-primary: #24453a;
+  --admin-color-primary-hover: #1b352c;
+  --admin-color-on-primary: #ffffff;
+  --admin-color-success: #1f7a4d;
+  --admin-color-warning: #a15c07;
+  --admin-color-danger: #b42318;
+  --admin-color-focus: #2f6b57;
+
+  /* Chữ */
+  --admin-font-family: var(--font-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --admin-font-size-xs: 0.75rem; /* 12 */
+  --admin-font-size-sm: 0.875rem; /* 14 */
+  --admin-font-size-md: 1rem; /* 16: cỡ nội dung tối thiểu */
+  --admin-font-size-lg: 1.25rem; /* 20 */
+  --admin-font-size-xl: 1.5rem; /* 24 */
+  --admin-font-weight-regular: 400;
+  --admin-font-weight-medium: 500;
+  --admin-font-weight-semibold: 600;
+  --admin-font-weight-bold: 700;
+  --admin-line-height: 1.5;
+
+  /* Khoảng cách: chỉ dùng các bậc này */
+  --admin-space-1: 0.25rem; /* 4 */
+  --admin-space-2: 0.5rem; /* 8 */
+  --admin-space-3: 0.75rem; /* 12 */
+  --admin-space-4: 1rem; /* 16 */
+  --admin-space-6: 1.5rem; /* 24 */
+  --admin-space-8: 2rem; /* 32 */
+  --admin-space-12: 3rem; /* 48 */
+
+  /* Bo góc */
+  --admin-radius-control: 8px; /* nút, ô nhập */
+  --admin-radius-card: 12px; /* thẻ, bảng */
+  --admin-radius-full: 9999px; /* chip, ảnh đại diện */
+
+  /* Vùng bấm tối thiểu và viền khi chọn bằng bàn phím */
+  --admin-touch-target: 44px;
+  --admin-focus-ring: 0 0 0 3px color-mix(in srgb, var(--admin-color-focus) 45%, transparent);
+
+  /* Bóng và chuyển động */
+  --admin-shadow-card: 0 1px 2px rgb(16 24 20 / 6%), 0 1px 3px rgb(16 24 20 / 8%);
+  --admin-duration: 180ms;
+  --admin-easing: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* Màu: tối */
+[data-admin-color-mode="dark"] {
+  --admin-color-bg: #111412;
+  --admin-color-surface: #1a1e1c;
+  --admin-color-surface-muted: #222724;
+  --admin-color-text: #eef0ed;
+  --admin-color-text-muted: #a3aaa5;
+  --admin-color-border: #2f3532;
+  --admin-color-primary: #7fb8a2;
+  --admin-color-primary-hover: #97c7b4;
+  --admin-color-on-primary: #0f1a15;
+  --admin-color-success: #5cc591;
+  --admin-color-warning: #e0a148;
+  --admin-color-danger: #f07a6f;
+  --admin-color-focus: #97c7b4;
+  --admin-shadow-card: 0 1px 2px rgb(0 0 0 / 40%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --admin-duration: 0ms;
+  }
+}
