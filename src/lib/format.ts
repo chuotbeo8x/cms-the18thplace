@@ -42,6 +42,13 @@ export function formatIsoDateVi(dateStr: string): string {
   return `${match[3]}/${match[2]}/${match[1]}`;
 }
 
+/** "2026-12-20" thành "20/12" (ngày ngắn, không có năm). */
+export function formatIsoDayMonth(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateStr.trim());
+  if (!match) return dateStr;
+  return `${match[3]}/${match[2]}`;
+}
+
 export function slugifyVi(text: string): string {
   return text
     .normalize('NFD')

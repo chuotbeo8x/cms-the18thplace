@@ -93,3 +93,13 @@ Mới nhất ở trên cùng.
 - **Bước "Chọn ngày, thấy giá" chỉ tính khi khách đã chọn ngày**, vì trang phòng tự báo giá theo ngày mặc định.
 - **Đếm lượt bấm mọi link liên hệ (tel:, zalo.me, m.me, wa.me) bằng một chỗ nghe bấm chung**, nên nút nhắn nhanh ở việc 4 không cần viết thêm phần đếm.
 - **Chống gửi dồn dập bằng giới hạn 60 lượt mỗi phút cho một nơi, giữ trong bộ nhớ**, không lưu IP.
+
+## 11/12/2026: Nút nhắn nhanh (việc 4)
+- **Chỉ mở đường dẫn của Zalo, Messenger, WhatsApp, không chèn mã của họ vào trang.**
+  - Lý do: trang không chậm đi, không có bên ngoài theo dõi khách, không tốn tiền. Khung chat Messenger trên web đã bị Facebook ngừng từ 9/5/2024.
+  - Đã loại: khung chat Zalo OA (để sau, tuỳ cơ sở), plugin WordPress, dịch vụ live chat trả phí.
+- **Zalo: chép câu hỏi rồi mở Zalo**, vì chưa tìm thấy cách gắn sẵn câu hỏi vào đường dẫn Zalo. Messenger (`m.me/...?text=`) và WhatsApp (`wa.me/...?text=`) gắn sẵn được.
+- **Cài đặt thuộc về web** (`siteConfig.quickContact`), sửa ở Thông tin chung, không đi theo giao diện.
+- **Nút tắt sẵn**, kênh Zalo, Gọi, Messenger bật sẵn, WhatsApp tắt; số Zalo và số gọi để trống thì lấy số ở phần Liên hệ. Bật nút là xong, không phải điền lại số.
+- **Trang phòng báo tên phòng và ngày đã chọn cho nút qua một kho nhỏ dùng chung** (`setQuickContactTopic`), không truyền qua nhiều lớp.
+- **Nút gắn một lần ở layout gốc**, màu lấy theo giao diện đang dùng; trang quản trị tự ẩn nút.

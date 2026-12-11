@@ -19,6 +19,7 @@ import {
 import { sanitizeUrl, slugifyVi } from './format';
 import { DEMO_SPACE_DL_201_ID, DEMO_SPACE_HN_101_ID, DEMO_SPACE_HN_102_ID } from './lom-client';
 import { DEFAULT_HOMEPAGE_SECTIONS, DEFAULT_THEME_SETTINGS, sanitizeThemeSettings } from './themes';
+import { sanitizeQuickContact } from './quick-contact';
 import { sanitizeSiteSeo } from './seo';
 import {
   applyDesignToSite,
@@ -107,6 +108,15 @@ function mergeDefinedSitePatch(base: SiteConfig, patch?: SiteConfigPatch): SiteC
     out.seo = sanitizeSiteSeo(patch.seo !== undefined ? patch.seo : base.seo);
   } else {
     delete out.seo;
+  }
+
+  // Nút nhắn nhanh cũng thuộc về web, xử lý như phần "Hiện trên Google".
+  if (patch.quickContact !== undefined || base.quickContact !== undefined) {
+    out.quickContact = sanitizeQuickContact(
+      patch.quickContact !== undefined ? patch.quickContact : base.quickContact,
+    );
+  } else {
+    delete out.quickContact;
   }
 
   const activeId = sanitizeVersionId(out.activeThemeVersionId);

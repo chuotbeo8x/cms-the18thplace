@@ -9,6 +9,7 @@ import {
   saveStudioDraft,
   type SiteConfigPatch,
 } from '@/lib/cms-store';
+import { sanitizeQuickContact } from '@/lib/quick-contact';
 import { sanitizeSiteSeo } from '@/lib/seo';
 import { sanitizeThemeSettings } from '@/lib/themes';
 import type { HomepageSectionConfig, HomepageSectionId } from '@/lib/types';
@@ -81,6 +82,7 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     contactAddress: typeof rawSite.contactAddress === 'string' ? rawSite.contactAddress.trim().slice(0, 240) : undefined,
     footerNote: typeof rawSite.footerNote === 'string' ? rawSite.footerNote.trim().slice(0, 240) : undefined,
     seo: rawSite.seo !== undefined ? sanitizeSiteSeo(rawSite.seo) : undefined,
+    quickContact: rawSite.quickContact !== undefined ? sanitizeQuickContact(rawSite.quickContact) : undefined,
     theme: rawSite.theme !== undefined ? sanitizeThemeSettings(rawSite.theme) : undefined,
     sections: sections && sections.length > 0 ? sections : undefined,
     blocks,

@@ -52,6 +52,8 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Chữ trên web công khai | `getTranslations('storefront')`, file `storefront.json` | `src/locales/<ngôn ngữ>/storefront.json` |
 | Dữ liệu web trong một lần tải trang | `getCmsStateForRequest()` và `loadStorefrontData()` (gọi nhiều lần trong một lần tải chỉ đọc một lần) | `src/lib/page-data.ts` |
 | Đếm một việc khách làm trên web công khai | `trackEvent({ e: ... })` từ `@/lib/analytics-client`. Sự kiện mới thì thêm vào `ANALYTICS_EVENTS` và `incrementsForEvent`. Lượt xem trang và lượt bấm link liên hệ đã tự đếm ở `AnalyticsBeacon`, không đếm lại | `src/lib/analytics.ts`, `src/components/AnalyticsBeacon.tsx` |
+| Nút nhắn nhanh: kênh nào hiện, đường dẫn kèm câu hỏi, giờ trả lời | `resolveQuickContact(site)`, `contactHref(link, message)`, `isWithinReplyHours`. Đọc số điện thoại, trang Facebook, Zalo OA bằng `normalizePhone`, `parseMessengerPage`, `parseZaloOaUrl` | `src/lib/quick-contact.ts` |
+| Cho nút nhắn nhanh biết khách đang hỏi về phòng nào, ngày nào | `setQuickContactTopic({ room, checkIn, checkOut })`, xoá bằng `setQuickContactTopic(null)` khi rời trang | `src/lib/quick-contact-topic.ts` |
 | Đọc, ghi số liệu theo ngày | `recordAnalytics`, `readAnalyticsDays`, `getAnalyticsReport` | `src/lib/analytics-store.ts` |
 | Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 

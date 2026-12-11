@@ -392,6 +392,46 @@
         "google": "On Google",
         "social": "Shared on Zalo or Facebook"
       }
+    },
+    "quickContact": {
+      "title": "Quick contact button",
+      "description": "A round button in the corner of the site so guests can ask on Zalo, call or use Messenger. The question is pre-filled with the room and dates they are looking at.",
+      "enabled": "Show the button on the site",
+      "enabledHint": "When off, guests don't see the button.",
+      "noChannel": "No channel has enough details yet, so the button is hidden",
+      "noChannelHint": "Turn on at least one channel and fill in its number or Facebook page.",
+      "channels": {
+        "zalo": "Zalo",
+        "phone": "Phone call",
+        "messenger": "Messenger",
+        "whatsapp": "WhatsApp"
+      },
+      "fields": {
+        "zaloPhone": "Zalo number",
+        "zaloOaUrl": "Zalo OA link",
+        "callPhone": "Phone number",
+        "messengerPage": "Facebook page",
+        "whatsappPhone": "WhatsApp number",
+        "replyFrom": "Reply from",
+        "replyTo": "To",
+        "greeting": "Greeting"
+      },
+      "hints": {
+        "usesContactPhone": "Leave empty to use the phone number under Contact.",
+        "noNumber": "No number yet, so this channel is hidden.",
+        "zaloOaUrl": "If you have a Zalo OA. When set, the button opens the OA instead of the Zalo number.",
+        "messengerPage": "For example facebook.com/your-page. Guests open Messenger with the question ready.",
+        "noPage": "No Facebook page yet, so Messenger is hidden.",
+        "whatsappPhone": "For a number outside Vietnam, include the country code, for example +6591234567.",
+        "replyHours": "Outside these hours, guests see when you reply. Pick 0:00 to 24:00 if you reply all day.",
+        "greeting": "The first line guests see when they open the button."
+      },
+      "greetingPlaceholder": "Have a question? Pick how to reach us",
+      "errors": {
+        "phoneInvalid": "This phone number isn't right, for example 0912345678",
+        "pageInvalid": "This Facebook page isn't right, for example facebook.com/your-page",
+        "oaInvalid": "This Zalo OA link isn't right, for example https://zalo.me/1234567890"
+      }
     }
   },
   "settings": {

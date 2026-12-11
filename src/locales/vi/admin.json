@@ -392,6 +392,46 @@
         "google": "Trên Google",
         "social": "Khi gửi qua Zalo, Facebook"
       }
+    },
+    "quickContact": {
+      "title": "Nút nhắn nhanh",
+      "description": "Nút tròn ở góc web để khách hỏi qua Zalo, gọi điện hoặc Messenger. Câu hỏi soạn sẵn có tên phòng và ngày khách đang xem.",
+      "enabled": "Hiện nút trên trang",
+      "enabledHint": "Tắt thì khách không thấy nút.",
+      "noChannel": "Chưa có kênh nào đủ thông tin nên nút chưa hiện",
+      "noChannelHint": "Bật ít nhất một kênh và điền số hoặc trang Facebook của kênh đó.",
+      "channels": {
+        "zalo": "Zalo",
+        "phone": "Gọi điện",
+        "messenger": "Messenger",
+        "whatsapp": "WhatsApp"
+      },
+      "fields": {
+        "zaloPhone": "Số Zalo",
+        "zaloOaUrl": "Đường dẫn Zalo OA",
+        "callPhone": "Số gọi",
+        "messengerPage": "Trang Facebook",
+        "whatsappPhone": "Số WhatsApp",
+        "replyFrom": "Trả lời từ",
+        "replyTo": "Đến",
+        "greeting": "Câu chào"
+      },
+      "hints": {
+        "usesContactPhone": "Để trống thì dùng số điện thoại ở phần Liên hệ.",
+        "noNumber": "Chưa có số nên kênh này chưa hiện.",
+        "zaloOaUrl": "Nếu có Zalo OA. Có thì nút mở OA thay cho số Zalo.",
+        "messengerPage": "Ví dụ facebook.com/ten-trang. Khách mở Messenger với câu hỏi đã soạn sẵn.",
+        "noPage": "Chưa có trang Facebook nên Messenger chưa hiện.",
+        "whatsappPhone": "Số nước ngoài thì ghi cả mã nước, ví dụ +6591234567.",
+        "replyHours": "Ngoài giờ này, khách thấy câu báo giờ trả lời. Chọn 0:00 đến 24:00 nếu trả lời cả ngày.",
+        "greeting": "Dòng đầu tiên khách thấy khi mở nút."
+      },
+      "greetingPlaceholder": "Bạn cần hỏi gì? Chọn cách liên hệ",
+      "errors": {
+        "phoneInvalid": "Số điện thoại chưa đúng, ví dụ 0912345678",
+        "pageInvalid": "Trang Facebook chưa đúng, ví dụ facebook.com/ten-trang",
+        "oaInvalid": "Đường dẫn Zalo OA chưa đúng, ví dụ https://zalo.me/1234567890"
+      }
     }
   },
   "settings": {

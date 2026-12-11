@@ -11,5 +11,23 @@
     "roomNotFound": "Không tìm thấy phòng",
     "postNotFound": "Không tìm thấy bài viết",
     "locationNotFound": "Không tìm thấy cơ sở"
+  },
+  "quickContact": {
+    "open": "Hỏi nhanh",
+    "close": "Đóng",
+    "heading": "Bạn cần hỏi gì? Chọn cách liên hệ",
+    "channels": {
+      "zalo": "Hỏi qua Zalo",
+      "phone": "Gọi điện",
+      "messenger": "Nhắn Messenger",
+      "whatsapp": "Nhắn WhatsApp"
+    },
+    "copied": "Đã chép câu hỏi. Dán vào Zalo để gửi.",
+    "offHours": "Chúng tôi trả lời từ {from} đến {to}. Bạn vẫn có thể đặt phòng ngay trên trang.",
+    "message": {
+      "roomDates": "Chào bạn, mình muốn hỏi phòng {room} ngày {checkIn} đến {checkOut}.",
+      "room": "Chào bạn, mình muốn hỏi về phòng {room}.",
+      "general": "Chào bạn, mình muốn hỏi về {brand}."
+    }
   }
 }

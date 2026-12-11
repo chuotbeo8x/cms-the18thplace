@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Tag, Users } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics-client';
 import { formatCurrency, formatIsoDateVi } from '@/lib/format';
+import { setQuickContactTopic } from '@/lib/quick-contact-topic';
 import type {
   LomBookingConfirmation,
   LomQuoteResult,
@@ -87,6 +88,14 @@ export function RoomBookingPanel({
     quoteTrackedRef.current = true;
     trackEvent({ e: 'quote' });
   }
+
+  // Cho nút nhắn nhanh biết khách đang xem phòng nào, ngày nào (chỉ khi khách đã tự chọn ngày).
+  useEffect(() => {
+    const initial = initialDatesRef.current;
+    const chosen = initial.chosen || checkIn !== initial.checkIn || checkOut !== initial.checkOut;
+    setQuickContactTopic(chosen ? { room: space.displayName, checkIn, checkOut } : { room: space.displayName });
+  }, [space.displayName, checkIn, checkOut]);
+  useEffect(() => () => setQuickContactTopic(null), []);
 
   useEffect(() => {
     let active = true;
