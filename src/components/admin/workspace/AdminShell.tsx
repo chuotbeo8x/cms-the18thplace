@@ -2,11 +2,12 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState, type MouseEvent, type ReactNode } from 'react';
+import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { BedDouble, ChartColumn, ExternalLink, FileText, Info, LogOut, Menu, Palette, Settings, X } from 'lucide-react';
-import { Button, ButtonLink, cx } from '@/components/admin/ui';
+import { Button, ButtonLink, EmptyState, cx } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
+import { canOpenSection, firstAllowedSection } from '@/lib/admin-roles';
 import { ADMIN_ROUTES, sectionFromPath, type AdminSection } from '@/lib/admin-state';
 import { useAdminWorkspace } from './AdminWorkspace';
 
@@ -28,7 +29,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const tCommon = useTranslations('common');
   const pathname = usePathname();
   const router = useRouter();
-  const { data, confirmLeave } = useAdminWorkspace();
+  const { viewer, data, confirmLeave } = useAdminWorkspace();
   // Menu trên điện thoại gắn với trang đang mở: đổi trang thì menu tự đóng.
   const [menuPath, setMenuPath] = useState<string | null>(null);
   const menuOpen = menuPath === pathname;
@@ -36,6 +37,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const active = sectionFromPath(pathname);
   const compact = active === 'theme';
   const siteName = data?.siteConfig.brandName;
+  const navItems = NAV_ITEMS.filter((item) => canOpenSection(viewer.role, item.section));
+  const allowed = canOpenSection(viewer.role, active);
+  const home = ADMIN_ROUTES[firstAllowedSection(viewer.role, NAV_ITEMS.map((item) => item.section))];
+  const isAdminHome = pathname === ADMIN_ROUTES.rooms;
+
+  // Người viết bài mở /admin (trang Phòng) thì chuyển sang mục đầu tiên họ được dùng.
+  useEffect(() => {
+    if (!allowed && isAdminHome) router.replace(home);
+  }, [allowed, isAdminHome, home, router]);
 
   async function guardNavigation(event: MouseEvent<HTMLAnchorElement>, href: string) {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
@@ -73,7 +83,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </Button>
         <div className="admin-app__brand">
           {siteName ? <span className="admin-app__site-name">{siteName}</span> : null}
-          <span className="admin-app__site-role">{t('shell.role')}</span>
+          <span className="admin-app__site-role">
+            {viewer.shared
+              ? t('shell.role')
+              : t('shell.signedInAs', { name: viewer.name, role: t(`users.roles.${viewer.role}`) })}
+          </span>
         </div>
         <div className="admin-app__top-actions">
           <ButtonLink
@@ -100,7 +114,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
 
       <nav id="admin-nav" className="admin-app__nav" aria-label={t('shell.navLabel')}>
         <ul>
-          {NAV_ITEMS.map(({ section, icon: Icon }) => {
+          {navItems.map(({ section, icon: Icon }) => {
             const href = ADMIN_ROUTES[section];
             const isActive = active === section;
             return (
@@ -122,7 +136,19 @@ export function AdminShell({ children }: { children: ReactNode }) {
       </nav>
 
       <main id="admin-main" className="admin-app__main" tabIndex={-1}>
-        {children}
+        {allowed ? (
+          children
+        ) : isAdminHome ? null : (
+          <EmptyState
+            title={t('shell.noAccessTitle')}
+            description={t('shell.noAccessText')}
+            action={
+              <ButtonLink href={home} variant="secondary">
+                {t('shell.noAccessBack')}
+              </ButtonLink>
+            }
+          />
+        )}
       </main>
     </div>
   );

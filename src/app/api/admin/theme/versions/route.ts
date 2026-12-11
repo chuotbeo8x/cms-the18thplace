@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { jsonError, requireAdmin } from '@/lib/api-utils';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
   createThemeVersion,
@@ -19,8 +19,8 @@ import { findBuiltinThemePackage } from '@/theme-packages';
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
 
   try {
     return NextResponse.json(await getThemeVersionsData(), { headers: NO_STORE });
@@ -37,8 +37,8 @@ const CREATE_SOURCES = new Set<CreateSource>(['base', 'version', 'package', 'fil
  * tệp gói tải lên, hoặc hoàn tác một lần xoá.
  */
 export async function POST(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
 
   const text = await req.text();
   if (text.length > MAX_THEME_PACKAGE_BYTES * 2) {

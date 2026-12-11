@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { jsonError, requireAdmin } from '@/lib/api-utils';
+import { editorRefOf } from '@/lib/admin-roles';
+import { recordAudit } from '@/lib/admin-users-store';
 import {
   activateThemeVersion,
   deleteThemeVersion,
@@ -15,8 +17,8 @@ type Params = { params: Promise<{ id: string }> };
 
 /** Đổi tên, hoặc lưu phần giao diện của một giao diện chưa dùng. */
 export async function PATCH(req: Request, { params }: Params) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
   const { id } = await params;
 
   let body: Record<string, unknown>;
@@ -40,8 +42,8 @@ export async function PATCH(req: Request, { params }: Params) {
 
 /** Xoá một giao diện chưa dùng; trả lại bản đã xoá để hoàn tác. */
 export async function DELETE(req: Request, { params }: Params) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
   const { id } = await params;
 
   try {
@@ -54,12 +56,13 @@ export async function DELETE(req: Request, { params }: Params) {
 
 /** Dùng giao diện này cho web. */
 export async function POST(req: Request, { params }: Params) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
   const { id } = await params;
 
   try {
     const { data, state, snapshot } = await activateThemeVersion(id);
+    await recordAudit(editorRefOf(gate.principal), 'theme.publish', snapshot.versionName || snapshot.label);
     return NextResponse.json(
       { ...data, siteConfig: state.siteConfig, snapshot, draft: null },
       { headers: NO_STORE },

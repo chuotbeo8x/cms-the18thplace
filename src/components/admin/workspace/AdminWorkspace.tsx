@@ -5,9 +5,12 @@ import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { ConfirmDialog } from '@/components/admin/ui';
 import { AdminApiError, adminFetch } from '@/lib/admin-api';
+import type { AdminViewer } from '@/lib/admin-roles';
 import type { AdminStatePayload } from '@/lib/admin-state';
 
 interface AdminWorkspaceValue {
+  /** Người đang đăng nhập và vai trò của họ. */
+  viewer: AdminViewer;
   data: AdminStatePayload | null;
   loading: boolean;
   error: unknown;
@@ -42,7 +45,7 @@ export function useUnsavedChanges(key: string, dirty: boolean) {
  * Giữ dữ liệu chung của mọi trang quản trị (tải một lần, dùng lại khi chuyển trang)
  * và hộp hỏi lại khi rời trang còn thay đổi chưa lưu.
  */
-export function AdminWorkspaceProvider({ children }: { children: ReactNode }) {
+export function AdminWorkspaceProvider({ viewer, children }: { viewer: AdminViewer; children: ReactNode }) {
   const t = useTranslations('admin.unsaved');
   const router = useRouter();
   const [data, setData] = useState<AdminStatePayload | null>(null);
@@ -139,8 +142,8 @@ export function AdminWorkspaceProvider({ children }: { children: ReactNode }) {
   }, [hasUnsaved]);
 
   const value = useMemo<AdminWorkspaceValue>(
-    () => ({ data, loading, error, reload, patch, setUnsaved, confirmLeave }),
-    [data, loading, error, reload, patch, setUnsaved, confirmLeave],
+    () => ({ viewer, data, loading, error, reload, patch, setUnsaved, confirmLeave }),
+    [viewer, data, loading, error, reload, patch, setUnsaved, confirmLeave],
   );
 
   return (

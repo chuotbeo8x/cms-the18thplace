@@ -20,7 +20,6 @@ Khách đang xem phòng trên web muốn hỏi nhanh (còn phòng không, có nh
 ## Bản này chưa có
 - Chat trực tiếp trên web, chatbot, hộp thư chung cho nhiều nhân viên.
 - Khung chat Zalo OA gắn vào trang.
-- Ẩn mục cài đặt với Người viết bài (làm cùng việc 2, nhiều người quản trị).
 
 ## Cách dùng
 - Người quản trị: Thông tin chung → Nút nhắn nhanh → bật "Hiện nút trên trang" → kiểm tra số Zalo (để trống thì dùng số ở phần Liên hệ) → điền trang Facebook nếu có → chọn giờ trả lời → Lưu → mở web thấy nút ở góc.

@@ -7,7 +7,15 @@
     "emailPlaceholder": "admin@the18thplace.vn",
     "passwordLabel": "Mật khẩu",
     "submit": "Đăng nhập",
-    "backToSite": "Về trang web"
+    "backToSite": "Về trang web",
+    "introShared": "Nhập mật khẩu chung của trang quản trị.",
+    "sharedHint": "Để trống nếu dùng mật khẩu chung.",
+    "forgotPassword": "Quên mật khẩu?",
+    "resetTitle": "Đặt lại mật khẩu",
+    "resetIntro": "Nhập email bạn dùng để đăng nhập. Nếu email có trong danh sách người quản trị, bạn sẽ nhận thư để đặt mật khẩu mới.",
+    "resetSubmit": "Gửi thư đặt lại mật khẩu",
+    "resetSent": "Nếu email có trong danh sách, thư đặt lại mật khẩu đã được gửi. Xem cả mục thư rác nếu chưa thấy.",
+    "backToLogin": "Quay lại đăng nhập"
   },
   "previewGate": {
     "title": "Bạn cần đăng nhập",
@@ -71,7 +79,26 @@
     "package_too_large": "Tệp gói quá lớn (tối đa 500 KB).",
     "package_not_found": "Không còn gói này. Bạn chọn gói khác nhé.",
     "analytics_unavailable": "Chưa đọc được số liệu. Bạn thử lại sau ít phút nhé.",
-    "invalid_range": "Khoảng thời gian chưa đúng. Bạn chọn lại nhé."
+    "invalid_range": "Khoảng thời gian chưa đúng. Bạn chọn lại nhé.",
+    "forbidden": "Tài khoản của bạn chưa có quyền làm việc này.",
+    "not_your_post": "Bạn chỉ sửa được bài nháp do bạn viết.",
+    "publish_not_allowed": "Bạn chỉ lưu được nháp. Quản lý nội dung sẽ đăng bài.",
+    "too_many_attempts": "Thử sai nhiều lần. Thử lại sau ít phút.",
+    "account_login_disabled": "Firebase chưa bật cách đăng nhập Email/Mật khẩu.",
+    "account_login_unavailable": "Máy chủ chưa sẵn sàng để đăng nhập bằng email.",
+    "account_locked": "Tài khoản này đã bị khoá. Hỏi Chủ cơ sở nếu cần mở lại.",
+    "shared_password_off": "Mật khẩu chung đã thôi dùng. Hãy đăng nhập bằng email của bạn.",
+    "setup_done": "Tài khoản Chủ cơ sở đã được tạo rồi.",
+    "setup_required": "Cần tạo tài khoản Chủ cơ sở trước khi mời người.",
+    "existing_account_password": "Email này đã có tài khoản. Nhập đúng mật khẩu của tài khoản đó.",
+    "invalid_email": "Email chưa đúng.",
+    "invalid_role": "Hãy chọn một vai trò.",
+    "password_too_short": "Mật khẩu cần ít nhất 8 ký tự.",
+    "email_taken": "Email này đã có trong danh sách.",
+    "too_many_admins": "Đã đủ 20 người quản trị. Khoá bớt người không còn làm trước khi mời thêm.",
+    "invite_email_failed": "Chưa gửi được thư. Thử gửi lại thư mời sau.",
+    "last_owner": "Web cần ít nhất một Chủ cơ sở.",
+    "cannot_lock_self": "Bạn không tự khoá được tài khoản của mình."
   },
   "kit": {
     "lightTitle": "Thành phần admin: nền sáng",
@@ -150,7 +177,11 @@
     "openMenu": "Mở menu",
     "closeMenu": "Đóng menu",
     "viewSite": "Xem web",
-    "navLabel": "Các mục quản trị"
+    "navLabel": "Các mục quản trị",
+    "signedInAs": "{name} · {role}",
+    "noAccessTitle": "Bạn chưa có quyền dùng mục này",
+    "noAccessText": "Hỏi Chủ cơ sở nếu cần.",
+    "noAccessBack": "Về mục của bạn"
   },
   "nav": {
     "rooms": "Phòng",
@@ -297,7 +328,8 @@
     "new": "Viết bài mới",
     "status": {
       "published": "Đã đăng",
-      "draft": "Nháp"
+      "draft": "Nháp",
+      "awaiting": "Nháp chờ đăng"
     },
     "emptyTitle": "Chưa có bài viết nào.",
     "emptyDescription": "Bấm Viết bài mới để bắt đầu.",
@@ -319,7 +351,7 @@
       "cover": "Ảnh bìa",
       "body": "Nội dung bài",
       "status": "Trạng thái",
-      "statusHint": "Bài nháp chỉ bạn thấy, chưa hiện trên web.",
+      "statusHint": "Bài nháp chưa hiện trên web.",
       "category": "Chuyên mục",
       "categoryHint": "Ví dụ Cẩm nang, Tin tức.",
       "location": "Cơ sở",
@@ -337,7 +369,12 @@
     },
     "deleteTitle": "Xoá bài \"{title}\"?",
     "deleteDescription": "Bài sẽ biến mất khỏi web và không lấy lại được.",
-    "deleteConfirm": "Xoá vĩnh viễn"
+    "deleteConfirm": "Xoá vĩnh viễn",
+    "writer": {
+      "draftOnly": "Bài của bạn được lưu ở dạng nháp. Quản lý nội dung sẽ xem và đăng lên web.",
+      "readOnly": "Bạn chỉ xem được bài này. Chỉ sửa được bài nháp do bạn viết.",
+      "saveDraft": "Lưu nháp"
+    }
   },
   "brand": {
     "title": "Thông tin chung",
@@ -1166,5 +1203,85 @@
     },
     "noRows": "Chưa có số trong khoảng này.",
     "footnote": "Không tính lượt xem của người quản trị đang đăng nhập và của máy tìm kiếm. Web không dùng cookie và không lưu thông tin nhận ra từng khách."
+  },
+  "users": {
+    "title": "Người quản trị",
+    "description": "Ai được vào trang quản trị và làm được gì.",
+    "roles": {
+      "owner": "Chủ cơ sở",
+      "editor": "Quản lý nội dung",
+      "writer": "Người viết bài"
+    },
+    "roleHints": {
+      "owner": "Làm được mọi việc, kể cả mời và khoá người.",
+      "editor": "Sửa phòng, bài viết, giao diện, xem số liệu. Không vào được Cài đặt.",
+      "writer": "Chỉ viết bài và lưu nháp. Quản lý nội dung sẽ đăng."
+    },
+    "status": {
+      "active": "Đang hoạt động",
+      "pending": "Chờ đặt mật khẩu",
+      "locked": "Đã khoá"
+    },
+    "you": "(bạn)",
+    "lastLogin": "Lần đăng nhập gần nhất: {time}",
+    "roleLabel": "Vai trò của {name}",
+    "roleField": "Vai trò",
+    "moreActions": "Thêm việc với {name}",
+    "resendInvite": "Gửi lại thư mời",
+    "lock": "Khoá tài khoản",
+    "unlock": "Mở khoá",
+    "lockTitle": "Khoá tài khoản của {name}?",
+    "lockText": "Người này sẽ bị đăng xuất ngay và không vào được trang quản trị cho đến khi bạn mở khoá. Bài họ đã viết vẫn giữ nguyên.",
+    "aloneTitle": "Mới có mình bạn",
+    "aloneText": "Mời thêm người để cùng làm.",
+    "invite": "Mời người",
+    "inviteIntro": "Người được mời sẽ nhận thư để tự đặt mật khẩu, rồi đăng nhập bằng email này.",
+    "sendInvite": "Gửi lời mời",
+    "count": "{count} trên tối đa {max} người",
+    "invited": "Đã gửi lời mời tới {email}",
+    "inviteResent": "Đã gửi lại thư mời tới {email}",
+    "lockedDone": "Đã khoá tài khoản của {name}",
+    "unlockedDone": "Đã mở khoá cho {name}",
+    "roleChanged": "{name} giờ là {role}",
+    "nameLabel": "Tên",
+    "emailLabel": "Email",
+    "passwordLabel": "Mật khẩu",
+    "passwordHint": "Ít nhất {min} ký tự.",
+    "setupIntro": "Bạn đang dùng mật khẩu chung. Tạo tài khoản riêng cho Chủ cơ sở để mời thêm người và biết ai đã sửa gì. Tạo xong, mật khẩu chung sẽ thôi dùng được.",
+    "setupSubmit": "Tạo tài khoản Chủ cơ sở",
+    "loginNotReady": "Chưa bật đăng nhập bằng email",
+    "loginNotReadyText": "Cần bật cách đăng nhập Email/Mật khẩu trong Firebase và thêm FIREBASE_WEB_API_KEY trên Vercel thì mới mời được người.",
+    "editedBy": "Sửa lần cuối bởi {name}",
+    "sharedActor": "Mật khẩu chung",
+    "inviteEmailFailed": "Đã thêm {email} nhưng chưa gửi được thư. Bấm \"Gửi lại thư mời\" ở menu của người này sau."
+  },
+  "audit": {
+    "title": "Nhật ký hoạt động",
+    "description": "Ai đã đăng, gỡ hay xoá bài, đổi giao diện, mời hay khoá người. Giữ {days} ngày.",
+    "empty": "Chưa có hoạt động nào.",
+    "sharedActor": "Người dùng mật khẩu chung",
+    "actions": {
+      "theme": {
+        "publish": "{who} đăng giao diện \"{target}\""
+      },
+      "site": {
+        "update": "{who} sửa thông tin chung"
+      },
+      "room": {
+        "update": "{who} sửa phòng \"{target}\""
+      },
+      "post": {
+        "publish": "{who} đăng bài \"{target}\"",
+        "unpublish": "{who} gỡ bài \"{target}\" về nháp",
+        "delete": "{who} xoá bài \"{target}\""
+      },
+      "admin": {
+        "setup": "{who} tạo tài khoản Chủ cơ sở",
+        "invite": "{who} mời {target} làm {detail}",
+        "role": "{who} đổi {target} thành {detail}",
+        "lock": "{who} khoá tài khoản {target}",
+        "unlock": "{who} mở khoá cho {target}"
+      }
+    }
   }
 }

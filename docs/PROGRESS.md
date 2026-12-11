@@ -1,13 +1,14 @@
 # Tiến độ
 
 ## Đang dở
-- Bốn việc còn thiếu (đặc tả đã duyệt): việc 1 lên Google và việc 3 đếm khách đã gộp; việc 4 nút nhắn nhanh đã xong, chờ duyệt PR. Còn: nhiều người quản trị.
+- Bốn việc còn thiếu (đặc tả đã duyệt): việc 1, 3, 4 đã gộp; việc 2 nhiều người quản trị đã xong, chờ duyệt PR. Trước khi dùng: bật Email/Password trong Firebase và thêm `FIREBASE_WEB_API_KEY` trên Vercel.
 
 ## Việc tiếp theo
 - Xem bạn dùng thử Studio và danh sách giao diện rồi chỉnh theo góp ý.
 - Dữ liệu giao diện cũ trên Firestore (các mẫu cũ) đang để yên, không dùng nữa; xoá khi bạn muốn.
 
 ## Đã xong
+- 11/12/2026: Việc 2, nhiều người quản trị. Đăng nhập bằng email riêng, có Quên mật khẩu. 3 vai trò: Chủ cơ sở, Quản lý nội dung, Người viết bài; thanh bên và máy chủ cùng chặn theo vai trò. Cài đặt có Người quản trị (tạo Chủ cơ sở đầu tiên, mời, đổi vai trò, khoá, mở khoá, gửi lại thư mời; tối đa 20 người) và Nhật ký hoạt động (180 ngày). Người viết bài chỉ lưu nháp bài của mình; người đăng bài thấy "Nháp chờ đăng" lên đầu. Dòng "Sửa lần cuối bởi" ở bài và phòng. Tạo Chủ cơ sở xong thì mật khẩu chung tắt. Đặc tả: [features/nhieu-nguoi-quan-tri.md](features/nhieu-nguoi-quan-tri.md).
 - 11/12/2026: Việc 4, nút nhắn nhanh. Nút "Hỏi nhanh" ở góc web mở Zalo, Gọi điện, Messenger, WhatsApp (tắt sẵn); câu hỏi soạn sẵn có tên phòng và ngày khách đã chọn; Zalo chép câu hỏi rồi mở; ngoài giờ trả lời thì báo giờ. Cài đặt ở Thông tin chung → Nút nhắn nhanh (nút tắt sẵn, số Zalo và số gọi để trống thì dùng số ở Liên hệ). Không chèn mã bên ngoài; lượt bấm tự hiện ở Số liệu. Đặc tả: [features/nut-nhan-nhanh.md](features/nut-nhan-nhanh.md).
 - 11/12/2026: Việc 3, đếm lượt xem và lượt đặt phòng. Mục "Số liệu" trong trang quản trị: lượt ghé, lượt xem, đơn đặt phòng, lượt bấm nhắn tin (so với kỳ trước), nguồn khách, chiến dịch, trang xem nhiều, loại máy, 4 bước đặt phòng và phần trăm dừng lại. Không cookie, không lưu IP, chỉ lưu con số theo ngày. Đặc tả: [features/dem-khach.md](features/dem-khach.md).
 - 11/12/2026: Việc 1, lên Google. Mỗi trang có tiêu đề, mô tả, ảnh chia sẻ riêng; có `/sitemap.xml`, `/robots.txt`, dữ liệu cho Google ở trang chủ và trang phòng. Thông tin chung có phần "Hiện trên Google" (tiêu đề, mô tả, ảnh, loại hình, mã xác minh, xem trước). Web chỉ mở cho Google khi điền `SITE_URL`. Đặc tả: [features/len-google.md](features/len-google.md).

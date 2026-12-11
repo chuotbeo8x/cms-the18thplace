@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { jsonError, requireAdmin } from '@/lib/api-utils';
 import {
   MAX_IMAGE_BYTES,
   sanitizeMediaFolder,
@@ -8,8 +8,8 @@ import {
 } from '@/lib/media-upload';
 
 export async function POST(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req);
+  if (gate.denied) return gate.denied;
 
   let formData: FormData;
   try {

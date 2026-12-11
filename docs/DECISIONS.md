@@ -103,3 +103,16 @@ Mới nhất ở trên cùng.
 - **Nút tắt sẵn**, kênh Zalo, Gọi, Messenger bật sẵn, WhatsApp tắt; số Zalo và số gọi để trống thì lấy số ở phần Liên hệ. Bật nút là xong, không phải điền lại số.
 - **Trang phòng báo tên phòng và ngày đã chọn cho nút qua một kho nhỏ dùng chung** (`setQuickContactTopic`), không truyền qua nhiều lớp.
 - **Nút gắn một lần ở layout gốc**, màu lấy theo giao diện đang dùng; trang quản trị tự ẩn nút.
+
+## 11/12/2026: Nhiều người quản trị (việc 2)
+- **Đăng nhập qua Firebase Auth của cơ sở (email và mật khẩu), danh sách người và vai trò lưu trong CMS.**
+  - Lý do: Firebase giữ mật khẩu, tự gửi thư mời và thư quên mật khẩu, không tốn phí; mỗi cơ sở đã có Firebase riêng.
+  - Đã loại: tự lưu mật khẩu trong CMS (phải tự lo băm mật khẩu và gửi thư), đăng nhập bằng tài khoản LOM (phải sửa cả LOM, để sau).
+- **Mời người = tạo tài khoản Firebase với mật khẩu ngẫu nhiên không ai biết, rồi gửi thư "đặt lại mật khẩu".** Người được mời tự đặt mật khẩu; lần đầu đăng nhập thì thành "Đang hoạt động". Không cần trang nhận lời mời riêng.
+- **Phiên đăng nhập mang mã tài khoản; mỗi lần gọi máy chủ đọc lại tài khoản**, nên khoá hay đổi vai trò có hiệu lực ngay mà không cần huỷ phiên.
+- **Mật khẩu chung chỉ dùng khi web chưa có tài khoản riêng nào**, hoặc khi đặt `CMS_ALLOW_SHARED_PASSWORD=true` để cứu. Bỏ biến `FIREBASE_ADMIN_EMAILS`.
+- **Quyền kiểm ở máy chủ cho từng API** (`requireAdmin(req, quyền)`), thanh bên chỉ ẩn cho gọn.
+- **Người viết bài thấy và sửa được bài nháp của chính mình, không thấy bài người khác.** Bài cũ chưa có người tạo thì chỉ người đăng bài thấy.
+- **Không xoá người, chỉ khoá**, để nhật ký và dòng "Sửa lần cuối bởi" vẫn đúng tên.
+- **Nhật ký là collection riêng, mỗi việc một dòng**, chỉ ghi việc đăng hoặc thay đổi lớn (đăng giao diện, sửa thông tin chung, sửa phòng, đăng, gỡ, xoá bài, việc với người quản trị); lưu nháp bài không ghi. Mỗi lần mở nhật ký xoá bớt dòng quá 180 ngày.
+- **Tên người sửa không ra web công khai**: chỉ dữ liệu trang quản trị có `createdBy`, `updatedBy`.

@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   ButtonLink,
+  Callout,
   ConfirmDialog,
   EmptyState,
   Field,
@@ -25,6 +26,8 @@ import {
   useToast,
 } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
+import { can, canDeletePost, decidePostWrite } from '@/lib/admin-roles';
+import { EditedBy } from './EditedBy';
 import type { CmsPost, MergedSpace } from '@/lib/types';
 import { useAdminWorkspace, useUnsavedChanges } from '../workspace/AdminWorkspace';
 
@@ -83,9 +86,14 @@ function formFromPost(post: CmsPost): PostForm {
 
 export function PostsPage() {
   const t = useTranslations('admin.posts');
-  const { data, loading, error, reload, confirmLeave } = useAdminWorkspace();
+  const { viewer, data, loading, error, reload, confirmLeave } = useAdminWorkspace();
   const errorMessage = useAdminErrorMessage();
-  const posts = useMemo(() => data?.catalog.posts ?? [], [data]);
+  const canPublish = can(viewer.role, 'posts.publish');
+  // Người đăng bài thấy bài nháp (chờ đăng) lên đầu danh sách.
+  const posts = useMemo(() => {
+    const list = data?.catalog.posts ?? [];
+    return canPublish ? [...list].sort((a, b) => Number(a.status === 'published') - Number(b.status === 'published')) : list;
+  }, [data, canPublish]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const currentId = selectedId ?? posts[0]?.id ?? NEW_POST_ID;
   const selected = posts.find((post) => post.id === currentId) ?? null;
@@ -101,7 +109,13 @@ export function PostsPage() {
     searchText: `${post.title} ${post.category}`,
     meta: post.category || undefined,
     badge:
-      post.status === 'published' ? <Badge tone="success">{t('status.published')}</Badge> : <Badge>{t('status.draft')}</Badge>,
+      post.status === 'published' ? (
+        <Badge tone="success">{t('status.published')}</Badge>
+      ) : canPublish ? (
+        <Badge tone="warning">{t('status.awaiting')}</Badge>
+      ) : (
+        <Badge>{t('status.draft')}</Badge>
+      ),
   }));
 
   const newButton = (
@@ -154,7 +168,11 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
   const tCommon = useTranslations('common');
   const toast = useToast();
   const errorMessage = useAdminErrorMessage();
-  const { reload } = useAdminWorkspace();
+  const { viewer, reload } = useAdminWorkspace();
+  const canPublish = can(viewer.role, 'posts.publish');
+  // Người viết bài không sửa được bài đã đăng hay bài của người khác.
+  const readOnly = Boolean(post) && decidePostWrite(viewer, post, 'draft') !== 'ok';
+  const canDelete = !post || canDeletePost(viewer, post);
   const [saved, setSaved] = useState(() => (post ? formFromPost(post) : blankForm()));
   const [form, setForm] = useState(saved);
   const [saving, setSaving] = useState(false);
@@ -234,6 +252,10 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
             </ButtonLink>
           ) : null}
         </div>
+        {post?.updatedBy ? (
+          <EditedBy by={post.updatedBy} />
+        ) : null}
+        {readOnly ? <Callout tone="info" title={t('writer.readOnly')} /> : null}
 
         <FormSection title={t('sections.content')}>
           <Field label={t('fields.title')} error={showErrors && titleMissing ? t('errors.titleRequired') : undefined}>
@@ -285,17 +307,21 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
 
         <FormSection title={t('sections.publishing')}>
           <FormGrid>
-            <Field label={t('fields.status')} hint={t('fields.statusHint')}>
-              {(ids) => (
-                <Select
-                  id={ids.id}
-                  describedBy={ids.describedBy}
-                  options={statusOptions}
-                  value={form.status}
-                  onChange={(event) => update('status', event.target.value === 'published' ? 'published' : 'draft')}
-                />
-              )}
-            </Field>
+            {canPublish ? (
+              <Field label={t('fields.status')} hint={t('fields.statusHint')}>
+                {(ids) => (
+                  <Select
+                    id={ids.id}
+                    describedBy={ids.describedBy}
+                    options={statusOptions}
+                    value={form.status}
+                    onChange={(event) => update('status', event.target.value === 'published' ? 'published' : 'draft')}
+                  />
+                )}
+              </Field>
+            ) : (
+              <Callout tone="info" title={t('writer.draftOnly')} />
+            )}
             <Field label={t('fields.category')} hint={t('fields.categoryHint')} optional>
               {(ids) => (
                 <TextInput
@@ -387,10 +413,10 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
         </FormSection>
 
         <div className="admin-form__actions">
-          <Button type="submit" variant="primary" loading={saving} disabled={!dirty && Boolean(form.id)}>
-            {tCommon('actions.save')}
+          <Button type="submit" variant="primary" loading={saving} disabled={readOnly || (!dirty && Boolean(form.id))}>
+            {canPublish ? tCommon('actions.save') : t('writer.saveDraft')}
           </Button>
-          {form.id ? (
+          {form.id && canDelete ? (
             <Button
               variant="danger"
               icon={<Trash2 size={16} aria-hidden="true" />}

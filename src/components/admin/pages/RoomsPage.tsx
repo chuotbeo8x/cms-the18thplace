@@ -25,6 +25,7 @@ import {
 import { adminSend } from '@/lib/admin-api';
 import { formatCurrency } from '@/lib/format';
 import type { MergedSpace } from '@/lib/types';
+import { EditedBy } from './EditedBy';
 import { useAdminWorkspace, useUnsavedChanges } from '../workspace/AdminWorkspace';
 
 interface RoomForm {
@@ -197,6 +198,7 @@ function RoomEditor({ space }: { space: MergedSpace }) {
             {t('viewRoom')}
           </ButtonLink>
         </div>
+        {space.editorial?.updatedBy ? <EditedBy by={space.editorial.updatedBy} /> : null}
 
         <dl className="admin-facts">
           <div>

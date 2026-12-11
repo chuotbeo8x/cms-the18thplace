@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { handleGatewayError, jsonError, requireAdmin } from '@/lib/api-utils';
+import { editorRefOf } from '@/lib/admin-roles';
+import { recordAudit } from '@/lib/admin-users-store';
 import { upsertRoomEditorialProfile } from '@/lib/cms-store';
 import { fetchLomCatalog } from '@/lib/lom-client';
 
@@ -9,8 +11,8 @@ export async function PUT(
   req: Request,
   context: { params: Promise<{ lomSpaceId: string }> },
 ) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'rooms');
+  if (gate.denied) return gate.denied;
 
   const { lomSpaceId } = await context.params;
   if (!UUID_RE.test(lomSpaceId)) {
@@ -30,10 +32,8 @@ export async function PUT(
 
   try {
     const catalog = await fetchLomCatalog();
-    const existsInLom = catalog.locations.some((loc) =>
-      loc.spaces.some((sp) => sp.id === lomSpaceId),
-    );
-    if (!existsInLom) {
+    const lomSpace = catalog.locations.flatMap((loc) => loc.spaces).find((sp) => sp.id === lomSpaceId);
+    if (!lomSpace) {
       return jsonError(
         'room_not_in_lom_catalog',
         403,
@@ -60,7 +60,8 @@ export async function PUT(
       seoDescription: typeof body.seoDescription === 'string' ? body.seoDescription : undefined,
       featured: typeof body.featured === 'boolean' ? body.featured : undefined,
       sortOrder: typeof body.sortOrder === 'number' ? body.sortOrder : undefined,
-    });
+    }, editorRefOf(gate.principal));
+    await recordAudit(editorRefOf(gate.principal), 'room.update', saved.customTitle || lomSpace.name);
 
     return NextResponse.json({ profile: saved }, { headers: { 'Cache-Control': 'no-store' } });
   } catch (err) {

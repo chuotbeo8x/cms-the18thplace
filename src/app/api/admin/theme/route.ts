@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { handleGatewayError, jsonError, requireAdminOr401 } from '@/lib/api-utils';
+import { handleGatewayError, jsonError, requireAdmin } from '@/lib/api-utils';
+import { can, editorRefOf } from '@/lib/admin-roles';
+import { recordAudit } from '@/lib/admin-users-store';
 import { sanitizePageBlocks } from '@/lib/blocks/schema';
 import { sanitizeFooterConfig, sanitizeHeaderConfig } from '@/lib/chrome-config';
 import {
@@ -103,8 +105,8 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
 }
 
 export async function PUT(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req);
+  if (gate.denied) return gate.denied;
 
   let body: Record<string, unknown>;
   try {
@@ -115,6 +117,11 @@ export async function PUT(req: Request) {
 
   try {
     const parsed = parseThemeRequestBody(body);
+    // Thông tin chung cần quyền "brand", Studio (nháp, đăng) cần quyền "theme".
+    if (!can(gate.principal.role, parsed.mode === 'brand' ? 'brand' : 'theme')) {
+      return jsonError('forbidden', 403, 'Tài khoản này chưa có quyền dùng mục này.');
+    }
+    const actor = editorRefOf(gate.principal);
 
     if (parsed.mode === 'draft') {
       const draft = await saveStudioDraft({ siteConfig: parsed.sitePatch });
@@ -129,6 +136,7 @@ export async function PUT(req: Request) {
         siteConfig: parsed.sitePatch,
         snapshotLabel: parsed.snapshotLabel,
       });
+      await recordAudit(actor, 'theme.publish', snapshot.versionName || snapshot.label);
 
       return NextResponse.json(
         {
@@ -143,6 +151,7 @@ export async function PUT(req: Request) {
 
     // Legacy PUT without mode or Tab 4 ('brand'): merge ONLY onto published state and NEVER touch studio_draft
     const state = await saveSiteConfig({ siteConfig: parsed.sitePatch });
+    await recordAudit(actor, 'site.update', state.siteConfig.brandName);
 
     return NextResponse.json(
       { mode: parsed.mode, siteConfig: state.siteConfig },
@@ -154,8 +163,8 @@ export async function PUT(req: Request) {
 }
 
 export async function DELETE(req: Request) {
-  const denied = requireAdminOr401(req);
-  if (denied) return denied;
+  const gate = await requireAdmin(req, 'theme');
+  if (gate.denied) return gate.denied;
 
   try {
     await discardStudioDraft();

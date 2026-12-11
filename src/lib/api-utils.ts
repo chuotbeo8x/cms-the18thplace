@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { isAdminRequest } from './auth';
+import { can, type AdminPermission } from './admin-roles';
+import { getAdminPrincipal, type AdminPrincipal } from './auth';
 import { LomGatewayError } from './lom-client';
 
 export function jsonError(error: string, status: number, message: string) {
@@ -17,11 +18,21 @@ export function handleGatewayError(err: unknown) {
   );
 }
 
-export function requireAdminOr401(req: Request): NextResponse | null {
-  if (!isAdminRequest(req)) {
-    return jsonError('unauthorized', 401, 'Bạn cần đăng nhập quản trị CMS để thực hiện thao tác này.');
+export type AdminGate = { principal: AdminPrincipal; denied?: undefined } | { principal?: undefined; denied: NextResponse };
+
+/**
+ * Chặn mọi API quản trị: chưa đăng nhập trả 401, thiếu quyền trả 403 (mã `forbidden`).
+ * Dùng: `const gate = await requireAdmin(req, 'rooms'); if (gate.denied) return gate.denied;`
+ */
+export async function requireAdmin(req: Request, permission?: AdminPermission): Promise<AdminGate> {
+  const principal = await getAdminPrincipal(req);
+  if (!principal) {
+    return { denied: jsonError('unauthorized', 401, 'Bạn cần đăng nhập quản trị CMS để thực hiện thao tác này.') };
   }
-  return null;
+  if (permission && !can(principal.role, permission)) {
+    return { denied: jsonError('forbidden', 403, 'Tài khoản này chưa có quyền dùng mục này.') };
+  }
+  return { principal };
 }
 
 const IPV4_PART_RE = /^(0|[1-9]\d{0,2})$/;
@@ -82,3 +93,23 @@ export function extractVisitorIp(req: Request): string | null {
   return null;
 }
 
+
+/** Đổi lỗi có mã (ví dụ AdminAccountError) thành câu trả lời API; lỗi lạ thì báo lỗi chung. */
+export function codedErrorResponse(err: unknown) {
+  if (err && typeof err === 'object' && 'code' in err && 'status' in err) {
+    const { code, status } = err as { code: unknown; status: unknown };
+    if (typeof code === 'string' && typeof status === 'number') return jsonError(code, status, code);
+  }
+  console.error('[cms] admin account error', err);
+  return jsonError('internal_error', 500, 'Hệ thống CMS tạm thời gặp sự cố. Vui lòng thử lại sau.');
+}
+
+/** Đọc thân yêu cầu dạng JSON; không đọc được thì trả object rỗng. */
+export async function readJsonBody(req: Request): Promise<Record<string, unknown>> {
+  try {
+    const body = (await req.json()) as unknown;
+    return body && typeof body === 'object' && !Array.isArray(body) ? (body as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}

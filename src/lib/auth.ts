@@ -1,10 +1,22 @@
 import crypto from 'node:crypto';
 import { cookies } from 'next/headers';
 import { DEV_ADMIN_PASSWORD } from './admin-dev-defaults';
-import { getFirebaseAuth, isFirebaseConfigured } from './firebase-admin';
+import { SHARED_ACTOR_ID, type AdminViewer } from './admin-roles';
+import { getAdminUser, hasAdminAccounts } from './admin-users-store';
+
+/**
+ * Phiên đăng nhập trang quản trị.
+ * - Cookie ký bằng CMS_SESSION_SECRET, giữ 12 giờ, mang mã tài khoản (hoặc không có, nếu dùng mật khẩu chung).
+ * - Mỗi lần gọi đều đọc lại tài khoản: đổi vai trò hay khoá có hiệu lực ngay, không đợi hết phiên.
+ * - Mật khẩu chung chỉ dùng được khi web chưa có tài khoản riêng nào
+ *   (hoặc khi đặt CMS_ALLOW_SHARED_PASSWORD=true để cứu khi mất hết tài khoản).
+ */
 
 export const ADMIN_SESSION_COOKIE = 'lom_cms_session';
 const SESSION_TTL_MS = 1000 * 60 * 60 * 12; // 12 hours
+
+/** Người đang đăng nhập. Trình duyệt chỉ nhận đúng các trường này. */
+export type AdminPrincipal = AdminViewer;
 
 function resolveAdminPassword(): string | null {
   const configured = process.env.CMS_ADMIN_PASSWORD?.trim();
@@ -24,58 +36,6 @@ function resolveSessionSecret(): string | null {
   return null;
 }
 
-export function getAllowedFirebaseAdminEmails(): string[] {
-  return (process.env.FIREBASE_ADMIN_EMAILS ?? '')
-    .split(',')
-    .map((s) => s.trim().toLowerCase())
-    .filter(Boolean);
-}
-
-export function isFirebaseAuthEnabled(): boolean {
-  return Boolean(
-    process.env.FIREBASE_WEB_API_KEY?.trim() &&
-      isFirebaseConfigured() &&
-      getAllowedFirebaseAdminEmails().length > 0,
-  );
-}
-
-export async function verifyFirebaseAdminEmailPassword(
-  email: string,
-  password: string,
-): Promise<boolean> {
-  const apiKey = process.env.FIREBASE_WEB_API_KEY?.trim();
-  const auth = await getFirebaseAuth();
-  const allowedEmails = getAllowedFirebaseAdminEmails();
-  if (!apiKey || !auth || allowedEmails.length === 0) return false;
-
-  const cleanEmail = email.trim().toLowerCase();
-  if (!cleanEmail || !password) return false;
-
-  const response = await fetch(
-    `https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=${encodeURIComponent(apiKey)}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email: cleanEmail, password, returnSecureToken: true }),
-      cache: 'no-store',
-    },
-  );
-  if (!response.ok) return false;
-
-  const payload = (await response.json()) as { idToken?: string };
-  if (!payload.idToken) return false;
-
-  try {
-    const decoded = await auth.verifyIdToken(payload.idToken);
-    const tokenEmail = (decoded.email ?? '').trim().toLowerCase();
-    return Boolean(
-      decoded.admin === true || (tokenEmail && allowedEmails.includes(tokenEmail)),
-    );
-  } catch {
-    return false;
-  }
-}
-
 export function verifyAdminPassword(candidate: string): boolean {
   const expected = resolveAdminPassword();
   if (!expected || typeof candidate !== 'string' || candidate.length === 0) return false;
@@ -84,14 +44,56 @@ export function verifyAdminPassword(candidate: string): boolean {
   return crypto.timingSafeEqual(expectedHash, candidateHash);
 }
 
-export function createSessionToken(nowMs = Date.now(), secretOverride?: string): string | null {
+/** Mật khẩu chung còn dùng được không. */
+export async function isSharedPasswordAllowed(): Promise<boolean> {
+  if (process.env.CMS_ALLOW_SHARED_PASSWORD?.trim() === 'true') return true;
+  return !(await hasAdminAccounts());
+}
+
+/** `uid` bỏ trống là phiên mật khẩu chung. */
+export function createSessionToken(nowMs = Date.now(), secretOverride?: string, uid?: string): string | null {
   const secret = secretOverride ?? resolveSessionSecret();
   if (!secret) return null;
   const exp = nowMs + SESSION_TTL_MS;
   const nonce = crypto.randomBytes(12).toString('hex');
-  const payload = Buffer.from(JSON.stringify({ role: 'cms_admin', exp, nonce }), 'utf8').toString('base64url');
+  const body: Record<string, unknown> = { role: 'cms_admin', exp, nonce };
+  if (uid) body.uid = uid;
+  const payload = Buffer.from(JSON.stringify(body), 'utf8').toString('base64url');
   const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
   return `${payload}.${sig}`;
+}
+
+/** Đọc cookie phiên: hợp lệ thì trả về mã tài khoản (null nếu là mật khẩu chung). */
+export function readSessionToken(
+  token: string | null | undefined,
+  nowMs = Date.now(),
+  secretOverride?: string,
+): { uid: string | null } | null {
+  if (!token || typeof token !== 'string') return null;
+  const secret = secretOverride ?? resolveSessionSecret();
+  if (!secret) return null;
+
+  const parts = token.split('.');
+  if (parts.length !== 2) return null;
+  const [payload, providedSig] = parts;
+  if (!payload || !providedSig) return null;
+
+  const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const a = Buffer.from(providedSig, 'utf8');
+  const b = Buffer.from(expectedSig, 'utf8');
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+
+  try {
+    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
+      role?: string;
+      exp?: number;
+      uid?: unknown;
+    };
+    if (parsed.role !== 'cms_admin' || typeof parsed.exp !== 'number' || parsed.exp <= nowMs) return null;
+    return { uid: typeof parsed.uid === 'string' && parsed.uid ? parsed.uid : null };
+  } catch {
+    return null;
+  }
 }
 
 export function verifySessionToken(
@@ -99,46 +101,41 @@ export function verifySessionToken(
   nowMs = Date.now(),
   secretOverride?: string,
 ): boolean {
-  if (!token || typeof token !== 'string') return false;
-  const secret = secretOverride ?? resolveSessionSecret();
-  if (!secret) return false;
+  return readSessionToken(token, nowMs, secretOverride) !== null;
+}
 
-  const parts = token.split('.');
-  if (parts.length !== 2) return false;
-  const [payload, providedSig] = parts;
-  if (!payload || !providedSig) return false;
+const SHARED_PRINCIPAL: AdminPrincipal = { id: SHARED_ACTOR_ID, name: '', email: '', role: 'owner', shared: true };
 
-  const expectedSig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
-  const a = Buffer.from(providedSig, 'utf8');
-  const b = Buffer.from(expectedSig, 'utf8');
-  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return false;
-
-  try {
-    const parsed = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as {
-      role?: string;
-      exp?: number;
-    };
-    return parsed.role === 'cms_admin' && typeof parsed.exp === 'number' && parsed.exp > nowMs;
-  } catch {
-    return false;
+/** Từ cookie ra người đang đăng nhập; không còn quyền (bị khoá, mật khẩu chung đã tắt) thì null. */
+export async function principalFromToken(token: string | null | undefined): Promise<AdminPrincipal | null> {
+  const session = readSessionToken(token);
+  if (!session) return null;
+  if (!session.uid) {
+    return (await isSharedPasswordAllowed()) ? SHARED_PRINCIPAL : null;
   }
+  const user = await getAdminUser(session.uid);
+  if (!user || user.locked) return null;
+  return { id: user.id, name: user.name, email: user.email, role: user.role, shared: false };
 }
 
-export async function isAdminSession(): Promise<boolean> {
-  const jar = await cookies();
-  const token = jar.get(ADMIN_SESSION_COOKIE)?.value;
-  return verifySessionToken(token);
-}
-
-export function isAdminRequest(req: Request): boolean {
+function readCookie(req: Request): string | null {
   const cookieHeader = req.headers.get('cookie') ?? '';
   for (const part of cookieHeader.split(';')) {
     const [k, ...rest] = part.trim().split('=');
-    if (k === ADMIN_SESSION_COOKIE) {
-      return verifySessionToken(decodeURIComponent(rest.join('=')));
-    }
+    if (k === ADMIN_SESSION_COOKIE) return decodeURIComponent(rest.join('='));
   }
-  return false;
+  return null;
+}
+
+/** Người đang đăng nhập, cho API route. */
+export async function getAdminPrincipal(req: Request): Promise<AdminPrincipal | null> {
+  return principalFromToken(readCookie(req));
+}
+
+/** Người đang đăng nhập, cho trang và layout chạy trên máy chủ. */
+export async function getSessionPrincipal(): Promise<AdminPrincipal | null> {
+  const jar = await cookies();
+  return principalFromToken(jar.get(ADMIN_SESSION_COOKIE)?.value);
 }
 
 export function buildSessionCookieHeader(token: string, clear = false): string {
