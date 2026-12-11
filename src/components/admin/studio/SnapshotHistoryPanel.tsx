@@ -25,6 +25,12 @@ export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: Sna
       <p className="studio-section-hint">{t('intro')}</p>
 
       {snapshots.map((snap) => {
+        const title =
+          snap.kind === 'switch' && snap.versionName
+            ? t('switched', { name: snap.versionName })
+            : snap.kind === 'restore' && snap.versionName
+              ? t('restored', { name: snap.versionName })
+              : snap.label;
         const brandColor = snap.siteConfig.theme?.brandColor;
         const blockCount = snap.siteConfig.blocks?.length ?? snap.siteConfig.sections.length;
         const createdAt = Date.parse(snap.createdAt);
@@ -32,7 +38,7 @@ export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: Sna
         return (
           <article key={snap.id} className="studio-card">
             <div className="studio-card-head">
-              <h3 className="studio-card-title">{snap.label}</h3>
+              <h3 className="studio-card-title">{title}</h3>
               {brandColor ? (
                 <span className="studio-color-dot" style={{ background: brandColor }} aria-hidden="true" />
               ) : null}
@@ -44,6 +50,9 @@ export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: Sna
                 : snap.createdAt}
               {' · '}
               {t('blocks', { count: blockCount })}
+              {snap.kind !== 'switch' && snap.kind !== 'restore' && snap.versionName
+                ? ` · ${t('versionName', { name: snap.versionName })}`
+                : null}
             </p>
 
             <div className="studio-card-actions">

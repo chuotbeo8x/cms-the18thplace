@@ -32,6 +32,9 @@ export function ThemePage() {
             publishedSiteConfig={data.siteConfig}
             initialDraft={data.draft ?? null}
             initialSnapshots={data.snapshots ?? []}
+            initialVersions={data.themeVersions ?? []}
+            initialActiveVersionId={data.activeThemeVersionId ?? ''}
+            themePackages={data.themePackages ?? []}
             onWorkspaceUpdated={handleWorkspaceUpdated}
             onStateChanged={reload}
           />

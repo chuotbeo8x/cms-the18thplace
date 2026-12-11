@@ -60,7 +60,16 @@
     "invalid_location_code": "The chosen location is no longer in LOM. Pick it again and save.",
     "room_not_in_lom_catalog": "This room is no longer for sale in LOM, so it can't be saved.",
     "missing_snapshot_id": "No saved version was chosen to restore.",
-    "snapshot_not_found": "That saved version is no longer available."
+    "snapshot_not_found": "That saved version is no longer available.",
+    "too_many_versions": "You already have 20 themes. Delete one to make a new one.",
+    "version_in_use": "You can't delete the theme in use. Switch to another theme first.",
+    "version_not_found": "This theme no longer exists. It may have just been deleted.",
+    "version_is_active": "Change the theme in use with Save draft and Publish.",
+    "package_bad_file": "This file can't be read. Pick a .theme.json file exported from Studio.",
+    "package_wrong_kind": "This file isn't a theme package. Pick a .theme.json file exported from Studio.",
+    "package_newer_format": "This package comes from a newer version. Update this site and try again.",
+    "package_too_large": "The package file is too large (500 KB at most).",
+    "package_not_found": "This package is no longer available. Pick another one."
   },
   "kit": {
     "lightTitle": "Admin components: light",
@@ -454,15 +463,19 @@
       "hidden": "Hidden",
       "drag": "Drag to move {name}",
       "emptyDrop": "Drop here to add the first section.",
-      "empty": "No sections yet. Click Add section or drag one here."
+      "empty": "No sections yet. Click Add section or drag one here.",
+      "tabVersions": "Themes"
     },
     "history": {
       "emptyTitle": "No history yet",
-      "emptyText": "Each time you publish, a copy is kept here (the last 10) so you can go back.",
-      "intro": "The last 10 versions you published. Open one to keep editing, or publish it again.",
+      "emptyText": "Each time you publish or switch themes, a row is kept here (last 10) so you can go back.",
+      "intro": "The last 10 publishes or theme switches. Open one to keep editing, or put it back live.",
       "blocks": "{count, plural, one {# section} other {# sections}}",
       "toDraft": "Open to edit",
-      "publish": "Publish again"
+      "publish": "Publish again",
+      "switched": "Switched to {name}",
+      "restored": "Went back to {name}",
+      "versionName": "Theme: {name}"
     },
     "chrome": {
       "layout": "Layout",
@@ -625,6 +638,74 @@
       "published": "Published.",
       "restoredPublished": "The older version is live again.",
       "restoredDraft": "The older version is open for editing. Publish when you're ready."
+    },
+    "versions": {
+      "aria": "Site themes",
+      "intro": "Keep several themes, preview them and switch any time. Name, contact, rooms and posts are shared by all themes.",
+      "count": "{count}/{max} themes",
+      "full": "You have {max} themes. Delete one to make a new one.",
+      "active": "In use",
+      "editing": "Editing",
+      "updated": "Last changed {date}",
+      "edit": "Edit",
+      "preview": "Preview",
+      "use": "Use this theme",
+      "more": "More for {name}",
+      "rename": "Rename",
+      "duplicate": "Duplicate",
+      "export": "Export as package",
+      "delete": "Delete",
+      "nameLabel": "Theme name",
+      "copyName": "{name} (copy)",
+      "newName": "New theme",
+      "renamed": "Renamed to {name}",
+      "duplicated": "Duplicated as {name}",
+      "exported": "Exported {file}",
+      "deleted": "Deleted {name}",
+      "undo": "Undo",
+      "undone": "{name} is back",
+      "activated": "The site now uses {name}",
+      "saved": "Saved {name}",
+      "activateTitle": "Use {name} on the site?",
+      "activateText": "The site changes right away. The current theme stays in the list, and you can switch back in History.",
+      "activateDraft": "The unpublished draft of the current theme will be dropped.",
+      "activateUnsaved": "Unsaved changes to this theme are saved first.",
+      "leaveTitle": "Drop unsaved changes?",
+      "leaveText": "{name} has unsaved changes. Opening another theme drops them.",
+      "leaveConfirm": "Drop changes",
+      "notLive": "Not live",
+      "picker": "Theme being edited",
+      "pickerActive": "{name} (in use)",
+      "create": {
+        "open": "New theme",
+        "title": "New theme",
+        "source": "Start from",
+        "base": {
+          "name": "Base theme",
+          "description": "Basic colours and layout, sample text from your site info."
+        },
+        "version": {
+          "name": "An existing theme",
+          "description": "Copy a theme from the list and keep editing."
+        },
+        "package": {
+          "name": "Built-in package",
+          "description": "Packages that come with the system, on every site."
+        },
+        "file": {
+          "name": "Package file",
+          "description": "A .theme.json file exported from another site's Studio."
+        },
+        "pickVersion": "Theme to copy",
+        "pickPackage": "Package",
+        "pickFile": "Package file",
+        "pickFileHint": "A .theme.json file, 500 KB at most.",
+        "summary": "{name}: {blocks} blocks, {images} images.",
+        "externalImages": "{count} images come from another site. Replace them with your own over time.",
+        "nameHint": "Leave empty to use the package or source name.",
+        "submit": "Create theme",
+        "created": "Created {name}"
+      }
     }
   },
   "blocks": {

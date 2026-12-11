@@ -7,6 +7,10 @@ import { BlockInspectorPanel } from '@/components/admin/studio/BlockInspectorPan
 import { BLOCK_FIELDS, flattenBlockFields } from '@/components/admin/studio/block-fields';
 import { FooterInspectorPanel } from '@/components/admin/studio/FooterInspectorPanel';
 import { HeaderInspectorPanel } from '@/components/admin/studio/HeaderInspectorPanel';
+import { ThemeVersionsPanel } from '@/components/admin/studio/ThemeVersionsPanel';
+import { defaultCmsState } from '@/lib/cms-store';
+import { designFromSite, MAX_THEME_VERSIONS } from '@/lib/theme-versions';
+import { BUILTIN_THEME_PACKAGES } from '@/theme-packages';
 import { BLOCK_CATEGORIES, BLOCK_REGISTRY, createBlockInstance, FEATURE_ICON_IDS } from '@/lib/blocks/registry';
 import {
   defaultFooterConfig,
@@ -15,7 +19,7 @@ import {
   HEADER_LAYOUT_IDS,
   HEADER_SURFACE_MODES,
 } from '@/lib/chrome-config';
-import type { BlockType } from '@/lib/types';
+import type { BlockType, ThemeVersion } from '@/lib/types';
 import enAdmin from '@/locales/en/admin.json';
 import enCommon from '@/locales/en/common.json';
 import viAdmin from '@/locales/vi/admin.json';
@@ -186,5 +190,56 @@ describe('Cột phải của Studio', () => {
         expect(hasText(admin, `studio.header.surface.${mode}`), mode).toBe(true);
       }
     }
+  });
+});
+
+describe('Danh sách giao diện', () => {
+  const site = defaultCmsState().siteConfig;
+  const design = designFromSite(site);
+  function version(id: string, name: string): ThemeVersion {
+    return { id, name, createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-10T00:00:00.000Z', design };
+  }
+  const asyncFalse = async () => false;
+
+  function panel(versions: ThemeVersion[], locale: 'vi' | 'en') {
+    return render(
+      <ThemeVersionsPanel
+        versions={versions}
+        activeId="main"
+        editingId="spring"
+        packages={BUILTIN_THEME_PACKAGES}
+        siteConfig={site}
+        busy={false}
+        onEdit={noop}
+        onActivate={noop}
+        onRename={asyncFalse}
+        onDuplicate={noop}
+        onExport={noop}
+        onDelete={noop}
+        onCreate={asyncFalse}
+      />,
+      locale,
+    );
+  }
+
+  it('hiện tên, nhãn đang dùng và đang sửa, không lộ tên key', () => {
+    for (const locale of ['vi', 'en'] as const) {
+      const html = panel([version('main', 'Giao diện chính'), version('spring', 'Mùa xuân')], locale);
+      const admin = LOCALES[locale];
+      expect(html).toContain('Giao diện chính');
+      expect(html).toContain('Mùa xuân');
+      expect(html).toContain(admin.studio.versions.active);
+      expect(html).toContain(admin.studio.versions.editing);
+      expect(html).toContain(admin.studio.versions.use);
+      expect(html).not.toMatch(/studio\.versions\./);
+      if (locale === 'vi') expect(html).not.toMatch(BANNED_WORDS);
+    }
+  });
+
+  it('đủ 20 giao diện thì báo đã đủ và khoá nút tạo mới', () => {
+    const many = Array.from({ length: MAX_THEME_VERSIONS }, (_, i) => version(i === 0 ? 'main' : `v${i}`, `Bản ${i}`));
+    const html = panel(many, 'vi');
+    expect(html).toContain(`Đã đủ ${MAX_THEME_VERSIONS} giao diện`);
+    expect(html).toMatch(/<button[^>]*disabled=""[^>]*>[\s\S]*?Tạo giao diện mới/);
   });
 });

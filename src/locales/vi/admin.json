@@ -60,7 +60,16 @@
     "invalid_location_code": "Cơ sở đã chọn không còn trên LOM. Chọn lại cơ sở rồi lưu.",
     "room_not_in_lom_catalog": "Phòng này không còn mở bán trên LOM nên chưa lưu được.",
     "missing_snapshot_id": "Chưa chọn bản cần khôi phục.",
-    "snapshot_not_found": "Không còn bản này để khôi phục."
+    "snapshot_not_found": "Không còn bản này để khôi phục.",
+    "too_many_versions": "Đã đủ 20 giao diện. Xoá bớt một giao diện rồi tạo mới.",
+    "version_in_use": "Không xoá được giao diện đang dùng. Dùng giao diện khác trước rồi xoá.",
+    "version_not_found": "Không còn giao diện này. Có thể nó vừa bị xoá.",
+    "version_is_active": "Giao diện đang dùng chỉ đổi qua Lưu nháp và Đăng lên web.",
+    "package_bad_file": "Tệp này không đọc được. Bạn chọn đúng tệp .theme.json đã xuất từ Studio nhé.",
+    "package_wrong_kind": "Tệp này không phải gói giao diện. Bạn chọn tệp .theme.json đã xuất từ Studio nhé.",
+    "package_newer_format": "Gói này được tạo từ bản mới hơn. Cập nhật web này rồi nhập lại.",
+    "package_too_large": "Tệp gói quá lớn (tối đa 500 KB).",
+    "package_not_found": "Không còn gói này. Bạn chọn gói khác nhé."
   },
   "kit": {
     "lightTitle": "Thành phần admin: nền sáng",
@@ -454,15 +463,19 @@
       "hidden": "Đang ẩn",
       "drag": "Kéo để đổi chỗ khối {name}",
       "emptyDrop": "Thả vào đây để thêm khối đầu tiên.",
-      "empty": "Trang chưa có khối nào. Bấm Thêm khối hoặc kéo một khối vào đây."
+      "empty": "Trang chưa có khối nào. Bấm Thêm khối hoặc kéo một khối vào đây.",
+      "tabVersions": "Giao diện"
     },
     "history": {
       "emptyTitle": "Chưa có lịch sử",
-      "emptyText": "Mỗi lần bạn đăng lên web, một bản được giữ lại ở đây (10 bản gần nhất) để quay lại khi cần.",
-      "intro": "10 lần đăng gần nhất. Mở một bản để sửa tiếp, hoặc đăng lại bản đó lên web.",
+      "emptyText": "Mỗi lần bạn đăng lên web hoặc đổi giao diện, một dòng được giữ ở đây (10 dòng gần nhất) để quay lại khi cần.",
+      "intro": "10 lần đăng hoặc đổi giao diện gần nhất. Mở một dòng để sửa tiếp, hoặc đưa lại lên web.",
       "blocks": "{count} khối",
       "toDraft": "Mở để sửa",
-      "publish": "Đăng lại lên web"
+      "publish": "Đăng lại lên web",
+      "switched": "Đổi sang giao diện {name}",
+      "restored": "Quay lại giao diện {name}",
+      "versionName": "Giao diện: {name}"
     },
     "chrome": {
       "layout": "Kiểu bố cục",
@@ -625,6 +638,74 @@
       "published": "Đã đăng lên web.",
       "restoredPublished": "Đã đăng lại bản cũ lên web.",
       "restoredDraft": "Đã mở bản cũ để sửa. Xong thì bấm Đăng lên web."
+    },
+    "versions": {
+      "aria": "Các giao diện của web",
+      "intro": "Lưu nhiều giao diện, xem thử rồi đổi khi muốn. Tên, liên hệ, phòng và bài viết dùng chung cho mọi giao diện.",
+      "count": "{count}/{max} giao diện",
+      "full": "Đã đủ {max} giao diện. Xoá bớt một giao diện để tạo mới.",
+      "active": "Đang dùng",
+      "editing": "Đang sửa",
+      "updated": "Sửa lần cuối {date}",
+      "edit": "Sửa",
+      "preview": "Xem thử",
+      "use": "Dùng giao diện này",
+      "more": "Việc khác với {name}",
+      "rename": "Đổi tên",
+      "duplicate": "Nhân bản",
+      "export": "Xuất thành gói",
+      "delete": "Xoá",
+      "nameLabel": "Tên giao diện",
+      "copyName": "{name} (bản sao)",
+      "newName": "Giao diện mới",
+      "renamed": "Đã đổi tên thành {name}",
+      "duplicated": "Đã nhân bản thành {name}",
+      "exported": "Đã xuất gói {file}",
+      "deleted": "Đã xoá giao diện {name}",
+      "undo": "Hoàn tác",
+      "undone": "Đã lấy lại giao diện {name}",
+      "activated": "Web đang dùng giao diện {name}",
+      "saved": "Đã lưu giao diện {name}",
+      "activateTitle": "Dùng giao diện {name} cho web?",
+      "activateText": "Web đổi ngay. Giao diện đang dùng vẫn ở danh sách, bạn đổi lại được trong Lịch sử.",
+      "activateDraft": "Bản nháp chưa đăng của giao diện đang dùng sẽ bị bỏ.",
+      "activateUnsaved": "Thay đổi chưa lưu của giao diện này sẽ được lưu trước.",
+      "leaveTitle": "Bỏ thay đổi chưa lưu?",
+      "leaveText": "Giao diện {name} còn thay đổi chưa lưu. Mở giao diện khác sẽ bỏ các thay đổi này.",
+      "leaveConfirm": "Bỏ thay đổi",
+      "notLive": "Chưa dùng trên web",
+      "picker": "Giao diện đang sửa",
+      "pickerActive": "{name} (đang dùng)",
+      "create": {
+        "open": "Tạo giao diện mới",
+        "title": "Tạo giao diện mới",
+        "source": "Bắt đầu từ",
+        "base": {
+          "name": "Theme gốc",
+          "description": "Màu và bố cục cơ bản, chữ mẫu lấy theo thông tin của web."
+        },
+        "version": {
+          "name": "Một giao diện có sẵn",
+          "description": "Chép một giao diện trong danh sách rồi sửa tiếp."
+        },
+        "package": {
+          "name": "Gói có sẵn",
+          "description": "Các gói đi kèm hệ thống, dùng được ở mọi web."
+        },
+        "file": {
+          "name": "Tệp gói trên máy",
+          "description": "Tệp .theme.json xuất từ Studio của web khác."
+        },
+        "pickVersion": "Giao diện để chép",
+        "pickPackage": "Gói",
+        "pickFile": "Tệp gói",
+        "pickFileHint": "Tệp .theme.json, tối đa 500 KB.",
+        "summary": "{name}: {blocks} khối, {images} ảnh.",
+        "externalImages": "{count} ảnh đang lấy từ web khác. Bạn nên thay dần bằng ảnh của mình.",
+        "nameHint": "Để trống thì dùng tên của gói hoặc giao diện gốc.",
+        "submit": "Tạo giao diện",
+        "created": "Đã tạo giao diện {name}"
+      }
     }
   },
   "blocks": {

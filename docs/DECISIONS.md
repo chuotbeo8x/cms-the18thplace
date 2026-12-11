@@ -60,3 +60,15 @@ Mới nhất ở trên cùng.
 - **Bố cục đầu/chân trang và loại khối chỉ lưu mã trong code**, tên và mô tả nằm trong file ngôn ngữ. Ô sửa của khối khai báo một lần trong `BLOCK_FIELDS` thay vì viết JSX riêng cho từng khối.
   - Lý do: thêm ngôn ngữ hay đổi chữ không phải sửa code; thêm khối chỉ cần khai báo.
 - **Thông báo trong Studio dùng toast chung**, lỗi từ máy chủ đổi qua `useAdminErrorMessage`, không hiện nguyên văn.
+
+## 11/12/2026: Nhiều giao diện và gói giao diện (gói 7)
+- **Giao diện đang dùng luôn lấy theo web đang chạy.** Trước khi đổi sang giao diện khác, phần giao diện của web được lưu lại vào giao diện cũ.
+  - Lý do: chỉ có một nơi là sự thật, không có hai bản lệch nhau.
+  - Đã loại: lưu giao diện đang dùng thành bản riêng rồi chép sang web (dễ lệch khi sửa ở hai nơi).
+- **Lưu nháp và Đăng lên web chỉ mang phần giao diện** (màu, chữ, khối, đầu trang, chân trang), ghép lên nội dung đang chạy.
+  - Lý do: sửa tên, liên hệ ở Thông tin chung trong lúc Studio còn bản nháp thì không bị bản nháp ghi đè.
+- **Giao diện chưa dùng thì lưu thẳng, khách không thấy.** Xem thử bằng `/?preview=version&id=…`, chỉ người đã đăng nhập quản trị mới xem được.
+- **Tối đa 20 giao diện mỗi web.** Không xoá được giao diện đang dùng. Xoá có Hoàn tác bằng cách tạo lại đúng giao diện đó, giữ nguyên mã.
+- **Gói là tệp JSON nhỏ, ảnh để dạng đường dẫn**, khi nhập thì báo có bao nhiêu ảnh lấy từ web khác. Gói không mang số điện thoại, email, địa chỉ của web xuất ra. Nhập gói thì chép một lần, không tự cập nhật theo gói gốc. Gói đọc qua cùng bộ làm sạch như khi lưu.
+  - Đã loại: chép cả ảnh vào gói (tệp nặng, dễ vượt giới hạn tải lên).
+- **Bỏ phần xuất, nhập tệp màu cũ**: đã bỏ ở gói 4, gói giao diện thay cho nó.

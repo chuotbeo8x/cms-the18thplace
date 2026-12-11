@@ -17,13 +17,17 @@ export const dynamic = 'force-dynamic';
 export default async function HomePage({
   searchParams,
 }: {
-  searchParams: Promise<{ preview?: string }>;
+  searchParams: Promise<{ preview?: string; id?: string }>;
 }) {
   const sp = await searchParams;
-  const allowDraft = sp.preview === 'draft' ? await isAdminSession() : false;
+  const wantsPreview = sp.preview === 'draft' || (sp.preview === 'version' && Boolean(sp.id));
+  const isAdmin = wantsPreview ? await isAdminSession() : false;
 
-  const { catalog, cmsState, theme, isDraftPreview, lomUnavailable } =
-    await loadStorefrontData({ useDraft: allowDraft });
+  const { catalog, cmsState, theme, isDraftPreview, isVersionPreview, lomUnavailable } =
+    await loadStorefrontData({
+      useDraft: isAdmin && sp.preview === 'draft',
+      previewVersionId: isAdmin && sp.preview === 'version' ? sp.id : null,
+    });
 
   const { siteConfig } = cmsState;
   const blocks =
@@ -59,6 +63,22 @@ export default async function HomePage({
             </Link>
             <Link href="/" className="link-underline">
               Xem bản đang xuất bản
+            </Link>
+          </div>
+        </div>
+      )}
+
+      {isVersionPreview && (
+        <div className="draft-preview-banner" role="status">
+          <span>
+            <strong>Đang xem thử một giao diện chưa dùng</strong> (khách chưa thấy — chỉ hiển thị cho Quản trị viên).
+          </span>
+          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
+            <Link href="/admin/giao-dien" className="link-underline" style={{ fontWeight: 600 }}>
+              Quay về Studio
+            </Link>
+            <Link href="/" className="link-underline">
+              Xem web đang chạy
             </Link>
           </div>
         </div>

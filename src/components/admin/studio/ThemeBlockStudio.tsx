@@ -19,14 +19,16 @@ import {
 import {
   Badge,
   Button,
+  ButtonLink,
   ConfirmDialog,
   Field,
   Menu,
+  Select,
   TextInput,
   useAdminErrorMessage,
   useToast,
 } from '@/components/admin/ui';
-import { adminSend } from '@/lib/admin-api';
+import { adminFetch, adminSend } from '@/lib/admin-api';
 import { BLOCK_REGISTRY, createBlockInstance } from '@/lib/blocks/registry';
 import {
   blocksToLegacySections,
@@ -38,8 +40,15 @@ import {
   resolveEffectiveFooterConfig,
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
+import {
+  applyDesignToSite,
+  buildThemePackage,
+  designFromSite,
+  themePackageFileName,
+} from '@/lib/theme-versions';
 import type {
   BlockType,
+  BuiltinThemePackage,
   MergedCatalogResult,
   PageBlock,
   SiteConfig,
@@ -48,11 +57,17 @@ import type {
   StudioDraftPayload,
   StudioSnapshot,
   ThemeSettings,
+  ThemeVersion,
 } from '@/lib/types';
 import { BlockInspectorPanel } from './BlockInspectorPanel';
 import { BlockOutlinePanel, type LeftStudioTab } from './BlockOutlinePanel';
 import { FooterInspectorPanel } from './FooterInspectorPanel';
 import { HeaderInspectorPanel } from './HeaderInspectorPanel';
+import {
+  ThemeVersionsPanel,
+  versionPreviewHref,
+  type CreateVersionRequest,
+} from './ThemeVersionsPanel';
 import {
   isStudioPreviewMessage,
   STUDIO_FOOTER_ID,
@@ -63,6 +78,8 @@ export interface StudioWorkspacePatch {
   siteConfig?: SiteConfig;
   draft?: StudioDraftPayload | null;
   snapshots?: StudioSnapshot[];
+  themeVersions?: ThemeVersion[];
+  activeThemeVersionId?: string;
 }
 
 interface ThemeBlockStudioProps {
@@ -70,6 +87,9 @@ interface ThemeBlockStudioProps {
   publishedSiteConfig: SiteConfig;
   initialDraft: StudioDraftPayload | null;
   initialSnapshots: StudioSnapshot[];
+  initialVersions: ThemeVersion[];
+  initialActiveVersionId: string;
+  themePackages: BuiltinThemePackage[];
   onWorkspaceUpdated: (patch: StudioWorkspacePatch) => void;
   onStateChanged: () => Promise<void>;
 }
@@ -110,6 +130,29 @@ interface ThemeSaveResponse {
   snapshot?: StudioSnapshot;
 }
 
+interface VersionsResponse {
+  versions: ThemeVersion[];
+  activeId: string;
+}
+
+/** Việc chờ người dùng xác nhận bỏ thay đổi chưa lưu: mở giao diện khác, hoặc mở rồi dùng nó. */
+interface PendingLeave {
+  id: string;
+  then: 'edit' | 'activate';
+}
+
+function downloadJson(fileName: string, data: unknown) {
+  const blob = new Blob([`${JSON.stringify(data, null, 2)}\n`], { type: 'application/json' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 function ensureHomeBlocks(site: SiteConfig): SiteConfig {
   const blocks =
     Array.isArray(site.blocks) && site.blocks.length > 0
@@ -131,6 +174,9 @@ export function ThemeBlockStudio({
   publishedSiteConfig,
   initialDraft,
   initialSnapshots,
+  initialVersions,
+  initialActiveVersionId,
+  themePackages,
   onWorkspaceUpdated,
   onStateChanged,
 }: ThemeBlockStudioProps) {
@@ -151,6 +197,16 @@ export function ThemeBlockStudio({
 
   const [hasServerDraft, setHasServerDraft] = useState(Boolean(initialDraft));
   const [snapshots, setSnapshots] = useState<StudioSnapshot[]>(initialSnapshots);
+
+  const [versions, setVersions] = useState<ThemeVersion[]>(initialVersions);
+  const [activeVersionId, setActiveVersionId] = useState(initialActiveVersionId);
+  const [editingVersionId, setEditingVersionId] = useState(initialActiveVersionId);
+  const [pendingLeave, setPendingLeave] = useState<PendingLeave | null>(null);
+  const [pendingActivate, setPendingActivate] = useState<string | null>(null);
+  const isEditingActive = editingVersionId === activeVersionId;
+  const editingVersion = versions.find((v) => v.id === editingVersionId);
+  // Bản nháp trên máy chủ của giao diện đang dùng, để mở lại khi quay về sửa giao diện đó.
+  const serverDraftRef = useRef<StudioDraftPayload | null>(initialDraft);
 
   const [leftTab, setLeftTab] = useState<LeftStudioTab>('blocks');
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(
@@ -549,6 +605,7 @@ export function ThemeBlockStudio({
         siteConfig: draftBody(),
       });
       setHasServerDraft(true);
+      serverDraftRef.current = json.draft ?? null;
       setHistory((prev) => ({ ...prev, isDirty: false }));
       onWorkspaceUpdated({ draft: json.draft ?? null });
       toast.success(t('notice.draftSaved'));
@@ -566,6 +623,7 @@ export function ThemeBlockStudio({
       const cleanDoc = buildInitialDoc(publishedSiteConfig, null);
       setHistory({ past: [], present: cleanDoc, future: [], isDirty: false });
       setHasServerDraft(false);
+      serverDraftRef.current = null;
       setSelectedInstanceId(cleanDoc.siteConfig.blocks?.[0]?.instanceId ?? null);
       onWorkspaceUpdated({ draft: null });
       setConfirmDiscard(false);
@@ -591,6 +649,7 @@ export function ThemeBlockStudio({
       });
       const nextSnapshots = withNewSnapshot(json.snapshot);
       setHasServerDraft(false);
+      serverDraftRef.current = null;
       setHistory((prev) => ({ ...prev, isDirty: false }));
       setPublishBarOpen(false);
       setSnapshotLabel('');
@@ -611,8 +670,10 @@ export function ThemeBlockStudio({
       const json = await adminSend<ThemeSaveResponse>('/api/admin/theme/snapshots', 'POST', { snapshotId, mode });
       if (!json.siteConfig) return;
       const restoredDoc: StudioDoc = { siteConfig: ensureHomeBlocks(json.siteConfig) };
+      // Khôi phục luôn áp vào giao diện đang dùng, nên quay về sửa giao diện đó.
+      const keepUndo = isEditingActive;
       setHistory((prev) => ({
-        past: [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present],
+        past: keepUndo ? [...prev.past.slice(-(MAX_UNDO_STEPS - 1)), prev.present] : [],
         present: restoredDoc,
         future: [],
         isDirty: false,
@@ -621,12 +682,26 @@ export function ThemeBlockStudio({
       if (mode === 'publish') {
         const nextSnapshots = withNewSnapshot(json.snapshot);
         setHasServerDraft(false);
+        serverDraftRef.current = null;
         setSnapshots(nextSnapshots);
-        onWorkspaceUpdated({ siteConfig: json.siteConfig, draft: null, snapshots: nextSnapshots });
+        // Khôi phục một lần đổi giao diện có thể đổi giao diện đang dùng.
+        const list = await adminFetch<VersionsResponse>('/api/admin/theme/versions');
+        setVersions(list.versions);
+        setActiveVersionId(list.activeId);
+        setEditingVersionId(list.activeId);
+        onWorkspaceUpdated({
+          siteConfig: json.siteConfig,
+          draft: null,
+          snapshots: nextSnapshots,
+          themeVersions: list.versions,
+          activeThemeVersionId: list.activeId,
+        });
         toast.success(t('notice.restoredPublished'));
         await onStateChanged();
       } else {
         setHasServerDraft(true);
+        serverDraftRef.current = json.draft ?? null;
+        setEditingVersionId(activeVersionId);
         onWorkspaceUpdated({ draft: json.draft ?? null });
         toast.success(t('notice.restoredDraft'));
       }
@@ -636,6 +711,221 @@ export function ThemeBlockStudio({
       setBusy(false);
     }
   }
+
+  function applyVersionList(list: VersionsResponse) {
+    setVersions(list.versions);
+    setActiveVersionId(list.activeId);
+    onWorkspaceUpdated({ themeVersions: list.versions, activeThemeVersionId: list.activeId });
+  }
+
+  /** Mở một giao diện để sửa: giao diện đang dùng mở bản nháp (nếu có), giao diện khác mở bản đã lưu. */
+  function openVersion(id: string, list: ThemeVersion[] = versions, liveSite: SiteConfig = publishedSiteConfig, activeId = activeVersionId) {
+    const target = list.find((v) => v.id === id);
+    if (!target) return;
+    const nextDoc: StudioDoc =
+      id === activeId
+        ? buildInitialDoc(liveSite, serverDraftRef.current)
+        : { siteConfig: ensureHomeBlocks(applyDesignToSite(liveSite, target.design)) };
+    setHistory({ past: [], present: nextDoc, future: [], isDirty: false });
+    setEditingVersionId(id);
+    setSelectedInstanceId(nextDoc.siteConfig.blocks?.[0]?.instanceId ?? null);
+    setPublishBarOpen(false);
+  }
+
+  function handleEditVersion(id: string) {
+    if (id === editingVersionId) return;
+    if (isDirty) {
+      setPendingLeave({ id, then: 'edit' });
+      return;
+    }
+    openVersion(id);
+  }
+
+  function handleConfirmLeave() {
+    if (!pendingLeave) return;
+    const { id, then } = pendingLeave;
+    setPendingLeave(null);
+    openVersion(id);
+    if (then === 'activate') setPendingActivate(id);
+  }
+
+  async function saveEditingVersion(): Promise<ThemeVersion | null> {
+    const res = await adminSend<VersionsResponse & { version?: ThemeVersion }>(
+      `/api/admin/theme/versions/${encodeURIComponent(editingVersionId)}`,
+      'PATCH',
+      { design: designFromSite(doc.siteConfig) },
+    );
+    applyVersionList(res);
+    setHistory((prev) => ({ ...prev, isDirty: false }));
+    return res.versions.find((v) => v.id === editingVersionId) ?? null;
+  }
+
+  async function handleSaveVersion() {
+    setBusy(true);
+    try {
+      const saved = await saveEditingVersion();
+      toast.success(t('versions.saved', { name: saved?.name ?? editingVersion?.name ?? '' }));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleRequestActivate(id: string) {
+    // Đang sửa dở giao diện khác thì hỏi bỏ thay đổi trước khi đổi.
+    if (isDirty && id !== editingVersionId) {
+      setPendingLeave({ id, then: 'activate' });
+      return;
+    }
+    setPendingActivate(id);
+  }
+
+  async function handleActivate() {
+    const id = pendingActivate;
+    if (!id) return;
+    setBusy(true);
+    try {
+      if (isDirty && id === editingVersionId && !isEditingActive) {
+        await saveEditingVersion();
+      }
+      const res = await adminSend<VersionsResponse & { siteConfig: SiteConfig; snapshot?: StudioSnapshot }>(
+        `/api/admin/theme/versions/${encodeURIComponent(id)}`,
+        'POST',
+      );
+      const nextSnapshots = withNewSnapshot(res.snapshot);
+      setSnapshots(nextSnapshots);
+      setHasServerDraft(false);
+      serverDraftRef.current = null;
+      setVersions(res.versions);
+      setActiveVersionId(res.activeId);
+      onWorkspaceUpdated({
+        siteConfig: res.siteConfig,
+        draft: null,
+        snapshots: nextSnapshots,
+        themeVersions: res.versions,
+        activeThemeVersionId: res.activeId,
+      });
+      openVersion(res.activeId, res.versions, res.siteConfig, res.activeId);
+      setPendingActivate(null);
+      const name = res.versions.find((v) => v.id === res.activeId)?.name ?? '';
+      toast.success(t('versions.activated', { name }));
+      await onStateChanged();
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleRenameVersion(id: string, name: string): Promise<boolean> {
+    setBusy(true);
+    try {
+      const res = await adminSend<VersionsResponse>(`/api/admin/theme/versions/${encodeURIComponent(id)}`, 'PATCH', {
+        name,
+      });
+      applyVersionList(res);
+      const renamed = res.versions.find((v) => v.id === id)?.name ?? name;
+      toast.success(t('versions.renamed', { name: renamed }));
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function createVersion(body: Record<string, unknown>): Promise<ThemeVersion | null> {
+    const res = await adminSend<VersionsResponse & { version: ThemeVersion }>('/api/admin/theme/versions', 'POST', body);
+    applyVersionList(res);
+    return res.version;
+  }
+
+  async function handleDuplicateVersion(id: string) {
+    const source = versions.find((v) => v.id === id);
+    if (!source) return;
+    setBusy(true);
+    try {
+      const created = await createVersion({
+        source: 'version',
+        sourceId: id,
+        name: t('versions.copyName', { name: source.name }),
+      });
+      if (created) toast.success(t('versions.duplicated', { name: created.name }));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleCreateVersion(request: CreateVersionRequest): Promise<boolean> {
+    setBusy(true);
+    try {
+      const created = await createVersion({ ...request });
+      if (!created) return false;
+      toast.success(t('versions.create.created', { name: created.name }));
+      return true;
+    } catch (err) {
+      toast.error(errorMessage(err));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function handleExportVersion(id: string) {
+    const version = versions.find((v) => v.id === id);
+    if (!version) return;
+    // Giao diện đang sửa dở thì xuất đúng thứ đang thấy trên màn hình.
+    const source: ThemeVersion =
+      id === editingVersionId ? { ...version, design: designFromSite(doc.siteConfig) } : version;
+    const pkg = buildThemePackage(source, { createdAt: new Date().toISOString() });
+    const fileName = themePackageFileName(version.name);
+    downloadJson(fileName, pkg);
+    toast.success(t('versions.exported', { file: fileName }));
+  }
+
+  async function handleDeleteVersion(id: string) {
+    setBusy(true);
+    try {
+      const res = await adminSend<VersionsResponse & { deleted: ThemeVersion }>(
+        `/api/admin/theme/versions/${encodeURIComponent(id)}`,
+        'DELETE',
+      );
+      applyVersionList(res);
+      if (id === editingVersionId) openVersion(res.activeId, res.versions);
+      const deleted = res.deleted;
+      toast.success(t('versions.deleted', { name: deleted.name }), {
+        label: t('versions.undo'),
+        onAction: () => void handleUndoDelete(deleted),
+      });
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function handleUndoDelete(deleted: ThemeVersion) {
+    setBusy(true);
+    try {
+      await createVersion({ source: 'undo', version: deleted });
+      toast.success(t('versions.undone', { name: deleted.name }));
+    } catch (err) {
+      toast.error(errorMessage(err));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const activateTarget = versions.find((v) => v.id === pendingActivate);
+  const leaveSource = editingVersion?.name ?? '';
+  const versionOptions = versions.map((v) => ({
+    value: v.id,
+    label: v.id === activeVersionId ? t('versions.pickerActive', { name: v.name }) : v.name,
+  }));
 
   const previewRouteLabel = '/';
 
@@ -702,13 +992,27 @@ export function ThemeBlockStudio({
         </div>
 
         <div className="studio-toolbar-right">
+          {versions.length > 1 && (
+            <Select
+              className="studio-version-picker"
+              aria-label={t('versions.picker')}
+              options={versionOptions}
+              value={editingVersionId}
+              disabled={busy}
+              onChange={(e) => handleEditVersion(e.target.value)}
+            />
+          )}
           <div className="studio-toolbar-status" aria-live="polite">
             {isDirty ? (
               <Badge tone="warning">{t('toolbar.unsaved')}</Badge>
+            ) : !isEditingActive ? (
+              <Badge>{t('versions.notLive')}</Badge>
             ) : hasServerDraft ? (
               <Badge tone="primary">{t('toolbar.hasDraft')}</Badge>
             ) : null}
           </div>
+          {isEditingActive ? (
+            <>
           <Menu
             label={t('toolbar.more')}
             icon={<MoreHorizontal size={16} aria-hidden="true" />}
@@ -749,6 +1053,40 @@ export function ThemeBlockStudio({
           >
             {t('toolbar.publish')}
           </Button>
+            </>
+          ) : (
+            <>
+              <ButtonLink
+                size="sm"
+                variant="ghost"
+                href={versionPreviewHref(editingVersionId)}
+                target="_blank"
+                rel="noopener"
+                prefetch={false}
+                icon={<ExternalLink size={16} aria-hidden="true" />}
+              >
+                {t('versions.preview')}
+              </ButtonLink>
+              <Button
+                size="sm"
+                icon={<Save size={16} aria-hidden="true" />}
+                loading={busy && !pendingActivate}
+                disabled={busy}
+                onClick={() => void handleSaveVersion()}
+              >
+                {tCommon('actions.save')}
+              </Button>
+              <Button
+                size="sm"
+                variant="primary"
+                icon={<UploadCloud size={16} aria-hidden="true" />}
+                disabled={busy}
+                onClick={() => handleRequestActivate(editingVersionId)}
+              >
+                {t('versions.use')}
+              </Button>
+            </>
+          )}
         </div>
       </div>
 
@@ -797,6 +1135,32 @@ export function ThemeBlockStudio({
         onCancel={() => setConfirmDiscard(false)}
       />
 
+      <ConfirmDialog
+        open={pendingLeave !== null}
+        title={t('versions.leaveTitle')}
+        description={t('versions.leaveText', { name: leaveSource })}
+        confirmLabel={t('versions.leaveConfirm')}
+        tone="danger"
+        onConfirm={handleConfirmLeave}
+        onCancel={() => setPendingLeave(null)}
+      />
+
+      <ConfirmDialog
+        open={pendingActivate !== null}
+        title={t('versions.activateTitle', { name: activateTarget?.name ?? '' })}
+        description={
+          <>
+            {t('versions.activateText')}
+            {hasServerDraft && pendingActivate !== activeVersionId ? ` ${t('versions.activateDraft')}` : ''}
+            {isDirty && pendingActivate === editingVersionId ? ` ${t('versions.activateUnsaved')}` : ''}
+          </>
+        }
+        confirmLabel={t('versions.use')}
+        busy={busy}
+        onConfirm={() => void handleActivate()}
+        onCancel={() => setPendingActivate(null)}
+      />
+
       {/* 3-COLUMN WORKSPACE */}
       <div className="studio-workspace">
         {/* LEFT COLUMN */}
@@ -819,6 +1183,23 @@ export function ThemeBlockStudio({
           snapshots={snapshots}
           busy={busy}
           onRestoreSnapshot={handleRestoreSnapshot}
+          versionsPanel={
+            <ThemeVersionsPanel
+              versions={versions}
+              activeId={activeVersionId}
+              editingId={editingVersionId}
+              packages={themePackages}
+              siteConfig={publishedSiteConfig}
+              busy={busy}
+              onEdit={handleEditVersion}
+              onActivate={handleRequestActivate}
+              onRename={handleRenameVersion}
+              onDuplicate={(id) => void handleDuplicateVersion(id)}
+              onExport={handleExportVersion}
+              onDelete={(id) => void handleDeleteVersion(id)}
+              onCreate={handleCreateVersion}
+            />
+          }
         />
 
         {/* CENTER COLUMN: TRUE-VIEWPORT SCALED LIVE PREVIEW IFRAME */}
