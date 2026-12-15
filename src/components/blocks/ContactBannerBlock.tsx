@@ -131,9 +131,9 @@ export function ContactBannerBlock({
           <img src={imageUrl} alt={title} className="editorial-banner-bg" />
           <div className="editorial-banner-scrim" aria-hidden="true" />
           <div className="editorial-banner-content">
-            <span className="mask-line">
+            <div className="mask-line">
               <h2 className="editorial-banner-heading">{title}</h2>
-            </span>
+            </div>
             {subtitle && <p className="editorial-banner-subline">{subtitle}</p>}
             <div className="editorial-banner-actions">
               {primaryCtaEl}

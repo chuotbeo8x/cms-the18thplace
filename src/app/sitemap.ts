@@ -14,7 +14,8 @@ function latest(...values: (string | null | undefined)[]): Date | undefined {
 
 /** Bản đồ trang cho Google: trang chủ, phòng, bài đã đăng, trang cơ sở. Không có bài nháp, trang quản trị. */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const { baseUrl } = getPublicSiteInfo();
+  const { baseUrl, indexable } = getPublicSiteInfo();
+  if (!indexable) return [];
   const { catalog, cmsState } = await loadStorefrontData();
   const url = (path: string) => new URL(path, baseUrl).toString();
   const site = cmsState.siteConfig;

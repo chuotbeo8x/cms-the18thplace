@@ -1,13 +1,15 @@
 {
-  "indexes": [
+  "indexes": [],
+  "fieldOverrides": [
     {
-      "collectionGroup": "cms_posts",
-      "queryScope": "COLLECTION",
-      "fields": [
-        { "fieldPath": "status", "order": "ASCENDING" },
-        { "fieldPath": "publishedAt", "order": "DESCENDING" }
-      ]
+      "collectionGroup": "cms_analytics_daily",
+      "fieldPath": "pages",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "cms_analytics_daily",
+      "fieldPath": "campaigns",
+      "indexes": []
     }
-  ],
-  "fieldOverrides": []
+  ]
 }

@@ -1,13 +1,14 @@
 # Tiến độ
 
 ## Đang dở
-- Bốn việc còn thiếu (đặc tả đã duyệt): việc 1, 3, 4 đã gộp; việc 2 nhiều người quản trị đã xong, chờ duyệt PR. Trước khi dùng: bật Email/Password trong Firebase và thêm `FIREBASE_WEB_API_KEY` trên Vercel.
+- Triển khai production: bật Email/Password trong Firebase và điền biến môi trường (`SITE_URL`, `FIREBASE_WEB_API_KEY`, `LOM_PROXY_SECRET`, `NEXT_PUBLIC_TURNSTILE_SITE_KEY`) trên nền tảng hosting.
 
 ## Việc tiếp theo
-- Xem bạn dùng thử Studio và danh sách giao diện rồi chỉnh theo góp ý.
+- Theo dõi vận hành thực tế Studio, Analytics và Turnstile trên môi trường chạy thật.
 - Dữ liệu giao diện cũ trên Firestore (các mẫu cũ) đang để yên, không dùng nữa; xoá khi bạn muốn.
 
 ## Đã xong
+- 15/12/2026: Rà soát và gia cố toàn hệ thống (bảo mật & ổn định): vá vòng lặp vô hạn Markdown, tích hợp widget Cloudflare Turnstile thật, siết `TRUST_CLOUDFLARE_IP` & rate-limiter eviction, phân quyền chặt `/api/admin/state`, `/api/admin/theme`, `/api/admin/posts/[id]`, `/admin/preview`; bảo vệ Analytics khỏi prototype pollution & cardinality overflow; tách `cms_studio_snapshots` tránh giới hạn 1 MiB và giới hạn upload 4 MB kèm mutex; fail-closed chế độ demo ở production, giữ bài viết CMS khi LOM gián đoạn, đồng bộ múi giờ Việt Nam & chống race đặt phòng; bổ sung `not-found.tsx`/`error.tsx`/`global-error.tsx` (Next.js 16.5 `retry`), security headers, focus trap menu di động, kiểm tra biến `{placeholder}` trong `check-i18n`, và sửa lỗi `IntlError` trong UI tests.
 - 11/12/2026: Việc 2, nhiều người quản trị. Đăng nhập bằng email riêng, có Quên mật khẩu. 3 vai trò: Chủ cơ sở, Quản lý nội dung, Người viết bài; thanh bên và máy chủ cùng chặn theo vai trò. Cài đặt có Người quản trị (tạo Chủ cơ sở đầu tiên, mời, đổi vai trò, khoá, mở khoá, gửi lại thư mời; tối đa 20 người) và Nhật ký hoạt động (180 ngày). Người viết bài chỉ lưu nháp bài của mình; người đăng bài thấy "Nháp chờ đăng" lên đầu. Dòng "Sửa lần cuối bởi" ở bài và phòng. Tạo Chủ cơ sở xong thì mật khẩu chung tắt. Đặc tả: [features/nhieu-nguoi-quan-tri.md](features/nhieu-nguoi-quan-tri.md).
 - 11/12/2026: Việc 4, nút nhắn nhanh. Nút "Hỏi nhanh" ở góc web mở Zalo, Gọi điện, Messenger, WhatsApp (tắt sẵn); câu hỏi soạn sẵn có tên phòng và ngày khách đã chọn; Zalo chép câu hỏi rồi mở; ngoài giờ trả lời thì báo giờ. Cài đặt ở Thông tin chung → Nút nhắn nhanh (nút tắt sẵn, số Zalo và số gọi để trống thì dùng số ở Liên hệ). Không chèn mã bên ngoài; lượt bấm tự hiện ở Số liệu. Đặc tả: [features/nut-nhan-nhanh.md](features/nut-nhan-nhanh.md).
 - 11/12/2026: Việc 3, đếm lượt xem và lượt đặt phòng. Mục "Số liệu" trong trang quản trị: lượt ghé, lượt xem, đơn đặt phòng, lượt bấm nhắn tin (so với kỳ trước), nguồn khách, chiến dịch, trang xem nhiều, loại máy, 4 bước đặt phòng và phần trăm dừng lại. Không cookie, không lưu IP, chỉ lưu con số theo ngày. Đặc tả: [features/dem-khach.md](features/dem-khach.md).

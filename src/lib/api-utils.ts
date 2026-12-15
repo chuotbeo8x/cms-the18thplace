@@ -78,12 +78,35 @@ export function isValidIpAddress(raw: unknown): raw is string {
 }
 
 export function extractVisitorIp(req: Request): string | null {
-  const candidates = [
-    req.headers.get('cf-connecting-ip'),
-    req.headers.get('x-vercel-forwarded-for')?.split(',')[0],
-    req.headers.get('x-forwarded-for')?.split(',')[0],
-    req.headers.get('x-real-ip'),
-  ];
+  const candidates: Array<string | undefined | null> = [];
+
+  if (process.env.TRUST_CLOUDFLARE_IP?.trim() === 'true') {
+    candidates.push(req.headers.get('cf-connecting-ip'));
+  }
+
+  const forwardedList = (req.headers.get('x-forwarded-for') ?? '')
+    .split(',')
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (process.env.VERCEL) {
+    candidates.push(
+      req.headers.get('x-vercel-forwarded-for')?.split(',')[0],
+      req.headers.get('x-real-ip'),
+      forwardedList[0],
+    );
+  } else if (process.env.K_SERVICE) {
+    for (let i = forwardedList.length - 1; i >= 0; i--) {
+      candidates.push(forwardedList[i]);
+    }
+    candidates.push(req.headers.get('x-real-ip'));
+  } else {
+    candidates.push(
+      req.headers.get('x-vercel-forwarded-for')?.split(',')[0],
+      req.headers.get('x-real-ip'),
+      forwardedList[0],
+    );
+  }
 
   for (const candidate of candidates) {
     if (candidate && isValidIpAddress(candidate)) {

@@ -232,7 +232,14 @@ export function makeReadableFill(
     return { fill: safe, ink: pickReadableInk(safe) };
   }
 
-  for (let l = Math.max(0.55, oklch.l); l <= 0.94; l += 0.015) {
+  for (let l = Math.min(0.94, Math.max(0.55, oklch.l)); l <= 0.94; l += 0.015) {
+    const candidate = oklchToHex(l, targetC, targetH);
+    const ink = pickBestInkForFill(candidate);
+    if (passesAll(candidate, ink)) {
+      return { fill: candidate, ink };
+    }
+  }
+  for (let l = Math.min(0.92, oklch.l); l >= 0.52; l -= 0.015) {
     const candidate = oklchToHex(l, targetC, targetH);
     const ink = pickBestInkForFill(candidate);
     if (passesAll(candidate, ink)) {

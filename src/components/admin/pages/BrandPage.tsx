@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, type FormEvent } from 'react';
+import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Button,
@@ -77,8 +78,9 @@ function BrandForm({
   const t = useTranslations('admin.brand');
   const tCommon = useTranslations('common');
   const toast = useToast();
+  const router = useRouter();
   const errorMessage = useAdminErrorMessage();
-  const { patch } = useAdminWorkspace();
+  const { patch, confirmLeave } = useAdminWorkspace();
   const [saved, setSaved] = useState(() => formFromSite(site));
   const [form, setForm] = useState(saved);
   const [saving, setSaving] = useState(false);
@@ -154,7 +156,18 @@ function BrandForm({
           <p className="admin-footnote">
             {t.rich('themeNote', {
               link: (chunks) => (
-                <ButtonLink href={ADMIN_ROUTES.theme} variant="ghost" size="sm">
+                <ButtonLink
+                  href={ADMIN_ROUTES.theme}
+                  variant="ghost"
+                  size="sm"
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button !== 0) return;
+                    event.preventDefault();
+                    void confirmLeave().then((ok) => {
+                      if (ok) router.push(ADMIN_ROUTES.theme);
+                    });
+                  }}
+                >
                   {chunks}
                 </ButtonLink>
               ),

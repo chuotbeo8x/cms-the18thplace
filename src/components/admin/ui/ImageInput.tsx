@@ -3,8 +3,8 @@
 import { useRef, useState } from 'react';
 import { ImagePlus, Trash2, Upload } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { uploadAdminImage } from '@/lib/admin-api';
-import type { MediaFolder } from '@/lib/media-upload';
+import { AdminApiError, uploadAdminImage } from '@/lib/admin-api';
+import { MAX_IMAGE_BYTES, type MediaFolder } from '@/lib/media-constants';
 import { Button } from './Button';
 import { useToast } from './Toast';
 import { useAdminErrorMessage } from './use-admin-error';
@@ -20,6 +20,10 @@ export function useImageUpload(folder: MediaFolder) {
 
   async function upload(file: File | undefined): Promise<string | null> {
     if (!file) return null;
+    if (file.size > MAX_IMAGE_BYTES) {
+      toast.error(errorMessage(new AdminApiError('file_too_large', 400)));
+      return null;
+    }
     setUploading(true);
     try {
       const result = await uploadAdminImage(file, folder);
@@ -41,11 +45,13 @@ export function UploadButton({
   onUploaded,
   label,
   size = 'md',
+  disabled = false,
 }: {
   folder: MediaFolder;
   onUploaded: (url: string) => void;
   label?: string;
   size?: 'sm' | 'md';
+  disabled?: boolean;
 }) {
   const t = useTranslations('admin.ui');
   const inputRef = useRef<HTMLInputElement>(null);
@@ -56,6 +62,7 @@ export function UploadButton({
         size={size}
         icon={<Upload size={16} aria-hidden="true" />}
         loading={uploading}
+        disabled={disabled}
         onClick={() => inputRef.current?.click()}
       >
         {label ?? t('uploadImage')}
@@ -64,6 +71,7 @@ export function UploadButton({
         ref={inputRef}
         type="file"
         accept={IMAGE_ACCEPT}
+        disabled={disabled}
         hidden
         onChange={async (event) => {
           const file = event.target.files?.[0];
@@ -82,10 +90,11 @@ export interface ImageInputProps {
   onChange: (url: string) => void;
   folder: MediaFolder;
   describedBy?: string;
+  disabled?: boolean;
 }
 
 /** Một ảnh: xem ảnh, tải ảnh khác, dán đường link, hoặc xoá. */
-export function ImageInput({ id, value, onChange, folder, describedBy }: ImageInputProps) {
+export function ImageInput({ id, value, onChange, folder, describedBy, disabled = false }: ImageInputProps) {
   const t = useTranslations('admin.ui');
   return (
     <div className="aui-image">
@@ -104,14 +113,21 @@ export function ImageInput({ id, value, onChange, folder, describedBy }: ImageIn
           id={id}
           className="aui-input"
           value={value}
+          disabled={disabled}
           placeholder={t('imageUrlPlaceholder')}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value.trim())}
         />
         <div className="aui-row">
-          <UploadButton folder={folder} onUploaded={onChange} size="sm" />
+          <UploadButton folder={folder} onUploaded={onChange} size="sm" disabled={disabled} />
           {value ? (
-            <Button size="sm" variant="ghost" icon={<Trash2 size={16} aria-hidden="true" />} onClick={() => onChange('')}>
+            <Button
+              size="sm"
+              variant="ghost"
+              icon={<Trash2 size={16} aria-hidden="true" />}
+              disabled={disabled}
+              onClick={() => onChange('')}
+            >
               {t('removeImage')}
             </Button>
           ) : null}

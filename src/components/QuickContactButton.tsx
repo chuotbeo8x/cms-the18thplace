@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { MessageCircle, MessageCircleMore, MessagesSquare, Phone, X, type LucideIcon } from 'lucide-react';
 import type { ContactChannel } from '@/lib/analytics';
@@ -34,11 +34,14 @@ export function QuickContactButton({
   brandName: string;
 }) {
   const t = useTranslations('storefront.quickContact');
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '/';
+  const searchParams = useSearchParams();
   const topic = useQuickContactTopic();
-  const [open, setOpen] = useState(false);
+  const [openPath, setOpenPath] = useState<string | null>(null);
   const [offHours, setOffHours] = useState(false);
-  const [copied, setCopied] = useState(false);
+  const [copiedPath, setCopiedPath] = useState<string | null>(null);
+  const open = openPath === pathname;
+  const copied = copiedPath === pathname;
   const panelId = useId();
   const rootRef = useRef<HTMLDivElement | null>(null);
   const triggerRef = useRef<HTMLButtonElement | null>(null);
@@ -47,13 +50,13 @@ export function QuickContactButton({
     if (!open) return;
     function handleKey(event: KeyboardEvent) {
       if (event.key === 'Escape') {
-        setOpen(false);
+        setOpenPath(null);
         triggerRef.current?.focus();
       }
     }
     function handlePointer(event: PointerEvent) {
       if (rootRef.current && event.target instanceof Node && !rootRef.current.contains(event.target)) {
-        setOpen(false);
+        setOpenPath(null);
       }
     }
     document.addEventListener('keydown', handleKey);
@@ -64,8 +67,14 @@ export function QuickContactButton({
     };
   }, [open]);
 
-  // Trang quản trị dùng chung layout gốc nhưng không hiện nút.
-  if (pathname?.startsWith('/admin')) return null;
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopiedPath(null), 4000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+
+  // Trang quản trị và chế độ xem trước không hiện nút nhắn nhanh.
+  if (pathname.startsWith('/admin') || searchParams?.has('preview')) return null;
 
   const message = topic
     ? topic.checkIn && topic.checkOut
@@ -81,17 +90,19 @@ export function QuickContactButton({
     // Zalo không nhận câu hỏi qua đường dẫn: chép sẵn để khách dán vào.
     if (link.channel !== 'zalo' || !navigator.clipboard) return;
     navigator.clipboard.writeText(message).then(
-      () => setCopied(true),
-      () => setCopied(false),
+      () => setCopiedPath(pathname),
+      () => setCopiedPath(null),
     );
   }
 
   function toggle() {
     if (!open) {
       setOffHours(!isWithinReplyHours(contact.replyFrom, contact.replyTo, replyHourNow()));
-      setCopied(false);
+      setCopiedPath(null);
+      setOpenPath(pathname);
+    } else {
+      setOpenPath(null);
     }
-    setOpen(!open);
   }
 
   const single = contact.links.length === 1 ? contact.links[0] : null;

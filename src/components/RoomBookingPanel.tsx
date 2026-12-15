@@ -1,9 +1,15 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Tag, Users } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics-client';
-import { formatCurrency, formatIsoDateVi } from '@/lib/format';
+import {
+  addDaysIso,
+  formatCurrency,
+  formatIsoDateVi,
+  isValidIsoDate,
+  todayIsoInTz,
+} from '@/lib/format';
 import { setQuickContactTopic } from '@/lib/quick-contact-topic';
 import type {
   LomBookingConfirmation,
@@ -12,31 +18,43 @@ import type {
   MergedSpace,
 } from '@/lib/types';
 
+const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || '';
+
+interface TurnstileApi {
+  render: (
+    container: HTMLElement,
+    options: {
+      sitekey: string;
+      callback: (token: string) => void;
+      'expired-callback'?: () => void;
+      'error-callback'?: () => void;
+    },
+  ) => string;
+  reset: (widgetId?: string) => void;
+  remove: (widgetId: string) => void;
+}
+
+declare global {
+  interface Window {
+    turnstile?: TurnstileApi;
+  }
+}
+
 interface RoomBookingPanelProps {
   space: MergedSpace;
   initialCheckIn?: string;
   initialCheckOut?: string;
   initialGuests?: number;
   initialVoucher?: string;
+  todayIso?: string;
 }
 
-function defaultBookingDates() {
-  const now = Date.now();
-  return {
-    checkIn: new Date(now + 2 * 86_400_000).toISOString().slice(0, 10),
-    checkOut: new Date(now + 4 * 86_400_000).toISOString().slice(0, 10),
-  };
-}
-
-function buildCalendarWindow(days = 28): { from: string; to: string; dates: string[] } {
-  const now = Date.now();
+function buildCalendarWindow(baseToday: string, days = 28): { from: string; to: string; dates: string[] } {
   const dates: string[] = [];
   for (let i = 0; i < days; i++) {
-    dates.push(new Date(now + i * 86_400_000).toISOString().slice(0, 10));
+    dates.push(addDaysIso(baseToday, i));
   }
-  const from = dates[0];
-  const to = new Date(now + days * 86_400_000).toISOString().slice(0, 10);
-  return { from, to, dates };
+  return { from: dates[0], to: addDaysIso(baseToday, days), dates };
 }
 
 export function RoomBookingPanel({
@@ -45,16 +63,32 @@ export function RoomBookingPanel({
   initialCheckOut,
   initialGuests,
   initialVoucher,
+  todayIso,
 }: RoomBookingPanelProps) {
-  const defaults = defaultBookingDates();
-  const [checkIn, setCheckIn] = useState(initialCheckIn || defaults.checkIn);
-  const [checkOut, setCheckOut] = useState(initialCheckOut || defaults.checkOut);
+  const [baseToday] = useState(() =>
+    todayIso && isValidIsoDate(todayIso) ? todayIso : todayIsoInTz(space.timezone || 'Asia/Ho_Chi_Minh'),
+  );
+  const [initialSeed] = useState(() => {
+    const validPair =
+      isValidIsoDate(initialCheckIn) &&
+      isValidIsoDate(initialCheckOut) &&
+      initialCheckIn < initialCheckOut;
+    return {
+      checkIn: validPair ? initialCheckIn! : addDaysIso(baseToday, 2),
+      checkOut: validPair ? initialCheckOut! : addDaysIso(baseToday, 4),
+      chosen: validPair,
+    };
+  });
+
+  const [checkIn, setCheckIn] = useState(initialSeed.checkIn);
+  const [checkOut, setCheckOut] = useState(initialSeed.checkOut);
   const [guestCount, setGuestCount] = useState(
     Math.min(space.capacity, Math.max(1, initialGuests || Math.min(2, space.includedGuests))),
   );
-  const [voucherCode, setVoucherCode] = useState(initialVoucher || '');
+  const [voucherCode, setVoucherCode] = useState(initialVoucher?.trim() || '');
+  const [appliedVoucher, setAppliedVoucher] = useState(initialVoucher?.trim() || '');
 
-  const [calendarWindow] = useState(() => buildCalendarWindow(28));
+  const [calendarWindow] = useState(() => buildCalendarWindow(baseToday, 28));
   const [calendarData, setCalendarData] = useState<LomSpaceCalendarResponse | null>(null);
   const [calendarReady, setCalendarReady] = useState(false);
 
@@ -68,16 +102,21 @@ export function RoomBookingPanel({
   const [specialRequests, setSpecialRequests] = useState('');
   const [honeypot, setHoneypot] = useState('');
   const [turnstileToken, setTurnstileToken] = useState('');
+  const [turnstileError, setTurnstileError] = useState<string | null>(null);
 
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [confirmation, setConfirmation] = useState<LomBookingConfirmation | null>(null);
 
   const idempotencyRef = useRef<string | null>(null);
+  const turnstileContainerRef = useRef<HTMLDivElement | null>(null);
+  const turnstileWidgetIdRef = useRef<string | null>(null);
+  const quoteSeqRef = useRef(0);
+  const quoteAbortRef = useRef<AbortController | null>(null);
 
   // Đếm các bước đặt phòng (xem src/lib/analytics.ts). Giá tự hiện theo ngày mặc định khi mở trang,
   // nên bước "chọn ngày, thấy giá" chỉ tính khi khách đã chọn ngày (ở ô tìm phòng hoặc tại đây).
-  const initialDatesRef = useRef({ checkIn, checkOut, chosen: Boolean(initialCheckIn) });
+  const initialDatesRef = useRef(initialSeed);
   const quoteTrackedRef = useRef(false);
   const submitTrackedRef = useRef(false);
 
@@ -92,10 +131,75 @@ export function RoomBookingPanel({
   // Cho nút nhắn nhanh biết khách đang xem phòng nào, ngày nào (chỉ khi khách đã tự chọn ngày).
   useEffect(() => {
     const initial = initialDatesRef.current;
-    const chosen = initial.chosen || checkIn !== initial.checkIn || checkOut !== initial.checkOut;
+    const validDates = isValidIsoDate(checkIn) && isValidIsoDate(checkOut) && checkIn < checkOut;
+    const chosen = validDates && (initial.chosen || checkIn !== initial.checkIn || checkOut !== initial.checkOut);
     setQuickContactTopic(chosen ? { room: space.displayName, checkIn, checkOut } : { room: space.displayName });
   }, [space.displayName, checkIn, checkOut]);
   useEffect(() => () => setQuickContactTopic(null), []);
+
+  // Làm mới mã idempotency khi người dùng chỉnh lại thông tin đơn.
+  useEffect(() => {
+    idempotencyRef.current = null;
+  }, [checkIn, checkOut, guestCount, customerName, customerPhone, customerEmail, specialRequests, appliedVoucher]);
+
+  // Nạp và gắn widget Cloudflare Turnstile thật khi có site key.
+  useEffect(() => {
+    if (!TURNSTILE_SITE_KEY || confirmation) return;
+    let active = true;
+
+    const mountWidget = () => {
+      if (!active || !turnstileContainerRef.current || !window.turnstile) return;
+      if (turnstileWidgetIdRef.current) return;
+      turnstileWidgetIdRef.current = window.turnstile.render(turnstileContainerRef.current, {
+        sitekey: TURNSTILE_SITE_KEY,
+        callback: (token) => {
+          if (!active) return;
+          setTurnstileToken(token);
+          setTurnstileError(null);
+        },
+        'expired-callback': () => {
+          if (active) setTurnstileToken('');
+        },
+        'error-callback': () => {
+          if (active) {
+            setTurnstileToken('');
+            setTurnstileError('Không thể tải xác minh bảo mật. Vui lòng thử lại.');
+          }
+        },
+      });
+    };
+
+    if (window.turnstile) {
+      mountWidget();
+    } else {
+      let script = document.querySelector<HTMLScriptElement>('script[data-cms-turnstile="1"]');
+      if (!script) {
+        script = document.createElement('script');
+        script.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+        script.async = true;
+        script.defer = true;
+        script.dataset.cmsTurnstile = '1';
+        document.head.appendChild(script);
+      }
+      script.addEventListener('load', mountWidget);
+      return () => {
+        active = false;
+        script?.removeEventListener('load', mountWidget);
+        if (turnstileWidgetIdRef.current && window.turnstile) {
+          window.turnstile.remove(turnstileWidgetIdRef.current);
+          turnstileWidgetIdRef.current = null;
+        }
+      };
+    }
+
+    return () => {
+      active = false;
+      if (turnstileWidgetIdRef.current && window.turnstile) {
+        window.turnstile.remove(turnstileWidgetIdRef.current);
+        turnstileWidgetIdRef.current = null;
+      }
+    };
+  }, [confirmation]);
 
   useEffect(() => {
     let active = true;
@@ -120,74 +224,86 @@ export function RoomBookingPanel({
     };
   }, [space.locationId, space.id, calendarWindow.from, calendarWindow.to]);
 
-  async function requestQuote(overrideVoucher?: string) {
-    setQuoting(true);
-    setQuoteError(null);
-    try {
-      const res = await fetch('/api/lom/quote', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          locationId: space.locationId,
-          spaceIds: [space.id],
-          checkIn,
-          checkOut,
-          guestCount,
-          voucherCode: (overrideVoucher ?? voucherCode).trim() || null,
-        }),
-      });
-      const json = await res.json();
-      if (!res.ok) {
+  const fetchQuote = useCallback(
+    async (voucherToApply: string) => {
+      if (!isValidIsoDate(checkIn) || !isValidIsoDate(checkOut) || checkIn >= checkOut) {
+        quoteAbortRef.current?.abort();
         setQuote(null);
-        setQuoteError(json.message || 'Không tính được báo giá từ LOM.');
-      } else {
-        setQuote((json as { quote: LomQuoteResult }).quote);
-        trackQuoteShown(checkIn, checkOut);
+        setQuoteError('Ngày trả phòng phải sau ngày nhận phòng ít nhất 1 đêm.');
+        setQuoting(false);
+        return;
       }
-    } catch {
-      setQuoteError('Không thể kết nối máy chủ báo giá LOM.');
-    } finally {
-      setQuoting(false);
-    }
-  }
 
-  useEffect(() => {
-    let active = true;
-    if (!checkIn || !checkOut || checkIn >= checkOut) return;
-    const timer = setTimeout(async () => {
+      quoteAbortRef.current?.abort();
+      const controller = new AbortController();
+      quoteAbortRef.current = controller;
+      const seq = ++quoteSeqRef.current;
+
+      setQuoting(true);
+      setQuoteError(null);
       try {
         const res = await fetch('/api/lom/quote', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
+          signal: controller.signal,
           body: JSON.stringify({
             locationId: space.locationId,
             spaceIds: [space.id],
             checkIn,
             checkOut,
             guestCount,
-            voucherCode: voucherCode.trim() || null,
+            voucherCode: voucherToApply.trim() || null,
           }),
         });
         const json = await res.json();
-        if (!active) return;
+        if (seq !== quoteSeqRef.current) return;
         if (!res.ok) {
           setQuote(null);
-          setQuoteError(json.message || 'Không tính được báo giá từ LOM.');
+          setQuoteError(json.message || 'Không tính được báo giá lúc này.');
         } else {
           setQuoteError(null);
           setQuote((json as { quote: LomQuoteResult }).quote);
           trackQuoteShown(checkIn, checkOut);
         }
-      } catch {
-        if (active) setQuoteError('Không thể kết nối máy chủ báo giá LOM.');
+      } catch (err) {
+        if (err instanceof DOMException && err.name === 'AbortError') return;
+        if (seq !== quoteSeqRef.current) return;
+        setQuoteError('Không thể kết nối máy chủ báo giá.');
+      } finally {
+        if (seq === quoteSeqRef.current) {
+          setQuoting(false);
+        }
       }
+    },
+    [space.locationId, space.id, checkIn, checkOut, guestCount],
+  );
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchQuote(appliedVoucher);
     }, 220);
 
     return () => {
-      active = false;
       clearTimeout(timer);
+      quoteAbortRef.current?.abort();
     };
-  }, [space.locationId, space.id, checkIn, checkOut, guestCount, voucherCode]);
+  }, [fetchQuote, appliedVoucher]);
+
+  function applyVoucherClick() {
+    const trimmed = voucherCode.trim();
+    if (trimmed !== appliedVoucher) {
+      setAppliedVoucher(trimmed);
+    } else {
+      void fetchQuote(trimmed);
+    }
+  }
+
+  function handleCheckInChange(nextCheckIn: string) {
+    setCheckIn(nextCheckIn);
+    if (isValidIsoDate(nextCheckIn) && (!isValidIsoDate(checkOut) || nextCheckIn >= checkOut)) {
+      setCheckOut(addDaysIso(nextCheckIn, 1));
+    }
+  }
 
   function nextIdempotencyKey() {
     return typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
@@ -195,10 +311,26 @@ export function RoomBookingPanel({
       : `cms-${Date.now()}-${Math.random().toString(36).slice(2)}`;
   }
 
+  function resetTurnstileWidget() {
+    if (turnstileWidgetIdRef.current && window.turnstile) {
+      window.turnstile.reset(turnstileWidgetIdRef.current);
+    }
+    setTurnstileToken('');
+  }
+
   async function handleSubmitBooking(e: React.FormEvent) {
     e.preventDefault();
-    setSubmitting(true);
     setSubmitError(null);
+    if (!isValidIsoDate(checkIn) || !isValidIsoDate(checkOut) || checkIn >= checkOut) {
+      setSubmitError('Vui lòng chọn ngày trả phòng sau ngày nhận phòng ít nhất 1 đêm.');
+      return;
+    }
+    if (TURNSTILE_SITE_KEY && !turnstileToken.trim()) {
+      setSubmitError('Vui lòng hoàn thành xác minh bảo mật trước khi gửi đơn.');
+      return;
+    }
+
+    setSubmitting(true);
     const idempotencyKey = idempotencyRef.current ?? (idempotencyRef.current = nextIdempotencyKey());
     if (!submitTrackedRef.current) {
       submitTrackedRef.current = true;
@@ -221,7 +353,7 @@ export function RoomBookingPanel({
           customerPhone,
           customerEmail: customerEmail.trim() || null,
           specialRequests: specialRequests.trim() || null,
-          voucherCode: voucherCode.trim() || null,
+          voucherCode: appliedVoucher.trim() || null,
           turnstileToken: turnstileToken.trim() || undefined,
           websiteUrl: honeypot || undefined,
         }),
@@ -230,13 +362,15 @@ export function RoomBookingPanel({
       if (!res.ok) {
         setSubmitError(json.message || 'Không thể gửi yêu cầu đặt phòng.');
         trackEvent({ e: 'book_error' });
-        if (res.status === 409) {
-          idempotencyRef.current = nextIdempotencyKey();
+        if (res.status >= 400 && res.status < 500) {
+          idempotencyRef.current = null;
+          resetTurnstileWidget();
         }
       } else {
         setConfirmation((json as { booking: LomBookingConfirmation }).booking);
         trackEvent({ e: 'booked' });
-        idempotencyRef.current = nextIdempotencyKey();
+        idempotencyRef.current = null;
+        resetTurnstileWidget();
       }
     } catch {
       setSubmitError('Kết nối gặp gián đoạn khi gửi đơn. Bạn có thể bấm gửi lại mà không lo trùng đơn.');
@@ -247,6 +381,7 @@ export function RoomBookingPanel({
   }
 
   const busySet = new Set(calendarData?.unavailableDates ?? []);
+  const checkOutMin = isValidIsoDate(checkIn) ? addDaysIso(checkIn, 1) : addDaysIso(baseToday, 1);
 
   if (confirmation) {
     return (
@@ -261,7 +396,7 @@ export function RoomBookingPanel({
             <strong style={{ fontSize: '1.15rem', letterSpacing: '0.06em' }}>#{confirmation.bookingCode}</strong>
           </div>
           <div style={{ fontSize: '0.86rem' }}>
-            Trạng thái hiện tại: <strong>Chờ lễ tân xác nhận (pending)</strong>. Nhân viên tại {confirmation.locationName} sẽ liên hệ qua số điện thoại bạn vừa đăng ký.
+            Trạng thái hiện tại: <strong>Chờ lễ tân xác nhận</strong>. Nhân viên tại {confirmation.locationName} sẽ liên hệ qua số điện thoại bạn vừa đăng ký.
           </div>
         </div>
 
@@ -305,7 +440,13 @@ export function RoomBookingPanel({
         <button
           type="button"
           className="btn btn-secondary"
-          onClick={() => setConfirmation(null)}
+          onClick={() => {
+            setConfirmation(null);
+            setSubmitError(null);
+            quoteTrackedRef.current = false;
+            submitTrackedRef.current = false;
+            idempotencyRef.current = null;
+          }}
         >
           Tạo yêu cầu đặt phòng khác
         </button>
@@ -314,7 +455,7 @@ export function RoomBookingPanel({
   }
 
   return (
-    <aside className="booking-panel" aria-label="Đặt phòng và xem bảng giá từ LOM">
+    <aside className="booking-panel" aria-label="Đặt phòng và xem bảng giá">
       <div>
         <div className="price-figure tabular-nums" style={{ fontSize: '1.35rem' }}>
           {formatCurrency(space.nightlyRate, space.currency)}{' '}
@@ -325,7 +466,7 @@ export function RoomBookingPanel({
         </div>
       </div>
 
-      {/* Lịch trống 28 ngày trực tiếp từ LOM */}
+      {/* Lịch trống 28 ngày tới */}
       <div>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
           <span className="field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
@@ -360,9 +501,10 @@ export function RoomBookingPanel({
             <input
               id="bk-checkin"
               type="date"
+              min={baseToday}
               className="field-input"
               value={checkIn}
-              onChange={(e) => setCheckIn(e.target.value)}
+              onChange={(e) => handleCheckInChange(e.target.value)}
               required
             />
           </div>
@@ -373,6 +515,7 @@ export function RoomBookingPanel({
             <input
               id="bk-checkout"
               type="date"
+              min={checkOutMin}
               className="field-input"
               value={checkOut}
               onChange={(e) => setCheckOut(e.target.value)}
@@ -410,14 +553,20 @@ export function RoomBookingPanel({
                 placeholder="WELCOME10"
                 className="field-input"
                 value={voucherCode}
-                onChange={(e) => setVoucherCode(e.target.value)}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setVoucherCode(next);
+                  if (!next.trim() && appliedVoucher) {
+                    setAppliedVoucher('');
+                  }
+                }}
               />
               <button
                 type="button"
                 className="btn btn-secondary"
                 style={{ paddingInline: '0.75rem', whiteSpace: 'nowrap' }}
                 disabled={quoting}
-                onClick={() => void requestQuote(voucherCode)}
+                onClick={applyVoucherClick}
               >
                 Áp mã
               </button>
@@ -434,7 +583,7 @@ export function RoomBookingPanel({
         {quote && (
           <div className="quote-box tabular-nums">
             <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>
-              Báo giá từ LOM ({quote.nights} đêm)
+              Báo giá ({quote.nights} đêm)
             </div>
             <div className="quote-row">
               <span>Tiền phòng ({quote.nights} đêm)</span>
@@ -530,19 +679,15 @@ export function RoomBookingPanel({
           />
         </div>
 
-        {Boolean(process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY) && (
+        {TURNSTILE_SITE_KEY && (
           <div className="field-group">
-            <label className="field-label" htmlFor="bk-turnstile">
-              Mã xác minh bảo mật Turnstile
-            </label>
-            <input
-              id="bk-turnstile"
-              type="text"
-              className="field-input"
-              value={turnstileToken}
-              onChange={(e) => setTurnstileToken(e.target.value)}
-              placeholder="Turnstile token"
-            />
+            <span className="field-label">Xác minh bảo mật</span>
+            <div ref={turnstileContainerRef} className="turnstile-widget-slot" />
+            {turnstileError && (
+              <div className="price-sub" style={{ color: 'var(--theme-destructive)' }}>
+                {turnstileError}
+              </div>
+            )}
           </div>
         )}
 

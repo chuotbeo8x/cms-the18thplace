@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { extractVisitorIp, handleGatewayError, jsonError } from '@/lib/api-utils';
+import { isValidIsoDate } from '@/lib/format';
 import { createLomBooking } from '@/lib/lom-client';
 
 export async function POST(req: Request) {
@@ -29,14 +30,17 @@ export async function POST(req: Request) {
     if (
       !locationId ||
       spaceIds.length === 0 ||
-      !checkIn ||
-      !checkOut ||
+      spaceIds.length > 20 ||
+      !isValidIsoDate(checkIn) ||
+      !isValidIsoDate(checkOut) ||
+      checkOut <= checkIn ||
       !Number.isInteger(guestCount) ||
       guestCount < 1 ||
+      guestCount > 50 ||
       !customerName ||
       !customerPhone
     ) {
-      return jsonError('invalid_booking_request', 400, 'Vui lòng điền đầy đủ họ tên, số điện thoại, phòng và ngày lưu trú.');
+      return jsonError('invalid_booking_request', 400, 'Vui lòng điền đầy đủ họ tên, số điện thoại, phòng, ngày lưu trú và số khách hợp lệ.');
     }
 
     const clientIp = extractVisitorIp(req);

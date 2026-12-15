@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { Badge, PageHeader, Panel, QueryState, useAdminErrorMessage } from '@/components/admin/ui';
 import { formatDateTime } from '@/lib/format';
@@ -12,6 +13,7 @@ export function SettingsPage() {
   const t = useTranslations('admin.settings');
   const { data, loading, error, reload } = useAdminWorkspace();
   const errorMessage = useAdminErrorMessage();
+  const [auditRefreshKey, setAuditRefreshKey] = useState(0);
   const live = data?.catalog.sourceMode === 'live';
   const firestore = data?.storage?.databaseBackend === 'firestore';
   const cloudImages = data?.storage?.storageBackend === 'firebase_storage';
@@ -64,8 +66,8 @@ export function SettingsPage() {
           </Panel>
         ) : null}
       </QueryState>
-      <AdminUsersPanel />
-      <AuditLogPanel />
+      <AdminUsersPanel onMutated={() => setAuditRefreshKey((n) => n + 1)} />
+      <AuditLogPanel refreshKey={auditRefreshKey} />
     </>
   );
 }

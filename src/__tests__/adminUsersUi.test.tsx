@@ -17,7 +17,14 @@ vi.mock('next/navigation', () => ({
 
 function render(node: ReactNode) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="vi" messages={{ ...viCommon, admin: viAdmin }} timeZone="Asia/Ho_Chi_Minh">
+    <NextIntlClientProvider
+      locale="vi"
+      messages={{ common: viCommon, admin: viAdmin }}
+      timeZone="Asia/Ho_Chi_Minh"
+      onError={(err) => {
+        throw err;
+      }}
+    >
       {node}
     </NextIntlClientProvider>,
   );

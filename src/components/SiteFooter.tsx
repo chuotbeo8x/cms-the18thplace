@@ -14,6 +14,7 @@ interface SiteFooterProps {
   siteConfig: SiteConfig;
   locations: MergedLocation[];
   footerConfig?: SiteFooterConfig;
+  activePath?: string;
   studioWrapper?: (node: React.ReactNode) => React.ReactNode;
 }
 
@@ -80,13 +81,14 @@ export function SiteFooter({
   siteConfig,
   locations,
   footerConfig,
+  activePath = '/',
   studioWrapper,
 }: SiteFooterProps) {
   const cfg = footerConfig ?? resolveEffectiveFooterConfig(siteConfig);
 
   const safeLogoUrl = sanitizeUrl(cfg.logoUrl);
   const copyrightLine = formatFooterCopyright(cfg.copyrightText, siteConfig.brandName);
-  const ctaResolved = resolveChromeHref(cfg.ctaBanner.buttonHref, '/');
+  const ctaResolved = resolveChromeHref(cfg.ctaBanner.buttonHref, activePath);
 
   const activeSocials = SOCIAL_META.map((item) => ({
     ...item,
@@ -176,7 +178,7 @@ export function SiteFooter({
         <div style={{ marginTop: '0.85rem' }}>
           <Link href="/admin" className="footer-admin-link link-underline">
             <Settings size={13} aria-hidden="true" />
-            <span>Vào trang quản trị CMS →</span>
+            <span>Quản trị →</span>
           </Link>
         </div>
       )}
@@ -190,7 +192,7 @@ export function SiteFooter({
           <div className="footer-col-heading">{col.heading}</div>
           <nav className="footer-col-links" aria-label={col.heading}>
             {col.links.map((lnk) => {
-              const resolved = resolveChromeHref(lnk.href, '/');
+              const resolved = resolveChromeHref(lnk.href, activePath);
               if (!resolved.href) return null;
               return (
                 <FooterNavAnchor
@@ -209,7 +211,7 @@ export function SiteFooter({
 
       {cfg.autoIncludeLocationsColumn && (
         <div className="footer-link-col">
-          <div className="footer-col-heading">Cơ sở LOM</div>
+          <div className="footer-col-heading">Cơ sở</div>
           <nav className="footer-col-links" aria-label="Danh sách cơ sở">
             {locations.map((loc) => (
               <Link
@@ -221,7 +223,7 @@ export function SiteFooter({
               </Link>
             ))}
             {locations.length === 0 && (
-              <span className="footer-muted-note">Chưa có cơ sở mở bán trực tuyến trên LOM.</span>
+              <span className="footer-muted-note">Hiện chưa có cơ sở đang mở bán trực tuyến.</span>
             )}
           </nav>
         </div>
@@ -264,7 +266,7 @@ export function SiteFooter({
 
             <nav className="editorial-footer-compact-nav" aria-label="Liên kết chân trang">
               {flatLinks.map((lnk) => {
-                const resolved = resolveChromeHref(lnk.href, '/');
+                const resolved = resolveChromeHref(lnk.href, activePath);
                 if (!resolved.href) return null;
                 return (
                   <FooterNavAnchor
@@ -289,7 +291,7 @@ export function SiteFooter({
                 ))}
               {cfg.showAdminLink && (
                 <Link href="/admin" className="footer-admin-link link-underline">
-                  Quản trị CMS
+                  Quản trị
                 </Link>
               )}
             </nav>

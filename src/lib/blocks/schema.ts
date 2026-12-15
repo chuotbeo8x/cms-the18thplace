@@ -371,7 +371,7 @@ function sanitizeBlockProps(type: BlockType, rawProps: unknown): Record<string, 
         address,
         hours: clampText(p.hours, 120),
         phone: clampText(p.phone, 40),
-        embedUrl: sanitizeMapEmbedUrl(p.embedUrl, address),
+        embedUrl: sanitizeMapEmbedUrl(p.embedUrl),
         note: clampText(p.note, 240),
       };
     }
@@ -638,10 +638,13 @@ export function buildDefaultHomeBlocks(siteConfig: Partial<SiteConfig>): PageBlo
 }
 
 export function buildDefaultLocationBlocks(
-  loc: Pick<LomCatalogLocation, 'code' | 'name' | 'type' | 'description' | 'address' | 'contactPhone' | 'coverImageUrl'>,
+  loc: Pick<LomCatalogLocation, 'code' | 'name' | 'type' | 'description' | 'address' | 'contactPhone' | 'coverImageUrl'> &
+    Partial<Pick<LomCatalogLocation, 'defaultCheckInTime' | 'defaultCheckOutTime'>>,
   siteConfig?: Partial<SiteConfig>,
 ): PageBlock[] {
   const code = loc.code.toUpperCase();
+  const checkInTime = loc.defaultCheckInTime || '14:00';
+  const checkOutTime = loc.defaultCheckOutTime || '12:00';
   return sanitizePageBlocks([
     {
       instanceId: `blk_loc_${code}_hero`,
@@ -709,7 +712,7 @@ export function buildDefaultLocationBlocks(
         title: `Vị trí & Hướng dẫn đến ${loc.name}`,
         subtitle: `Địa chỉ chính thức của cơ sở ${code}`,
         address: loc.address,
-        hours: 'Nhận phòng 14:00 · Trả phòng 12:00',
+        hours: `Nhận phòng ${checkInTime} · Trả phòng ${checkOutTime}`,
         phone: loc.contactPhone || siteConfig?.contactPhone || '',
         embedUrl: '',
         note: 'Liên hệ lễ tân cơ sở nếu bạn cần hỗ trợ nhận phòng sớm hoặc đón sân bay.',

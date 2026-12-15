@@ -122,7 +122,13 @@ function readCookie(req: Request): string | null {
   const cookieHeader = req.headers.get('cookie') ?? '';
   for (const part of cookieHeader.split(';')) {
     const [k, ...rest] = part.trim().split('=');
-    if (k === ADMIN_SESSION_COOKIE) return decodeURIComponent(rest.join('='));
+    if (k === ADMIN_SESSION_COOKIE) {
+      try {
+        return decodeURIComponent(rest.join('='));
+      } catch {
+        return null;
+      }
+    }
   }
   return null;
 }

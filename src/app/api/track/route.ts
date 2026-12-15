@@ -3,6 +3,7 @@ import { incrementsForEvent, isBotUserAgent, parseAnalyticsEvent } from '@/lib/a
 import { recordAnalytics } from '@/lib/analytics-store';
 import { getAdminPrincipal } from '@/lib/auth';
 import { createRateLimiter } from '@/lib/rate-limit';
+import { getPublicSiteInfo } from '@/lib/site-url';
 
 /**
  * Nhận một lượt đếm từ web công khai (xem src/components/AnalyticsBeacon.tsx).
@@ -14,10 +15,40 @@ const overLimit = createRateLimiter(60_000, 60);
 
 const NO_CONTENT = () => new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
 
+function resolveOwnHost(req: Request): string | null {
+  const forwardedHost = req.headers.get('x-forwarded-host')?.split(',')[0]?.trim();
+  if (forwardedHost) return forwardedHost;
+  const hostHeader = req.headers.get('host')?.trim();
+  if (hostHeader) return hostHeader;
+  const site = getPublicSiteInfo();
+  if (site.siteUrl) {
+    try {
+      return new URL(site.siteUrl).host;
+    } catch {
+      // ignore
+    }
+  }
+  try {
+    return new URL(req.url).host;
+  } catch {
+    return null;
+  }
+}
+
 export async function POST(req: Request) {
   // Chỉ nhận từ chính web này.
   const fetchSite = req.headers.get('sec-fetch-site');
   if (fetchSite && fetchSite !== 'same-origin') return NO_CONTENT();
+
+  const ownHost = resolveOwnHost(req);
+  const origin = req.headers.get('origin');
+  if (origin && ownHost) {
+    try {
+      if (new URL(origin).host.toLowerCase() !== ownHost.toLowerCase()) return NO_CONTENT();
+    } catch {
+      return NO_CONTENT();
+    }
+  }
 
   const userAgent = req.headers.get('user-agent');
   // Người quản trị đang đăng nhập và máy tìm kiếm không tính.
@@ -37,13 +68,6 @@ export async function POST(req: Request) {
 
   const event = parseAnalyticsEvent(raw);
   if (!event) return NO_CONTENT();
-
-  let ownHost: string | null = null;
-  try {
-    ownHost = new URL(req.url).host;
-  } catch {
-    ownHost = req.headers.get('host');
-  }
 
   try {
     await recordAnalytics(incrementsForEvent(event, { userAgent, ownHost }));

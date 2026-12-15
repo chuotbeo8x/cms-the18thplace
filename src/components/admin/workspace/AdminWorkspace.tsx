@@ -59,6 +59,9 @@ export function AdminWorkspaceProvider({ viewer, children }: { viewer: AdminView
     unsavedRef.current = unsavedKeys;
   }, [unsavedKeys]);
 
+  const reloadSeqRef = useRef(0);
+  const leavePromiseRef = useRef<Promise<boolean> | null>(null);
+
   const handleLoadError = useCallback(
     (err: unknown) => {
       // Hết phiên đăng nhập: tải lại trang để hiện màn hình đăng nhập.
@@ -72,29 +75,32 @@ export function AdminWorkspaceProvider({ viewer, children }: { viewer: AdminView
   );
 
   const reload = useCallback(async () => {
+    const seq = ++reloadSeqRef.current;
     setLoading(true);
     setError(null);
     try {
-      setData(await adminFetch<AdminStatePayload>('/api/admin/state'));
+      const payload = await adminFetch<AdminStatePayload>('/api/admin/state');
+      if (seq === reloadSeqRef.current) setData(payload);
     } catch (err) {
-      handleLoadError(err);
+      if (seq === reloadSeqRef.current) handleLoadError(err);
     } finally {
-      setLoading(false);
+      if (seq === reloadSeqRef.current) setLoading(false);
     }
   }, [handleLoadError]);
 
   // Lần tải đầu: chỉ đặt state khi có kết quả, và bỏ qua nếu khung đã đóng.
   useEffect(() => {
     let active = true;
+    const seq = reloadSeqRef.current;
     adminFetch<AdminStatePayload>('/api/admin/state')
       .then((payload) => {
-        if (active) setData(payload);
+        if (active && seq === reloadSeqRef.current) setData(payload);
       })
       .catch((err: unknown) => {
-        if (active) handleLoadError(err);
+        if (active && seq === reloadSeqRef.current) handleLoadError(err);
       })
       .finally(() => {
-        if (active) setLoading(false);
+        if (active && seq === reloadSeqRef.current) setLoading(false);
       });
     return () => {
       active = false;
@@ -117,17 +123,24 @@ export function AdminWorkspaceProvider({ viewer, children }: { viewer: AdminView
 
   const confirmLeave = useCallback(() => {
     if (unsavedRef.current.size === 0) return Promise.resolve(true);
+    if (leavePromiseRef.current) return leavePromiseRef.current;
     setLeavePrompt(true);
-    return new Promise<boolean>((resolve) => {
+    const pending = new Promise<boolean>((resolve) => {
       leaveResolver.current = resolve;
     });
+    leavePromiseRef.current = pending;
+    return pending;
   }, []);
 
   const answerLeave = (ok: boolean) => {
     setLeavePrompt(false);
-    if (ok) setUnsavedKeys(new Set());
+    if (ok) {
+      unsavedRef.current.clear();
+      setUnsavedKeys(new Set());
+    }
     leaveResolver.current?.(ok);
     leaveResolver.current = null;
+    leavePromiseRef.current = null;
   };
 
   // Đóng tab hoặc tải lại trình duyệt khi còn thay đổi: trình duyệt tự hỏi lại.

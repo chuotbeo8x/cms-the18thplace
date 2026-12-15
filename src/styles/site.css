@@ -698,6 +698,68 @@ textarea {
   object-fit: cover;
 }
 
+.room-gallery-more {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 0.75rem;
+}
+
+.room-gallery-more-item {
+  border-radius: var(--theme-radius-md);
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  aspect-ratio: 3 / 2;
+}
+
+.room-gallery-more-item img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.room-video-wrap {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: var(--theme-radius-lg);
+  overflow: hidden;
+  border: 1px solid var(--theme-border);
+  background: var(--theme-surface);
+}
+
+.room-video-wrap iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+.turnstile-widget-slot {
+  min-height: 65px;
+}
+
+.error-boundary-page {
+  min-height: 68vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 1rem;
+  padding: 3rem 1.25rem;
+  max-width: 560px;
+  margin-inline: auto;
+}
+
+.error-boundary-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+}
+
 .booking-panel {
   position: sticky;
   top: 90px;

@@ -40,6 +40,50 @@ export function findEmptyMessages(messages, prefix = '') {
 }
 
 /**
+ * Trả về tập biến placeholder dạng `{name}` trong một chuỗi (trừ phần ICU thoát dấu nháy).
+ * @param {string} text
+ * @returns {string[]}
+ */
+export function extractPlaceholders(text) {
+  const vars = new Set();
+  const re = /\{([a-zA-Z0-9_]+)(?:,[^}]*)?\}/g;
+  let match;
+  while ((match = re.exec(text)) !== null) {
+    vars.add(match[1]);
+  }
+  return [...vars].sort();
+}
+
+/**
+ * So placeholder `{name}` giữa các key dùng chung ở hai bản dịch.
+ * @param {unknown} base
+ * @param {unknown} other
+ * @returns {Array<{ key: string; baseVars: string[]; otherVars: string[] }>}
+ */
+export function comparePlaceholders(base, other) {
+  const flattenPairs = (obj, prefix = '', out = {}) => {
+    if (obj !== null && typeof obj === 'object' && !Array.isArray(obj)) {
+      for (const [k, v] of Object.entries(obj)) flattenPairs(v, prefix ? `${prefix}.${k}` : k, out);
+    } else if (typeof obj === 'string' && prefix) {
+      out[prefix] = obj;
+    }
+    return out;
+  };
+  const baseMap = flattenPairs(base);
+  const otherMap = flattenPairs(other);
+  const mismatches = [];
+  for (const [key, baseText] of Object.entries(baseMap)) {
+    if (!(key in otherMap)) continue;
+    const baseVars = extractPlaceholders(baseText);
+    const otherVars = extractPlaceholders(otherMap[key]);
+    if (baseVars.join(',') !== otherVars.join(',')) {
+      mismatches.push({ key, baseVars, otherVars });
+    }
+  }
+  return mismatches.sort((a, b) => a.key.localeCompare(b.key));
+}
+
+/**
  * So một bản dịch với bản gốc: key nào thiếu, key nào thừa.
  * @param {unknown} base
  * @param {unknown} other
@@ -71,7 +115,13 @@ export function checkLocales(localesDir = DEFAULT_LOCALES_DIR) {
   if (!existsSync(baseDir)) return [`Thiếu thư mục ngôn ngữ gốc: ${BASE_LOCALE}`];
 
   /** @param {string} locale @param {string} file */
-  const read = (locale, file) => JSON.parse(readFileSync(path.join(localesDir, locale, file), 'utf8'));
+  const readSafe = (locale, file) => {
+    try {
+      return { ok: true, data: JSON.parse(readFileSync(path.join(localesDir, locale, file), 'utf8')) };
+    } catch (err) {
+      return { ok: false, error: err instanceof Error ? err.message : String(err) };
+    }
+  };
   const locales = readdirSync(localesDir)
     .filter((name) => statSync(path.join(localesDir, name)).isDirectory())
     .sort();
@@ -88,12 +138,24 @@ export function checkLocales(localesDir = DEFAULT_LOCALES_DIR) {
       problems.push(`${locale}: thừa file ${file} (tiếng Việt không có)`);
     }
     for (const file of files.filter((name) => baseFiles.includes(name))) {
-      const messages = read(locale, file);
+      const parsed = readSafe(locale, file);
+      if (!parsed.ok) {
+        problems.push(`${locale}/${file}: JSON không hợp lệ (${parsed.error})`);
+        continue;
+      }
+      const messages = parsed.data;
       for (const key of findEmptyMessages(messages)) problems.push(`${locale}/${file}: chữ rỗng ở "${key}"`);
       if (locale === BASE_LOCALE) continue;
-      const { missing, extra } = compareMessageKeys(read(BASE_LOCALE, file), messages);
+      const baseParsed = readSafe(BASE_LOCALE, file);
+      if (!baseParsed.ok) continue;
+      const { missing, extra } = compareMessageKeys(baseParsed.data, messages);
       for (const key of missing) problems.push(`${locale}/${file}: thiếu key "${key}"`);
       for (const key of extra) problems.push(`${locale}/${file}: thừa key "${key}"`);
+      for (const m of comparePlaceholders(baseParsed.data, messages)) {
+        problems.push(
+          `${locale}/${file}: sai biến ở "${m.key}" (${BASE_LOCALE}: ${m.baseVars.join(', ') || 'none'}; ${locale}: ${m.otherVars.join(', ') || 'none'})`,
+        );
+      }
     }
   }
   return problems;

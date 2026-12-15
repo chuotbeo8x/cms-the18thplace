@@ -129,21 +129,76 @@ export function isExternalImage(url: string): boolean {
 /** Khối hiện liên hệ: để trống thì web tự lấy liên hệ ở Thông tin chung. */
 const CONTACT_PROP_KEYS = ['phone', 'email', 'address'] as const;
 
-/** Bỏ liên hệ của web cũ khỏi các khối, để web mới dùng liên hệ của chính nó. */
+function isPrivateContactHref(href: string): boolean {
+  return /^(?:tel:|mailto:)/i.test(href.trim());
+}
+
+function scrubContactLinks(value: unknown): unknown {
+  if (typeof value === 'string') {
+    return isPrivateContactHref(value) ? '' : value;
+  }
+  if (Array.isArray(value)) {
+    return value.map((item) => scrubContactLinks(item));
+  }
+  if (isPlainObject(value)) {
+    const out: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(value)) {
+      out[k] = scrubContactLinks(v);
+    }
+    return out;
+  }
+  return value;
+}
+
+/** Bỏ liên hệ của web cũ khỏi các khối, đầu trang và chân trang, để web mới dùng liên hệ của chính nó. */
 export function stripContactFromDesign(design: ThemeDesign): ThemeDesign {
-  return {
-    ...design,
-    blocks: design.blocks.map((block) => {
-      if (!CONTACT_PROP_KEYS.some((key) => typeof block.props[key] === 'string' && block.props[key] !== '')) {
-        return block;
-      }
-      const props = { ...block.props };
-      for (const key of CONTACT_PROP_KEYS) {
-        if (typeof props[key] === 'string') props[key] = '';
-      }
-      return { ...block, props };
-    }),
-  };
+  const blocks = design.blocks.map((block) => {
+    const scrubbedProps = scrubContactLinks(block.props) as Record<string, unknown>;
+    for (const key of CONTACT_PROP_KEYS) {
+      if (typeof scrubbedProps[key] === 'string') scrubbedProps[key] = '';
+    }
+    if (block.type === 'map_embed' && typeof scrubbedProps.embedUrl === 'string') {
+      scrubbedProps.embedUrl = '';
+    }
+    return { ...block, props: scrubbedProps };
+  });
+
+  const next: ThemeDesign = { ...design, blocks };
+  if (design.headerConfig) {
+    next.headerConfig = {
+      ...design.headerConfig,
+      logoUrl: '',
+      announcement: {
+        ...design.headerConfig.announcement,
+        linkHref: isPrivateContactHref(design.headerConfig.announcement.linkHref)
+          ? ''
+          : design.headerConfig.announcement.linkHref,
+      },
+      navItems: design.headerConfig.navItems.filter((item) => !isPrivateContactHref(item.href)),
+      cta: {
+        ...design.headerConfig.cta,
+        href: isPrivateContactHref(design.headerConfig.cta.href) ? '' : design.headerConfig.cta.href,
+      },
+    };
+  }
+  if (design.footerConfig) {
+    next.footerConfig = {
+      ...design.footerConfig,
+      logoUrl: '',
+      socials: { facebook: '', instagram: '', tiktok: '', youtube: '', zalo: '' },
+      columns: design.footerConfig.columns.map((col) => ({
+        ...col,
+        links: col.links.filter((link) => !isPrivateContactHref(link.href)),
+      })),
+      ctaBanner: {
+        ...design.footerConfig.ctaBanner,
+        buttonHref: isPrivateContactHref(design.footerConfig.ctaBanner.buttonHref)
+          ? ''
+          : design.footerConfig.ctaBanner.buttonHref,
+      },
+    };
+  }
+  return next;
 }
 
 export function buildThemePackage(

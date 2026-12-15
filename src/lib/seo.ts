@@ -62,7 +62,8 @@ export function clipText(text: string | null | undefined, max = SEO_DESCRIPTION_
   const plain = text
     .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
-    .replace(/[#>*_`~|-]+/g, ' ')
+    .replace(/(^|\n)\s*[-*]\s+/g, ' ')
+    .replace(/[#>*_`~|]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   if (plain.length <= max) return plain;

@@ -33,7 +33,7 @@ export function ArticlesBlock({
         <div className="container">
           <h2 className="editorial-section-heading">{title}</h2>
           <div className="blk-empty-studio-note" style={{ marginTop: '1rem' }}>
-            Chưa có bài viết đã xuất bản phù hợp{filterCode ? ` cho cơ sở ${filterCode}` : ''}. Hãy xuất bản bài viết tại Tab 2 để hiển thị tại đây.
+            Chưa có bài viết đã xuất bản phù hợp{filterCode ? ` cho cơ sở ${filterCode}` : ''}. Hãy xuất bản bài viết trong mục Bài viết để hiển thị tại đây.
           </div>
         </div>
       </section>

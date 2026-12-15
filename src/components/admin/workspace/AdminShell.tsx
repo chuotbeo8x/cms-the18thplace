@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { BedDouble, ChartColumn, ExternalLink, FileText, Info, LogOut, Menu, Palette, Settings, X } from 'lucide-react';
-import { Button, ButtonLink, EmptyState, cx } from '@/components/admin/ui';
+import { Button, ButtonLink, EmptyState, cx, useAdminErrorMessage, useOptionalToast } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
 import { canOpenSection, firstAllowedSection } from '@/lib/admin-roles';
 import { ADMIN_ROUTES, sectionFromPath, type AdminSection } from '@/lib/admin-state';
@@ -29,6 +29,8 @@ export function AdminShell({ children }: { children: ReactNode }) {
   const tCommon = useTranslations('common');
   const pathname = usePathname();
   const router = useRouter();
+  const toast = useOptionalToast();
+  const errorMessage = useAdminErrorMessage();
   const { viewer, data, confirmLeave } = useAdminWorkspace();
   // Menu trên điện thoại gắn với trang đang mở: đổi trang thì menu tự đóng.
   const [menuPath, setMenuPath] = useState<string | null>(null);
@@ -59,8 +61,11 @@ export function AdminShell({ children }: { children: ReactNode }) {
     setLoggingOut(true);
     try {
       await adminSend('/api/admin/logout', 'POST');
-    } finally {
       router.refresh();
+    } catch (err) {
+      toast?.error(errorMessage(err));
+    } finally {
+      setLoggingOut(false);
     }
   }
 

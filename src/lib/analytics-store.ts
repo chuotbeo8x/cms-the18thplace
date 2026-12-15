@@ -7,6 +7,7 @@ import {
   applyIncrements,
   dayRange,
   emptyDailyAnalytics,
+  FORBIDDEN_ANALYTICS_KEYS,
   parseDailyAnalytics,
   rangeLength,
   shiftDayKey,
@@ -21,6 +22,8 @@ import { getFirestoreDb } from './firebase-admin';
 
 /** Mỗi ngày một tài liệu, mã tài liệu là ngày YYYY-MM-DD theo giờ Việt Nam. */
 export const ANALYTICS_COLLECTION = 'cms_analytics_daily';
+const MAX_DAILY_PAGES = 200;
+const MAX_DAILY_CAMPAIGNS = 100;
 
 // ---------------------------------------------------------------------------
 // Kho trên máy (khi chưa cấu hình Firebase): một tệp JSON cạnh tệp nội dung.
@@ -64,12 +67,24 @@ export async function recordAnalytics(increments: CounterIncrement[], dayKey = a
     const update: Record<string, unknown> = {};
     for (const inc of increments) {
       if ('key' in inc) {
-        const group = (update[inc.field] ??= {}) as Record<string, unknown>;
+        if (FORBIDDEN_ANALYTICS_KEYS.has(inc.key)) continue;
+        let group = update[inc.field] as Record<string, unknown> | undefined;
+        if (!group) {
+          group = Object.create(null) as Record<string, unknown>;
+          update[inc.field] = group;
+        }
         group[inc.key] = FieldValue.increment(1);
       } else {
         update[inc.field] = FieldValue.increment(1);
       }
     }
+    // Chuyển từng map về plain object sau khi kiểm tra key để @google-cloud/firestore nhận đúng PlainObject.
+    for (const field of ['pages', 'campaigns', 'sources', 'devices', 'funnel', 'contacts'] as const) {
+      if (update[field]) {
+        update[field] = Object.assign({}, update[field]);
+      }
+    }
+    if (Object.keys(update).length === 0) return;
     // set + merge nhận tên mục chứa "/" hay "." như một tên, không hiểu thành đường dẫn con.
     await db.collection(ANALYTICS_COLLECTION).doc(dayKey).set(update, { merge: true });
     return;
@@ -77,7 +92,19 @@ export async function recordAnalytics(increments: CounterIncrement[], dayKey = a
 
   const run = fileQueue.then(async () => {
     const data = await readAnalyticsFile();
-    data[dayKey] = applyIncrements(data[dayKey] ?? emptyDailyAnalytics(), increments);
+    const existing = data[dayKey] ?? emptyDailyAnalytics();
+    const filtered = increments.filter((inc) => {
+      if (!('key' in inc)) return true;
+      if (FORBIDDEN_ANALYTICS_KEYS.has(inc.key)) return false;
+      if (inc.field === 'pages') {
+        return Object.hasOwn(existing.pages, inc.key) || Object.keys(existing.pages).length < MAX_DAILY_PAGES;
+      }
+      if (inc.field === 'campaigns') {
+        return Object.hasOwn(existing.campaigns, inc.key) || Object.keys(existing.campaigns).length < MAX_DAILY_CAMPAIGNS;
+      }
+      return true;
+    });
+    data[dayKey] = applyIncrements(existing, filtered);
     const cutoff = shiftDayKey(dayKey, -ANALYTICS_RETENTION_DAYS);
     for (const day of Object.keys(data)) if (day < cutoff) delete data[day];
     await writeAnalyticsFile(data);

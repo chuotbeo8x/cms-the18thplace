@@ -54,9 +54,21 @@ export function buildPageMetadata(input: {
   const brand = input.site.brandName.trim();
   const description = input.description?.trim() || seo.description;
   const image = input.imageUrl || seo.imageUrl;
-  const shareTitle = input.absoluteTitle ?? (input.title ? `${input.title} | ${brand}` : seo.title);
+  const trimmedTitle = input.title?.trim();
+  const brandSuffix = `| ${brand}`;
+  const hasBrandSuffix = Boolean(
+    trimmedTitle && brand && trimmedTitle.toLowerCase().endsWith(brandSuffix.toLowerCase()),
+  );
+  const shareTitle =
+    input.absoluteTitle ??
+    (trimmedTitle ? (hasBrandSuffix ? trimmedTitle : `${trimmedTitle} | ${brand}`) : seo.title);
+  const resolvedTitle = input.absoluteTitle
+    ? { absolute: input.absoluteTitle }
+    : hasBrandSuffix && trimmedTitle
+      ? { absolute: trimmedTitle }
+      : trimmedTitle;
   return {
-    title: input.absoluteTitle ? { absolute: input.absoluteTitle } : input.title,
+    title: resolvedTitle,
     description,
     alternates: { canonical: input.path },
     robots: input.noIndex ? { index: false, follow: false } : undefined,

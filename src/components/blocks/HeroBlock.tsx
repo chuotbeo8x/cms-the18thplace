@@ -181,9 +181,9 @@ export function HeroBlock({
       >
         <div className={`editorial-hero-copy${align === 'center' ? ' is-centered' : ''}`}>
           {badge && <span className="editorial-hero-badge">{badge}</span>}
-          <span className="mask-line">
+          <div className="mask-line">
             <h1 className="editorial-hero-headline">{title}</h1>
-          </span>
+          </div>
           {subtitle && <p className="editorial-hero-subline">{subtitle}</p>}
 
           {(primaryText || secondaryText) && (

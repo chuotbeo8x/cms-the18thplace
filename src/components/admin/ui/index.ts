@@ -23,5 +23,5 @@ export { Menu, type MenuItem } from './Menu';
 export { Disclosure } from './Disclosure';
 export { Callout, FormGrid, FormSection, PageHeader, Panel, type CalloutTone } from './Panel';
 export { EmptyState, ErrorState, QueryState, Skeleton } from './QueryState';
-export { ToastProvider, useToast, type ToastInput } from './Toast';
+export { ToastProvider, useOptionalToast, useToast, type ToastInput } from './Toast';
 export { useAdminErrorMessage } from './use-admin-error';

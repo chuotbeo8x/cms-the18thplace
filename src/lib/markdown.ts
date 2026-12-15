@@ -68,15 +68,11 @@ export function parseSafeMarkdown(markdown: string): MarkdownBlock[] {
       continue;
     }
 
-    if (raw.startsWith('### ')) {
-      blocks.push({ type: 'h3', segments: parseInlineSegments(raw.slice(4).trim()) });
-      i++;
-      continue;
-    }
-
-    if (raw.startsWith('## ') || raw.startsWith('# ')) {
-      const text = raw.startsWith('## ') ? raw.slice(3).trim() : raw.slice(2).trim();
-      blocks.push({ type: 'h2', segments: parseInlineSegments(text) });
+    const headingMatch = /^(#{1,6})\s+(.+)$/.exec(raw);
+    if (headingMatch) {
+      const level = headingMatch[1].length;
+      const text = headingMatch[2].trim();
+      blocks.push({ type: level <= 2 ? 'h2' : 'h3', segments: parseInlineSegments(text) });
       i++;
       continue;
     }
@@ -115,7 +111,7 @@ export function parseSafeMarkdown(markdown: string): MarkdownBlock[] {
     while (
       i < lines.length &&
       lines[i].trim() !== '' &&
-      !lines[i].trim().startsWith('#') &&
+      !/^#{1,6}\s+/.test(lines[i].trim()) &&
       !lines[i].trim().startsWith('> ') &&
       !/^[-*]\s+/.test(lines[i].trim()) &&
       !/^\d+\.\s+/.test(lines[i].trim()) &&
@@ -126,6 +122,9 @@ export function parseSafeMarkdown(markdown: string): MarkdownBlock[] {
     }
     if (paraLines.length > 0) {
       blocks.push({ type: 'p', segments: parseInlineSegments(paraLines.join(' ')) });
+    } else {
+      blocks.push({ type: 'p', segments: parseInlineSegments(raw) });
+      i++;
     }
   }
 

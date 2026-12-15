@@ -197,4 +197,13 @@ describe('Lưu nút nhắn nhanh', () => {
     expect(saved.quickContact?.messengerPage).toBe('songhong.stay');
     expect(JSON.stringify(designFromSite(saved))).not.toContain('songhong.stay');
   });
+
+  it('nhận tên trang Facebook có dấu gạch ngang, dạng /pages/, bỏ tiền tố hệ thống và nhận zalo.me/s/', () => {
+    expect(parseMessengerPage('https://www.facebook.com/the-18th-place')).toBe('the-18th-place');
+    expect(parseMessengerPage('https://facebook.com/pages/The-18th/1234567890')).toBe('1234567890');
+    expect(parseMessengerPage('https://facebook.com/sharer/sharer.php')).toBe('');
+    expect(parseMessengerPage('https://facebook.com/groups/hanoi')).toBe('');
+    expect(parseZaloOaUrl('https://zalo.me/s/4048912345')).toBe('https://zalo.me/s/4048912345');
+    expect(parseZaloOaUrl('https://oa.zalo.me/the18th_oa')).toBe('https://zalo.me/the18th_oa');
+  });
 });

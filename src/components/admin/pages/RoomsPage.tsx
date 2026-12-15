@@ -24,7 +24,7 @@ import {
 } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
 import { formatCurrency } from '@/lib/format';
-import type { MergedSpace } from '@/lib/types';
+import type { MergedSpace, RoomEditorialProfile } from '@/lib/types';
 import { EditedBy } from './EditedBy';
 import { useAdminWorkspace, useUnsavedChanges } from '../workspace/AdminWorkspace';
 
@@ -44,19 +44,20 @@ interface RoomForm {
 
 const DEFAULT_SORT_ORDER = 100;
 
-function formFromSpace(space: MergedSpace): RoomForm {
+function formFromSpace(space: MergedSpace, profileOverride?: RoomEditorialProfile | null): RoomForm {
+  const editorial = profileOverride ?? space.editorial;
   return {
-    customTitle: space.editorial?.customTitle ?? '',
-    slug: space.editorial?.slug ?? '',
-    subtitle: space.editorial?.subtitle ?? '',
-    editorialMarkdown: space.editorial?.editorialMarkdown ?? space.description ?? '',
-    highlightsText: (space.editorial?.highlights ?? []).join('\n'),
-    galleryUrls: space.editorial?.galleryUrls ?? space.galleryUrls,
-    videoUrl: space.editorial?.videoUrl ?? '',
-    seoTitle: space.editorial?.seoTitle ?? '',
-    seoDescription: space.editorial?.seoDescription ?? '',
-    featured: space.editorial?.featured ?? false,
-    sortOrder: String(space.editorial?.sortOrder ?? DEFAULT_SORT_ORDER),
+    customTitle: editorial?.customTitle ?? '',
+    slug: editorial?.slug ?? '',
+    subtitle: editorial?.subtitle ?? '',
+    editorialMarkdown: editorial?.editorialMarkdown ?? space.description ?? '',
+    highlightsText: (editorial?.highlights ?? []).join('\n'),
+    galleryUrls: editorial?.galleryUrls ?? space.galleryUrls,
+    videoUrl: editorial?.videoUrl ?? '',
+    seoTitle: editorial?.seoTitle ?? '',
+    seoDescription: editorial?.seoDescription ?? '',
+    featured: editorial?.featured ?? false,
+    sortOrder: String(editorial?.sortOrder ?? DEFAULT_SORT_ORDER),
   };
 }
 
@@ -78,6 +79,12 @@ export function RoomsPage() {
   async function selectRoom(id: string) {
     if (id === selected?.id) return;
     if (await confirmLeave()) setSelectedId(id);
+  }
+
+  async function handleReload() {
+    if (!(await confirmLeave())) return;
+    if (selected && !selectedId) setSelectedId(selected.id);
+    await reload();
   }
 
   const items = spaces.map((space) => ({
@@ -110,7 +117,7 @@ export function RoomsPage() {
             variant="secondary"
             loading={loading && Boolean(data)}
             icon={<RefreshCw size={16} aria-hidden="true" />}
-            onClick={() => void reload()}
+            onClick={() => void handleReload()}
           >
             {t('reload')}
           </Button>
@@ -131,7 +138,9 @@ export function RoomsPage() {
           onSelect={(id) => void selectRoom(id)}
           listLabel={t('listLabel')}
         >
-          {selected ? <RoomEditor key={selected.id} space={selected} /> : null}
+          {selected ? (
+            <RoomEditor key={selected.id} space={selected} onPinSelection={() => setSelectedId(selected.id)} />
+          ) : null}
           {data && data.catalog.archivedProfiles.length > 0 ? (
             <p className="admin-footnote">{t('archivedNote', { count: data.catalog.archivedProfiles.length })}</p>
           ) : null}
@@ -141,7 +150,7 @@ export function RoomsPage() {
   );
 }
 
-function RoomEditor({ space }: { space: MergedSpace }) {
+function RoomEditor({ space, onPinSelection }: { space: MergedSpace; onPinSelection: () => void }) {
   const t = useTranslations('admin.rooms');
   const tCommon = useTranslations('common');
   const toast = useToast();
@@ -159,21 +168,30 @@ function RoomEditor({ space }: { space: MergedSpace }) {
     event.preventDefault();
     setSaving(true);
     try {
-      await adminSend(`/api/admin/rooms/${encodeURIComponent(space.id)}`, 'PUT', {
-        customTitle: form.customTitle,
-        slug: form.slug,
-        subtitle: form.subtitle,
-        editorialMarkdown: form.editorialMarkdown,
-        highlights: splitLines(form.highlightsText),
-        galleryUrls: form.galleryUrls,
-        videoUrl: form.videoUrl,
-        seoTitle: form.seoTitle,
-        seoDescription: form.seoDescription,
-        featured: form.featured,
-        sortOrder: Number(form.sortOrder) || DEFAULT_SORT_ORDER,
-      });
-      setSaved(form);
-      toast.success(t('saved', { name: space.displayName }));
+      const parsedOrder = Number(form.sortOrder);
+      const sortOrder = form.sortOrder.trim() !== '' && Number.isFinite(parsedOrder) ? parsedOrder : DEFAULT_SORT_ORDER;
+      const result = await adminSend<{ profile: RoomEditorialProfile }>(
+        `/api/admin/rooms/${encodeURIComponent(space.id)}`,
+        'PUT',
+        {
+          customTitle: form.customTitle,
+          slug: form.slug,
+          subtitle: form.subtitle,
+          editorialMarkdown: form.editorialMarkdown,
+          highlights: splitLines(form.highlightsText),
+          galleryUrls: form.galleryUrls,
+          videoUrl: form.videoUrl,
+          seoTitle: form.seoTitle,
+          seoDescription: form.seoDescription,
+          featured: form.featured,
+          sortOrder,
+        },
+      );
+      const synced = formFromSpace(space, result.profile);
+      setSaved(synced);
+      setForm(synced);
+      onPinSelection();
+      toast.success(t('saved', { name: result.profile.customTitle || space.displayName }));
       await reload();
     } catch (err) {
       toast.error(errorMessage(err));

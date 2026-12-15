@@ -115,7 +115,7 @@ export default async function ArticleDetailPage({
           {attachedSpaces.length > 0 && (
             <section style={{ marginTop: '3rem', paddingTop: '2rem', borderTop: '1px solid var(--theme-border)' }}>
               <h2 className="section-title" style={{ fontSize: '1.45rem', marginBottom: '1.25rem' }}>
-                Phòng thực tế từ LOM được nhắc đến trong bài
+                Phòng được nhắc đến trong bài
               </h2>
               <div className="cards-grid is-rooms">
                 {attachedSpaces.map((space) => (
@@ -131,6 +131,7 @@ export default async function ArticleDetailPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
+        activePath="/bai-viet"
       />
     </ThemeShell>
   );

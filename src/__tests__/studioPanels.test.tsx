@@ -44,7 +44,7 @@ function hasText(messages: unknown, path: string): boolean {
 
 /** Vẽ ra HTML; thiếu chữ trong file ngôn ngữ thì báo lỗi ngay thay vì in ra tên key. */
 function render(node: ReactNode, locale: 'vi' | 'en' = 'vi') {
-  const messages = locale === 'vi' ? { ...viCommon, admin: viAdmin } : { ...enCommon, admin: enAdmin };
+  const messages = locale === 'vi' ? { common: viCommon, admin: viAdmin } : { common: enCommon, admin: enAdmin };
   return renderToStaticMarkup(
     <NextIntlClientProvider
       locale={locale}

@@ -6,11 +6,17 @@ runConfig:
   memoryMiB: 512
 
 env:
+  - variable: SITE_URL
+    value: ""
   - variable: LOM_API_BASE
     value: ""
   - variable: LOM_LOCATION_CODE
     value: ""
+  - variable: LOM_PROXY_SECRET
+    secret: LOM_PROXY_SECRET
   - variable: CMS_DEMO_LOM_SNAPSHOT
+    value: "false"
+  - variable: TRUST_CLOUDFLARE_IP
     value: "false"
   - variable: FIREBASE_USE_ADC
     value: "true"

@@ -1,4 +1,5 @@
 import { isValidIpAddress } from './api-utils';
+import { isValidIsoDate } from './format';
 import type {
   LomAvailabilityResponse,
   LomBookingConfirmation,
@@ -32,6 +33,10 @@ export interface LomClientOptions {
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const LOCKED_LOCATION_CACHE_TTL_MS = 60_000;
 const lockedLocationIdCache = new Map<string, { locationId: string; expiresAt: number }>();
+const LOM_FETCH_TIMEOUT_MS = 10_000;
+const MAX_STAY_NIGHTS = 90;
+const MAX_CALENDAR_DAYS = 180;
+const MAX_DEMO_IDEMPOTENCY_ENTRIES = 500;
 
 export const DEMO_LOCATION_HN_ID = '11111111-1111-4111-8111-111111111101';
 export const DEMO_LOCATION_DL_ID = '11111111-1111-4111-8111-111111111102';
@@ -58,7 +63,10 @@ function resolveClientConfig(options?: LomClientOptions) {
   const apiBase = rawBase.trim().replace(/\/+$/, '');
   const defaultLocationCode = getLockedLocationCode(options);
   const allowDemo =
-    options?.allowDemoFallback ?? process.env.CMS_DEMO_LOM_SNAPSHOT !== 'false';
+    options?.allowDemoFallback ??
+    (process.env.NODE_ENV === 'production'
+      ? process.env.CMS_DEMO_LOM_SNAPSHOT === 'true'
+      : process.env.CMS_DEMO_LOM_SNAPSHOT !== 'false');
   const proxySecret = (options?.proxySecret ?? process.env.LOM_PROXY_SECRET ?? '').trim();
   const clientIp =
     options?.clientIp && isValidIpAddress(options.clientIp) ? options.clientIp.trim() : null;
@@ -69,6 +77,26 @@ function addDaysIso(baseIso: string, days: number): string {
   const [y, m, d] = baseIso.split('-').map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d + days));
   return dt.toISOString().slice(0, 10);
+}
+
+function assertValidDateRange(
+  from: string,
+  to: string,
+  maxDays: number,
+  code = 'invalid_date_range',
+): number {
+  if (!isValidIsoDate(from) || !isValidIsoDate(to)) {
+    throw new LomGatewayError(code, 400, 'Định dạng ngày không hợp lệ (YYYY-MM-DD).');
+  }
+  const nights = Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
+  if (!Number.isFinite(nights) || nights < 1 || nights > maxDays) {
+    throw new LomGatewayError(
+      code,
+      400,
+      `Khoảng ngày không hợp lệ (tối thiểu 1 ngày và tối đa ${maxDays} ngày).`,
+    );
+  }
+  return nights;
 }
 
 function todayIsoInTz(tz = 'Asia/Ho_Chi_Minh'): string {
@@ -421,12 +449,18 @@ async function fetchLomJson<T>(
 
   let response: Response;
   try {
+    const timeoutSignal = AbortSignal.timeout(LOM_FETCH_TIMEOUT_MS);
+    const signal = init?.signal ? AbortSignal.any([init.signal, timeoutSignal]) : timeoutSignal;
     response = await fetch(url, {
       ...init,
       headers: reqHeaders,
       cache: 'no-store',
+      signal,
     });
-  } catch {
+  } catch (err) {
+    if (err instanceof Error && err.name === 'TimeoutError') {
+      throw new LomGatewayError('lom_timeout', 504, 'Cổng đặt phòng LOM phản hồi quá chậm.');
+    }
     throw new LomGatewayError('lom_unreachable', 503, 'Không thể kết nối tới cổng đặt phòng LOM.');
   }
 
@@ -550,6 +584,7 @@ export async function fetchLomSpaceCalendar(
   if (!UUID_RE.test(params.locationId) || !UUID_RE.test(params.spaceId)) {
     throw new LomGatewayError('invalid_space_id', 400, 'Mã cơ sở hoặc mã phòng không hợp lệ.');
   }
+  assertValidDateRange(params.from, params.to, MAX_CALENDAR_DAYS, 'invalid_calendar_request');
   await assertAllowedLocationId(params.locationId, options);
 
   if (cfg.apiBase) {
@@ -567,7 +602,7 @@ export async function fetchLomSpaceCalendar(
   const unavailableDates: string[] = [];
   if (params.spaceId === DEMO_SPACE_HN_101_ID) {
     let cursor = params.from;
-    for (let i = 0; i < 90 && cursor < params.to; i++) {
+    for (let i = 0; i < MAX_CALENDAR_DAYS && cursor < params.to; i++) {
       if (booked.has(cursor)) unavailableDates.push(cursor);
       cursor = addDaysIso(cursor, 1);
     }
@@ -588,6 +623,7 @@ export async function fetchLomAvailability(
   options?: LomClientOptions,
 ): Promise<LomAvailabilityResponse> {
   const cfg = resolveClientConfig(options);
+  const stayNights = assertValidDateRange(params.checkIn, params.checkOut, MAX_STAY_NIGHTS, 'invalid_availability_request');
   await assertAllowedLocationId(params.locationId, options);
 
   if (cfg.apiBase) {
@@ -608,10 +644,6 @@ export async function fetchLomAvailability(
   const catalog = buildDemoCatalog(null, params.locationId, null);
   const loc = catalog.locations[0];
   const booked = demoUnavailableDates();
-  const stayNights = Math.max(
-    1,
-    Math.round((Date.parse(`${params.checkOut}T00:00:00Z`) - Date.parse(`${params.checkIn}T00:00:00Z`)) / 86_400_000),
-  );
   const stayDates = Array.from({ length: stayNights }, (_, i) => addDaysIso(params.checkIn, i));
 
   const spaces = loc.spaces
@@ -665,6 +697,7 @@ export async function quoteLomBooking(
   options?: LomClientOptions,
 ): Promise<{ quote: LomQuoteResult }> {
   const cfg = resolveClientConfig(options);
+  assertValidDateRange(input.checkIn, input.checkOut, MAX_STAY_NIGHTS, 'invalid_booking_request');
   await assertAllowedLocationId(input.locationId, options);
 
   if (cfg.apiBase) {
@@ -709,6 +742,7 @@ export async function createLomBooking(
   options?: LomClientOptions,
 ): Promise<{ booking: LomBookingConfirmation }> {
   const cfg = resolveClientConfig(options);
+  const stayNights = assertValidDateRange(input.checkIn, input.checkOut, MAX_STAY_NIGHTS, 'invalid_booking_request');
   await assertAllowedLocationId(input.locationId, options);
 
   if (cfg.apiBase) {
@@ -739,10 +773,6 @@ export async function createLomBooking(
   }
 
   const booked = demoUnavailableDates();
-  const stayNights = Math.max(
-    1,
-    Math.round((Date.parse(`${input.checkOut}T00:00:00Z`) - Date.parse(`${input.checkIn}T00:00:00Z`)) / 86_400_000),
-  );
   const hasOverlap =
     selected.some((sp) => sp.id === DEMO_SPACE_HN_101_ID) &&
     Array.from({ length: stayNights }, (_, i) => addDaysIso(input.checkIn, i)).some((d) => booked.has(d));
@@ -786,6 +816,12 @@ export async function createLomBooking(
     voucherCode: quote.voucherCode,
     appliedRules: quote.appliedRules,
   };
+  if (demoBookingsByIdempotency.size >= MAX_DEMO_IDEMPOTENCY_ENTRIES) {
+    const oldestKey = demoBookingsByIdempotency.keys().next().value;
+    if (oldestKey !== undefined) {
+      demoBookingsByIdempotency.delete(oldestKey);
+    }
+  }
   demoBookingsByIdempotency.set(idempotencyKey, confirmation);
   return { booking: confirmation };
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { QuickContactSection } from '@/components/admin/pages/QuickContactSection';
@@ -9,25 +9,50 @@ import viAdmin from '@/locales/vi/admin.json';
 import viCommon from '@/locales/vi/common.json';
 import viStorefront from '@/locales/vi/storefront.json';
 
+let mockSearch = '';
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/',
+  useSearchParams: () => new URLSearchParams(mockSearch),
+}));
+
 function settings(overrides: Partial<QuickContactSettings> = {}): QuickContactSettings {
   return { ...DEFAULT_QUICK_CONTACT, channels: { ...DEFAULT_QUICK_CONTACT.channels }, enabled: true, ...overrides };
 }
 
 function renderSection(value: QuickContactSettings, contactPhone: string, showErrors = false) {
   return renderToStaticMarkup(
-    <NextIntlClientProvider locale="vi" messages={{ ...viCommon, admin: viAdmin }} timeZone="Asia/Ho_Chi_Minh">
+    <NextIntlClientProvider
+      locale="vi"
+      messages={{ common: viCommon, admin: viAdmin }}
+      timeZone="Asia/Ho_Chi_Minh"
+      onError={(err) => {
+        throw err;
+      }}
+    >
       <QuickContactSection settings={value} contactPhone={contactPhone} onChange={() => {}} showErrors={showErrors} />
     </NextIntlClientProvider>,
   );
 }
 
-function renderButton(value: QuickContactSettings, contactPhone: string) {
+function renderButton(value: QuickContactSettings, contactPhone: string, query = '') {
+  mockSearch = query;
   const contact = resolveQuickContact({ contactPhone, quickContact: value })!;
-  return renderToStaticMarkup(
-    <NextIntlClientProvider locale="vi" messages={{ storefront: viStorefront }} timeZone="Asia/Ho_Chi_Minh">
-      <QuickContactButton contact={contact} brandName="The 18th Place" />
-    </NextIntlClientProvider>,
-  );
+  try {
+    return renderToStaticMarkup(
+      <NextIntlClientProvider
+        locale="vi"
+        messages={{ storefront: viStorefront }}
+        timeZone="Asia/Ho_Chi_Minh"
+        onError={(err) => {
+          throw err;
+        }}
+      >
+        <QuickContactButton contact={contact} brandName="The 18th Place" />
+      </NextIntlClientProvider>,
+    );
+  } finally {
+    mockSearch = '';
+  }
 }
 
 describe('Phần Nút nhắn nhanh ở Thông tin chung', () => {
@@ -65,5 +90,10 @@ describe('Nút nhắn nhanh trên web', () => {
     );
     expect(html).toContain('href="tel:0912345678"');
     expect(html).toContain('aria-label="Gọi điện"');
+  });
+
+  it('ẩn nút khi đang ở chế độ xem trước (?preview=draft)', () => {
+    const html = renderButton(settings(), '0912345678', 'preview=draft');
+    expect(html).toBe('');
   });
 });

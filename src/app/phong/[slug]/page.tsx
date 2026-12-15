@@ -8,11 +8,12 @@ import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import { sanitizeVideoEmbedUrl } from '@/lib/blocks/schema';
 import {
   resolveEffectiveFooterConfig,
   resolveEffectiveHeaderConfig,
 } from '@/lib/chrome-config';
-import { formatCurrency, formatWeekendDays, translateSpaceType } from '@/lib/format';
+import { formatCurrency, formatWeekendDays, todayIsoInTz, translateSpaceType } from '@/lib/format';
 import { loadStorefrontData } from '@/lib/page-data';
 import { buildPageMetadata } from '@/lib/page-metadata';
 import { buildRoomJsonLd, clipText } from '@/lib/seo';
@@ -21,11 +22,12 @@ import type { MergedSpace } from '@/lib/types';
 
 export const dynamic = 'force-dynamic';
 
-/** Mô tả của phòng: ô mô tả Google, không có thì phụ đề, rồi mô tả từ LOM. */
+/** Mô tả của phòng: ô mô tả Google, không có thì phụ đề, nội dung giới thiệu, rồi mô tả gốc. */
 function roomDescription(space: MergedSpace): string {
   return (
     space.editorial?.seoDescription?.trim() ||
     space.editorial?.subtitle?.trim() ||
+    clipText(space.editorial?.editorialMarkdown) ||
     clipText(space.description)
   );
 }
@@ -47,7 +49,7 @@ export async function generateMetadata({
     path: `/phong/${space.slug}`,
     title: space.editorial?.seoTitle?.trim() || space.displayName,
     description: roomDescription(space),
-    imageUrl: space.galleryUrls[0],
+    imageUrl: space.hasOwnImages === false ? undefined : space.galleryUrls[0],
   });
 }
 
@@ -80,6 +82,8 @@ export default async function RoomDetailPage({
   const headerConfig = resolveEffectiveHeaderConfig(initialLoad.cmsState.siteConfig);
   const footerConfig = resolveEffectiveFooterConfig(initialLoad.cmsState.siteConfig);
   const extraImages = space.galleryUrls.slice(1, 3);
+  const moreImages = space.galleryUrls.slice(3);
+  const safeVideoUrl = space.editorial?.videoUrl ? sanitizeVideoEmbedUrl(space.editorial.videoUrl) : '';
   const initialGuestsNum = sp.guests ? Number(sp.guests) : undefined;
 
   return (
@@ -141,9 +145,19 @@ export default async function RoomDetailPage({
               )}
             </div>
 
+            {moreImages.length > 0 && (
+              <div className="room-gallery-more">
+                {moreImages.map((imgUrl, idx) => (
+                  <div key={`${imgUrl}-more-${idx}`} className="room-gallery-more-item">
+                    <img src={imgUrl} alt={`${space.displayName} — ảnh ${idx + 4}`} />
+                  </div>
+                ))}
+              </div>
+            )}
+
             <div className="search-panel" style={{ padding: '1.25rem' }}>
               <h2 className="card-title" style={{ marginBottom: '0.9rem' }}>
-                Thông số & Chính sách giá chuẩn từ LOM
+                Thông số & Chính sách giá
               </h2>
               <div className="readonly-spec-grid tabular-nums" style={{ marginBottom: 0, background: 'var(--theme-bg)', borderColor: 'var(--theme-border)' }}>
                 <div>
@@ -198,6 +212,23 @@ export default async function RoomDetailPage({
               )}
             </div>
 
+            {safeVideoUrl && (
+              <div>
+                <h2 className="card-title" style={{ marginBottom: '0.65rem' }}>
+                  Video giới thiệu không gian
+                </h2>
+                <div className="room-video-wrap">
+                  <iframe
+                    src={safeVideoUrl}
+                    title={`Video giới thiệu ${space.displayName}`}
+                    loading="lazy"
+                    allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                </div>
+              </div>
+            )}
+
             {(space.editorial?.highlights?.length || space.amenities.length > 0) && (
               <div>
                 <h2 className="card-title" style={{ marginBottom: '0.65rem' }}>
@@ -222,6 +253,7 @@ export default async function RoomDetailPage({
               initialGuestsNum && Number.isFinite(initialGuestsNum) ? initialGuestsNum : undefined
             }
             initialVoucher={sp.voucher}
+            todayIso={todayIsoInTz(space.timezone || 'Asia/Ho_Chi_Minh')}
           />
         </div>
       </main>
@@ -230,6 +262,7 @@ export default async function RoomDetailPage({
         siteConfig={initialLoad.cmsState.siteConfig}
         locations={initialLoad.catalog.locations}
         footerConfig={footerConfig}
+        activePath="/phong"
       />
     </ThemeShell>
   );

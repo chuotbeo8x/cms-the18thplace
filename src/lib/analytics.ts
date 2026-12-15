@@ -109,6 +109,7 @@ export function isAnalyticsRange(value: unknown): value is AnalyticsRange {
 const SLUG_RE = /^[a-z0-9][a-z0-9-]{0,99}$/;
 const CODE_RE = /^[a-z0-9][a-z0-9_-]{0,39}$/;
 const TAG_RE = /^[a-z0-9][a-z0-9._-]{0,39}$/;
+export const FORBIDDEN_ANALYTICS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
 /**
  * Chỉ nhận đường dẫn của các trang công khai, đưa về một dạng chuẩn
@@ -127,6 +128,7 @@ export function normalizeTrackedPath(raw: unknown): string | null {
   const parts = pathname.split('/').filter(Boolean);
   if (parts.length !== 2) return null;
   const [section, slug] = parts;
+  if (FORBIDDEN_ANALYTICS_KEYS.has(slug)) return null;
   if ((section === 'phong' || section === 'bai-viet') && SLUG_RE.test(slug)) return `/${section}/${slug}`;
   if (section === 'co-so' && CODE_RE.test(slug)) return `/co-so/${slug}`;
   return null;
@@ -136,7 +138,8 @@ export function normalizeTrackedPath(raw: unknown): string | null {
 export function sanitizeTag(raw: unknown): string | undefined {
   if (typeof raw !== 'string') return undefined;
   const value = raw.trim().toLowerCase().replace(/\s+/g, '-');
-  return TAG_RE.test(value) ? value : undefined;
+  if (!TAG_RE.test(value) || FORBIDDEN_ANALYTICS_KEYS.has(value)) return undefined;
+  return value;
 }
 
 function sanitizeReferrer(raw: unknown): string | undefined {
@@ -199,11 +202,11 @@ export function classifyDevice(userAgent: string | null | undefined): DeviceKind
 }
 
 function sourceFromTag(tag: string): TrafficSource | null {
-  if (/^(google|gg|adwords|gads)/.test(tag)) return 'google';
-  if (/^(facebook|fb|meta|messenger)/.test(tag)) return 'facebook';
-  if (/^(zalo|za)/.test(tag)) return 'zalo';
-  if (/^(instagram|ig)/.test(tag)) return 'instagram';
-  if (/^(tiktok|tt)/.test(tag)) return 'tiktok';
+  if (/^(google|gg|adwords|gads)(?:$|[._-])/.test(tag)) return 'google';
+  if (/^(facebook|fb|meta|messenger)(?:$|[._-])/.test(tag)) return 'facebook';
+  if (/^(zalo|za)(?:$|[._-])/.test(tag)) return 'zalo';
+  if (/^(instagram|ig)(?:$|[._-])/.test(tag)) return 'instagram';
+  if (/^(tiktok|tt)(?:$|[._-])/.test(tag)) return 'tiktok';
   return null;
 }
 
@@ -212,7 +215,7 @@ function hostMatches(host: string, domains: string[]): boolean {
 }
 
 function sourceFromHost(host: string): TrafficSource | null {
-  if (/(^|\.)google\.[a-z.]+$/.test(host) || host === 'com.google.android.googlequicksearchbox') return 'google';
+  if (/(^|\.)google\.(com|com\.vn|vn|co\.[a-z]{2}|[a-z]{2})$/.test(host) || host === 'com.google.android.googlequicksearchbox') return 'google';
   if (hostMatches(host, ['facebook.com', 'fb.com', 'fb.me', 'messenger.com', 'm.me']) || host === 'com.facebook.katana') return 'facebook';
   if (hostMatches(host, ['zalo.me', 'zaloapp.com', 'zalo.vn']) || host === 'com.zing.zalo') return 'zalo';
   if (hostMatches(host, ['instagram.com']) || host === 'com.instagram.android') return 'instagram';
@@ -331,8 +334,10 @@ export function applyIncrements(day: DailyAnalytics, increments: CounterIncremen
   };
   for (const inc of increments) {
     if ('key' in inc) {
+      if (FORBIDDEN_ANALYTICS_KEYS.has(inc.key)) continue;
       const bucket = next[inc.field] as Record<string, number>;
-      bucket[inc.key] = (bucket[inc.key] ?? 0) + 1;
+      const prev = Object.hasOwn(bucket, inc.key) ? bucket[inc.key] : 0;
+      bucket[inc.key] = prev + 1;
     } else {
       next[inc.field] += 1;
     }
@@ -352,6 +357,7 @@ function toCountMap(value: unknown): Record<string, number> {
   if (!value || typeof value !== 'object') return {};
   const out: Record<string, number> = {};
   for (const [key, count] of Object.entries(value as Record<string, unknown>)) {
+    if (FORBIDDEN_ANALYTICS_KEYS.has(key)) continue;
     const n = toCount(count);
     if (n > 0) out[key] = n;
   }
@@ -408,7 +414,9 @@ function sumMaps(days: DailyAnalytics[], pick: (day: DailyAnalytics) => Record<s
   const out: Record<string, number> = {};
   for (const day of days) {
     for (const [key, count] of Object.entries(pick(day))) {
-      out[key] = (out[key] ?? 0) + (count ?? 0);
+      if (FORBIDDEN_ANALYTICS_KEYS.has(key)) continue;
+      const prev = Object.hasOwn(out, key) ? out[key] : 0;
+      out[key] = prev + (count ?? 0);
     }
   }
   return out;

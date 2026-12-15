@@ -7,6 +7,7 @@ import {
   Badge,
   Button,
   Callout,
+  ChoiceGroup,
   ColorInput,
   ConfirmDialog,
   Disclosure,
@@ -38,6 +39,7 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
   const toast = useToast();
   const [name, setName] = useState('');
   const [color, setColor] = useState('#24453A');
+  const [choice, setChoice] = useState<'a' | 'b'>('a');
   const [enabled, setEnabled] = useState(true);
   const [image, setImage] = useState(SAMPLE_IMAGES[0]);
   const [gallery, setGallery] = useState<string[]>(SAMPLE_IMAGES);
@@ -116,6 +118,15 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
               {(ids) => <ColorInput id={ids.id} describedBy={ids.describedBy} value={color} onValueChange={setColor} />}
             </Field>
           </FormGrid>
+          <ChoiceGroup<'a' | 'b'>
+            label={t('selectLabel')}
+            value={choice}
+            options={[
+              { value: 'a', label: t('optionA') },
+              { value: 'b', label: t('optionB') },
+            ]}
+            onValueChange={setChoice}
+          />
           <Field label={t('textareaLabel')} optional>
             {(ids) => <TextArea id={ids.id} describedBy={ids.describedBy} />}
           </Field>
