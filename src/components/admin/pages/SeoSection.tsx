@@ -55,7 +55,7 @@ export function SeoSection({
   const verificationInvalid = isVerificationInvalid(seo.googleVerification);
 
   const missingImages =
-    (catalog?.spaces.filter((space) => space.galleryUrls.length === 0).length ?? 0) +
+    (catalog?.spaces.filter((space) => space.hasOwnImages === false || space.galleryUrls.length === 0).length ?? 0) +
     (catalog?.posts.filter((post) => post.status === 'published' && !post.coverImageUrl).length ?? 0);
 
   const host = hostOf(status?.siteUrl ?? status?.baseUrl ?? '');

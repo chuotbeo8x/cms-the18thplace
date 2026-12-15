@@ -3,7 +3,14 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowRight, Calendar, User } from 'lucide-react';
-import { formatCurrency } from '@/lib/format';
+import {
+  addDaysIso,
+  formatCurrency,
+  formatIsoDateVi,
+  isValidIsoDate,
+  sanitizeUrl,
+  todayIsoInTz,
+} from '@/lib/format';
 import type { LomAvailabilityResponse, MergedLocation, MergedSpace } from '@/lib/types';
 
 interface AvailabilitySearchWidgetProps {
@@ -12,14 +19,7 @@ interface AvailabilitySearchWidgetProps {
   floating?: boolean;
   compact?: boolean;
   defaultLocationCode?: string;
-}
-
-function defaultStayDates() {
-  const now = Date.now();
-  return {
-    checkIn: new Date(now + 2 * 86_400_000).toISOString().slice(0, 10),
-    checkOut: new Date(now + 4 * 86_400_000).toISOString().slice(0, 10),
-  };
+  todayIso?: string;
 }
 
 export function AvailabilitySearchWidget({
@@ -28,8 +28,11 @@ export function AvailabilitySearchWidget({
   floating = false,
   compact = false,
   defaultLocationCode,
+  todayIso,
 }: AvailabilitySearchWidgetProps) {
-  const initialDates = defaultStayDates();
+  const [today] = useState(() =>
+    todayIso && isValidIsoDate(todayIso) ? todayIso : todayIsoInTz('Asia/Ho_Chi_Minh'),
+  );
   const normalizedDefaultCode = defaultLocationCode?.trim().toUpperCase() || '';
   const defaultLocId =
     (normalizedDefaultCode
@@ -44,10 +47,11 @@ export function AvailabilitySearchWidget({
       ? selectedLocationId
       : defaultLocId;
 
-  const [checkIn, setCheckIn] = useState(initialDates.checkIn);
-  const [checkOut, setCheckOut] = useState(initialDates.checkOut);
+  const [checkIn, setCheckIn] = useState(() => addDaysIso(today, 2));
+  const [checkOut, setCheckOut] = useState(() => addDaysIso(today, 4));
   const [guests, setGuests] = useState('2');
   const [voucherCode, setVoucherCode] = useState('');
+  const [searchedVoucher, setSearchedVoucher] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [results, setResults] = useState<LomAvailabilityResponse | null>(null);
@@ -56,26 +60,41 @@ export function AvailabilitySearchWidget({
     return null;
   }
 
+  function handleCheckInChange(nextCheckIn: string) {
+    setCheckIn(nextCheckIn);
+    if (isValidIsoDate(nextCheckIn) && (!isValidIsoDate(checkOut) || nextCheckIn >= checkOut)) {
+      setCheckOut(addDaysIso(nextCheckIn, 1));
+    }
+  }
+
   async function handleSearch(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (!isValidIsoDate(checkIn) || !isValidIsoDate(checkOut) || checkIn >= checkOut) {
+      setResults(null);
+      setError('Ngày trả phòng phải sau ngày nhận phòng ít nhất 1 đêm.');
+      return;
+    }
+
+    const normalizedVoucher = voucherCode.trim().toUpperCase();
     setLoading(true);
     try {
       const qs = new URLSearchParams({
         locationId,
         checkIn,
         checkOut,
-        guests: String(Math.max(1, Number(guests) || 1)),
+        guests: String(Math.min(50, Math.max(1, Number(guests) || 1))),
       });
-      if (voucherCode.trim()) qs.set('voucherCode', voucherCode.trim().toUpperCase());
+      if (normalizedVoucher) qs.set('voucherCode', normalizedVoucher);
 
       const res = await fetch(`/api/lom/availability?${qs.toString()}`);
       const json = await res.json();
       if (!res.ok) {
         setResults(null);
-        setError(json.message || 'Không kiểm tra được phòng trống từ LOM.');
+        setError(json.message || 'Không kiểm tra được phòng trống lúc này.');
       } else {
         setResults(json as LomAvailabilityResponse);
+        setSearchedVoucher(normalizedVoucher);
       }
     } catch {
       setError('Không kết nối được tới máy chủ kiểm tra phòng trống.');
@@ -83,6 +102,8 @@ export function AvailabilitySearchWidget({
       setLoading(false);
     }
   }
+
+  const checkOutMin = isValidIsoDate(checkIn) ? addDaysIso(checkIn, 1) : addDaysIso(today, 1);
 
   return (
     <div
@@ -98,14 +119,14 @@ export function AvailabilitySearchWidget({
             Cơ sở
           </label>
           {locations.length === 1 ? (
-            <div
+            <input
               id="search-location"
+              type="text"
+              readOnly
+              value={`${locations[0].name} (${locations[0].code})`}
               className={floating ? 'editorial-booking-select' : 'field-select'}
-              style={{ display: 'flex', alignItems: 'center', cursor: 'default' }}
-              aria-readonly="true"
-            >
-              {locations[0].name} ({locations[0].code})
-            </div>
+              style={{ cursor: 'default' }}
+            />
           ) : (
             <select
               id="search-location"
@@ -131,9 +152,10 @@ export function AvailabilitySearchWidget({
             <input
               id="search-checkin"
               type="date"
+              min={today}
               className={floating ? 'editorial-date-input tabular-nums' : 'field-input tabular-nums'}
               value={checkIn}
-              onChange={(e) => setCheckIn(e.target.value)}
+              onChange={(e) => handleCheckInChange(e.target.value)}
               required
             />
           </div>
@@ -148,6 +170,7 @@ export function AvailabilitySearchWidget({
             <input
               id="search-checkout"
               type="date"
+              min={checkOutMin}
               className={floating ? 'editorial-date-input tabular-nums' : 'field-input tabular-nums'}
               value={checkOut}
               onChange={(e) => setCheckOut(e.target.value)}
@@ -205,7 +228,8 @@ export function AvailabilitySearchWidget({
         <div style={{ marginTop: '1.35rem' }}>
           <div style={{ fontSize: '0.92rem', color: 'var(--theme-muted)' }}>
             Tìm thấy <strong style={{ color: 'var(--theme-ink)' }}>{results.spaces.length}</strong> phòng trống tại{' '}
-            <strong>{results.location.name}</strong> từ {results.checkIn} đến {results.checkOut} ({results.guests} khách)
+            <strong>{results.location.name}</strong> từ {formatIsoDateVi(results.checkIn)} đến{' '}
+            {formatIsoDateVi(results.checkOut)} ({results.guests} khách)
           </div>
 
           {results.spaces.length === 0 ? (
@@ -218,13 +242,13 @@ export function AvailabilitySearchWidget({
                 const merged = spaces.find((s) => s.id === avail.id);
                 const slug = merged?.slug ?? avail.id;
                 const displayName = merged?.displayName ?? avail.name;
-                const img = merged?.primaryImageUrl ?? avail.images[0] ?? '/images/room-deluxe.jpg';
+                const img = merged?.primaryImageUrl || sanitizeUrl(avail.images[0]) || '/images/room-deluxe.jpg';
                 const detailQuery = new URLSearchParams({
                   checkIn: results.checkIn,
                   checkOut: results.checkOut,
                   guests: String(results.guests),
                 });
-                if (voucherCode.trim()) detailQuery.set('voucher', voucherCode.trim().toUpperCase());
+                if (searchedVoucher) detailQuery.set('voucher', searchedVoucher);
 
                 return (
                   <div key={avail.id} className="availability-result-card">
@@ -257,7 +281,7 @@ export function AvailabilitySearchWidget({
                       )}
                       {avail.voucherError && (
                         <div className="price-sub" style={{ color: 'var(--theme-warning)' }}>
-                          Mã ưu đãi chưa áp dụng được cho phòng này ({avail.voucherError}).
+                          Mã ưu đãi chưa áp dụng được cho phòng này.
                         </div>
                       )}
                       <Link

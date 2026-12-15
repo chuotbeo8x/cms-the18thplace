@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { ArrowLeft, ArrowRight, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { MediaFolder } from '@/lib/media-upload';
+import type { MediaFolder } from '@/lib/media-constants';
 import { Button } from './Button';
 import { cx } from './cx';
 import { UploadButton } from './ImageInput';

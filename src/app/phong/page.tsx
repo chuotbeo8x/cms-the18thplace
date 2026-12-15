@@ -55,12 +55,12 @@ export default async function RoomsCatalogPage({
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="hero-eyebrow">Danh mục tự sinh từ LOM</span>
+              <span className="hero-eyebrow">Danh mục phòng nghỉ</span>
               <h1 className="section-title" style={{ marginTop: '0.35rem' }}>
-                Tất cả phòng đang mở bán trực tuyến
+                Tất cả phòng đang mở đặt trực tuyến
               </h1>
               <p className="section-subtitle">
-                Mọi hạng phòng dưới đây đều được kéo trực tiếp từ hệ thống LOM. Trang quản trị CMS chỉ bổ sung bài viết giới thiệu & hình ảnh, không tự tạo phòng.
+                Khám phá hạng phòng phù hợp và kiểm tra giá cùng lịch trống cập nhật theo ngày lưu trú của bạn.
               </p>
             </div>
           </div>
@@ -86,8 +86,13 @@ export default async function RoomsCatalogPage({
           )}
 
           {filteredSpaces.length === 0 ? (
-            <div className="search-panel">
-              Không có phòng nào mở đặt trực tuyến phù hợp bộ lọc này trên LOM.
+            <div className="search-panel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.85rem' }}>
+              <p style={{ margin: 0 }}>Hiện chưa có phòng nào phù hợp với bộ lọc này.</p>
+              {activeLocFilter && (
+                <Link href="/phong" className="btn btn-secondary">
+                  Xem tất cả phòng
+                </Link>
+              )}
             </div>
           ) : (
             <div className="cards-grid is-rooms">
@@ -103,6 +108,7 @@ export default async function RoomsCatalogPage({
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
+        activePath="/phong"
       />
     </ThemeShell>
   );

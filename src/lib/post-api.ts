@@ -24,6 +24,9 @@ export async function savePostFromRequest(
 
   const status: CmsPost['status'] = body.status === 'published' ? 'published' : 'draft';
   const existing = id ? (await getCmsState()).posts.find((post) => post.id === id) ?? null : null;
+  if (id && !existing) {
+    return { denied: jsonError('not_found', 404, 'Không tìm thấy bài viết cần cập nhật.') };
+  }
   const decision = decidePostWrite(principal, existing, status);
   if (decision !== 'ok') {
     return { denied: jsonError(decision, 403, 'Tài khoản này chưa có quyền lưu bài này.') };

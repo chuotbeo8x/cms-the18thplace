@@ -43,7 +43,6 @@ export function SpacerDividerBlock({ block, isStudioPreview }: BlockRenderProps)
     <div
       className="blk-divider-wrap"
       style={{ paddingBlock: `${Math.round(heightPx / 2)}px` }}
-      role="separator"
     >
       <div className="container">
         <hr className="blk-divider-hairline" />

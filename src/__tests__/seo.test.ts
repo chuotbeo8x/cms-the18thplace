@@ -215,23 +215,38 @@ describe('Lưu phần Hiện trên Google', () => {
 });
 
 describe('Bản đồ trang và tệp hướng dẫn cho Google', () => {
-  it('bản đồ trang có trang chủ, phòng và bài đã đăng, không có bài nháp', async () => {
-    const entries = await sitemap();
-    const urls = entries.map((entry) => new URL(entry.url).pathname);
-    expect(urls).toContain('/');
-    expect(urls).toContain('/phong');
-    expect(urls.some((u) => u.startsWith('/phong/'))).toBe(true);
-    expect(urls.some((u) => u.startsWith('/bai-viet/'))).toBe(true);
-    const state = await getCmsState();
-    for (const draft of state.posts.filter((p) => p.status === 'draft')) {
-      expect(urls).not.toContain(`/bai-viet/${draft.slug}`);
+  it('chưa có SITE_URL thì sitemap rỗng; khi có SITE_URL thì có trang chủ, phòng và bài đã đăng, không có bài nháp', async () => {
+    const prevSiteUrl = process.env.SITE_URL;
+    try {
+      delete process.env.SITE_URL;
+      expect(await sitemap()).toEqual([]);
+
+      process.env.SITE_URL = 'https://the18thplace.vn';
+      const entries = await sitemap();
+      const urls = entries.map((entry) => new URL(entry.url).pathname);
+      expect(urls).toContain('/');
+      expect(urls).toContain('/phong');
+      expect(urls.some((u) => u.startsWith('/phong/'))).toBe(true);
+      expect(urls.some((u) => u.startsWith('/bai-viet/'))).toBe(true);
+      const state = await getCmsState();
+      for (const draft of state.posts.filter((p) => p.status === 'draft')) {
+        expect(urls).not.toContain(`/bai-viet/${draft.slug}`);
+      }
+    } finally {
+      if (prevSiteUrl === undefined) delete process.env.SITE_URL;
+      else process.env.SITE_URL = prevSiteUrl;
     }
   });
 
-  it('luôn chặn trang quản trị; chưa có tên miền thì không đưa bản đồ trang', () => {
+  it('luôn chặn trang quản trị và bản xem trước; chưa có tên miền thì không đưa bản đồ trang', () => {
     const result = robots();
     const rules = Array.isArray(result.rules) ? result.rules[0] : result.rules;
     expect(rules.disallow).toContain('/admin');
+    expect(rules.disallow).toContain('/*?*preview=');
     expect(result.sitemap).toBeUndefined();
+  });
+
+  it('clipText giữ dấu gạch ngang giữa từ', () => {
+    expect(clipText('- Check-in 14:00 & Wi-Fi miễn phí')).toBe('Check-in 14:00 & Wi-Fi miễn phí');
   });
 });

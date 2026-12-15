@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { extractVisitorIp, handleGatewayError, jsonError } from '@/lib/api-utils';
+import { isValidIsoDate } from '@/lib/format';
 import { quoteLomBooking } from '@/lib/lom-client';
 
 export async function POST(req: Request) {
@@ -22,7 +23,17 @@ export async function POST(req: Request) {
       ? body.voucherCode.trim()
       : null;
 
-    if (!locationId || spaceIds.length === 0 || !checkIn || !checkOut || !Number.isInteger(guestCount) || guestCount < 1) {
+    if (
+      !locationId ||
+      spaceIds.length === 0 ||
+      spaceIds.length > 20 ||
+      !isValidIsoDate(checkIn) ||
+      !isValidIsoDate(checkOut) ||
+      checkOut <= checkIn ||
+      !Number.isInteger(guestCount) ||
+      guestCount < 1 ||
+      guestCount > 50
+    ) {
       return jsonError('invalid_booking_request', 400, 'Vui lòng chọn cơ sở, phòng, ngày nhận/trả và số khách hợp lệ.');
     }
 

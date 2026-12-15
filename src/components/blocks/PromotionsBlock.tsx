@@ -58,7 +58,7 @@ export function PromotionsBlock({
         <div className="container">
           <h2 className="editorial-section-heading">{title}</h2>
           <div className="blk-empty-studio-note" style={{ marginTop: '1rem' }}>
-            Hiện chưa có đợt Lễ / Khuyến mãi nào (activeRateRules) đang hiệu lực từ LOM
+            Hiện chưa có đợt Lễ / Khuyến mãi nào đang hiệu lực từ LOM
             {filterCode ? ` cho cơ sở ${filterCode}` : ''}. Khối này sẽ tự ẩn trên website công khai khi rỗng.
           </div>
         </div>

@@ -73,6 +73,7 @@ import {
   STUDIO_FOOTER_ID,
   STUDIO_HEADER_ID,
 } from './protocol';
+import { useUnsavedChanges } from '../workspace/AdminWorkspace';
 
 export interface StudioWorkspacePatch {
   siteConfig?: SiteConfig;
@@ -135,10 +136,10 @@ interface VersionsResponse {
   activeId: string;
 }
 
-/** Việc chờ người dùng xác nhận bỏ thay đổi chưa lưu: mở giao diện khác, hoặc mở rồi dùng nó. */
+/** Việc chờ người dùng xác nhận bỏ thay đổi chưa lưu: mở giao diện khác, dùng nó, hoặc xoá nó. */
 interface PendingLeave {
   id: string;
-  then: 'edit' | 'activate';
+  then: 'edit' | 'activate' | 'delete';
 }
 
 function downloadJson(fileName: string, data: unknown) {
@@ -166,7 +167,8 @@ function ensureHomeBlocks(site: SiteConfig): SiteConfig {
 }
 
 function buildInitialDoc(publishedSite: SiteConfig, draft: StudioDraftPayload | null): StudioDoc {
-  return { siteConfig: ensureHomeBlocks(draft ? draft.siteConfig : publishedSite) };
+  const merged = draft ? applyDesignToSite(publishedSite, designFromSite(draft.siteConfig)) : publishedSite;
+  return { siteConfig: ensureHomeBlocks(merged) };
 }
 
 export function ThemeBlockStudio({
@@ -194,6 +196,7 @@ export function ThemeBlockStudio({
 
   const doc = history.present;
   const isDirty = history.isDirty;
+  useUnsavedChanges('theme', isDirty);
 
   const [hasServerDraft, setHasServerDraft] = useState(Boolean(initialDraft));
   const [snapshots, setSnapshots] = useState<StudioSnapshot[]>(initialSnapshots);
@@ -207,6 +210,8 @@ export function ThemeBlockStudio({
   const editingVersion = versions.find((v) => v.id === editingVersionId);
   // Bản nháp trên máy chủ của giao diện đang dùng, để mở lại khi quay về sửa giao diện đó.
   const serverDraftRef = useRef<StudioDraftPayload | null>(initialDraft);
+  const syncPreviewNowRef = useRef<() => void>(() => {});
+  const versionOpRef = useRef(false);
 
   const [leftTab, setLeftTab] = useState<LeftStudioTab>('blocks');
   const [selectedInstanceId, setSelectedInstanceId] = useState<string | null>(
@@ -314,6 +319,7 @@ export function ThemeBlockStudio({
   // Keyboard shortcuts: Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z
   useEffect(() => {
     function handleKeyDown(e: KeyboardEvent) {
+      if (document.querySelector('dialog[open]')) return;
       const target = e.target as HTMLElement | null;
       const tag = target?.tagName?.toLowerCase();
       if (tag === 'input' || tag === 'textarea' || tag === 'select' || target?.isContentEditable) {
@@ -556,6 +562,10 @@ export function ThemeBlockStudio({
   }, [doc.siteConfig, selectedInstanceId]);
 
   useEffect(() => {
+    syncPreviewNowRef.current = syncPreviewNow;
+  }, [syncPreviewNow]);
+
+  useEffect(() => {
     if (!previewReady) return;
     syncPreviewNow();
   }, [previewReady, syncPreviewNow]);
@@ -569,6 +579,7 @@ export function ThemeBlockStudio({
 
       if (event.data.type === 'CMS_STUDIO_PREVIEW_READY') {
         setPreviewReady(true);
+        syncPreviewNowRef.current();
         return;
       }
 
@@ -648,13 +659,30 @@ export function ThemeBlockStudio({
         snapshotLabel: snapshotLabel.trim() || undefined,
       });
       const nextSnapshots = withNewSnapshot(json.snapshot);
+      const nextVersions = json.siteConfig
+        ? versions.map((v) =>
+            v.id === activeVersionId
+              ? {
+                  ...v,
+                  design: designFromSite(json.siteConfig!),
+                  updatedAt: json.siteConfig!.updatedAt,
+                }
+              : v,
+          )
+        : versions;
       setHasServerDraft(false);
       serverDraftRef.current = null;
       setHistory((prev) => ({ ...prev, isDirty: false }));
       setPublishBarOpen(false);
       setSnapshotLabel('');
       setSnapshots(nextSnapshots);
-      onWorkspaceUpdated({ siteConfig: json.siteConfig, draft: null, snapshots: nextSnapshots });
+      setVersions(nextVersions);
+      onWorkspaceUpdated({
+        siteConfig: json.siteConfig,
+        draft: null,
+        snapshots: nextSnapshots,
+        themeVersions: nextVersions,
+      });
       toast.success(t('notice.published'));
       await onStateChanged();
     } catch (err) {
@@ -745,6 +773,10 @@ export function ThemeBlockStudio({
     if (!pendingLeave) return;
     const { id, then } = pendingLeave;
     setPendingLeave(null);
+    if (then === 'delete') {
+      void handleDeleteVersion(id, true);
+      return;
+    }
     openVersion(id);
     if (then === 'activate') setPendingActivate(id);
   }
@@ -887,7 +919,13 @@ export function ThemeBlockStudio({
     toast.success(t('versions.exported', { file: fileName }));
   }
 
-  async function handleDeleteVersion(id: string) {
+  async function handleDeleteVersion(id: string, skipDirtyCheck = false) {
+    if (versionOpRef.current) return;
+    if (!skipDirtyCheck && id === editingVersionId && isDirty) {
+      setPendingLeave({ id, then: 'delete' });
+      return;
+    }
+    versionOpRef.current = true;
     setBusy(true);
     try {
       const res = await adminSend<VersionsResponse & { deleted: ThemeVersion }>(
@@ -904,11 +942,14 @@ export function ThemeBlockStudio({
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
+      versionOpRef.current = false;
       setBusy(false);
     }
   }
 
   async function handleUndoDelete(deleted: ThemeVersion) {
+    if (versionOpRef.current) return;
+    versionOpRef.current = true;
     setBusy(true);
     try {
       await createVersion({ source: 'undo', version: deleted });
@@ -916,6 +957,7 @@ export function ThemeBlockStudio({
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
+      versionOpRef.current = false;
       setBusy(false);
     }
   }

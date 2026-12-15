@@ -32,7 +32,10 @@ export function mergeLomCatalogWithCms(
   const locations: MergedLocation[] = [];
   const allSpaces: MergedSpace[] = [];
 
+  const usedSlugs = new Set<string>();
+
   for (const loc of catalog.locations) {
+    const fallbackCover = sanitizeUrl(loc.coverImageUrl) || '/images/room-deluxe.jpg';
     const mergedSpaces: MergedSpace[] = loc.spaces
       .map((sp) => {
         activeSpaceIds.add(sp.id);
@@ -42,12 +45,17 @@ export function mergeLomCatalogWithCms(
           .filter(Boolean);
         const lomImages = (sp.images ?? []).map((u) => sanitizeUrl(u)).filter(Boolean);
         const galleryUrls = customGallery.length > 0 ? customGallery : lomImages;
-        const fallbackCover = sanitizeUrl(loc.coverImageUrl) || '/images/room-deluxe.jpg';
         const primaryImageUrl = galleryUrls[0] ?? fallbackCover;
 
         const displayName = profile?.customTitle.trim() || sp.name;
         const defaultSlug = slugifyVi(`${loc.code}-${sp.code}-${sp.name}`) || sp.id;
-        const slug = profile?.slug.trim() ? slugifyVi(profile.slug.trim()) || defaultSlug : defaultSlug;
+        const baseSlug = profile?.slug.trim() ? slugifyVi(profile.slug.trim()) || defaultSlug : defaultSlug;
+        let slug = baseSlug;
+        if (usedSlugs.has(slug)) {
+          const withCode = slugifyVi(`${baseSlug}-${loc.code}-${sp.code}`);
+          slug = withCode && !usedSlugs.has(withCode) ? withCode : `${baseSlug}-${sp.id.slice(0, 6)}`;
+        }
+        usedSlugs.add(slug);
 
         const merged: MergedSpace = {
           ...sp,
@@ -62,6 +70,7 @@ export function mergeLomCatalogWithCms(
           slug,
           primaryImageUrl,
           galleryUrls: galleryUrls.length > 0 ? galleryUrls : [fallbackCover],
+          hasOwnImages: galleryUrls.length > 0,
           hasEditorialProfile: Boolean(profile),
           editorial: profile && !options.includeEditors ? withoutEditors(profile) : profile,
         };
@@ -80,13 +89,17 @@ export function mergeLomCatalogWithCms(
     allSpaces.push(...mergedSpaces);
     locations.push({
       ...loc,
+      coverImageUrl: sanitizeUrl(loc.coverImageUrl),
       mergedSpaces,
     });
   }
 
   const archivedProfiles: ArchivedRoomProfile[] = Object.entries(cmsState.roomProfiles)
     .filter(([lomSpaceId]) => !activeSpaceIds.has(lomSpaceId))
-    .map(([lomSpaceId, profile]) => ({ lomSpaceId, profile }));
+    .map(([lomSpaceId, profile]) => ({
+      lomSpaceId,
+      profile: options.includeEditors ? profile : withoutEditors(profile),
+    }));
 
   const posts = cmsState.posts
     .filter((post) => (options.includeDraftPosts ? true : post.status === 'published'))

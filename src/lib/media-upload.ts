@@ -1,10 +1,10 @@
 import crypto from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { MAX_IMAGE_BYTES, type MediaFolder } from './media-constants';
 import { getStorageBucket } from './firebase-admin';
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024; // 5 MB
-export type MediaFolder = 'hero' | 'rooms' | 'posts' | 'blocks';
+export { MAX_IMAGE_BYTES, type MediaFolder } from './media-constants';
 
 export interface ValidatedImageInfo {
   ext: 'jpg' | 'png' | 'webp' | 'gif';

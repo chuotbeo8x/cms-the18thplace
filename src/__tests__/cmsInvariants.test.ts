@@ -458,6 +458,8 @@ describe('CMS ngoài — Nguyên tắc bất biến: Client không được tự
     const upJson = await okRes.json();
     expect(upJson.url).toMatch(/^\/uploads\/rooms\/[0-9a-f-]+\.png$/);
     await fs.rm(path.join(process.cwd(), 'public', upJson.url), { force: true });
+    await fs.rmdir(path.join(process.cwd(), 'public', 'uploads', 'rooms')).catch(() => {});
+    await fs.rmdir(path.join(process.cwd(), 'public', 'uploads')).catch(() => {});
 
     // 5. Ánh xạ dữ liệu từ Cloud Firestore (giả lập collection docs) -> loại phòng mồ côi
     const fakeRoomId = '88888888-8888-4888-8888-888888888888';
@@ -1545,7 +1547,16 @@ describe('Khóa cứng LOM_LOCATION_CODE (Hướng A: 1 CMS = 1 Địa điểm)'
         'cf-connecting-ip': '2001:db8:85a3::8a2e:370:7334',
       },
     });
-    expect(extractVisitorIp(reqIpv6)).toBe('2001:db8:85a3::8a2e:370:7334');
+    const prevTrustCf = process.env.TRUST_CLOUDFLARE_IP;
+    try {
+      delete process.env.TRUST_CLOUDFLARE_IP;
+      expect(extractVisitorIp(reqIpv6)).toBeNull();
+      process.env.TRUST_CLOUDFLARE_IP = 'true';
+      expect(extractVisitorIp(reqIpv6)).toBe('2001:db8:85a3::8a2e:370:7334');
+    } finally {
+      if (prevTrustCf === undefined) delete process.env.TRUST_CLOUDFLARE_IP;
+      else process.env.TRUST_CLOUDFLARE_IP = prevTrustCf;
+    }
 
     const reqInvalid = new Request('http://localhost/api/lom/catalog', {
       headers: {

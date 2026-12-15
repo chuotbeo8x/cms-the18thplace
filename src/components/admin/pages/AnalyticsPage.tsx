@@ -59,22 +59,25 @@ export function AnalyticsPage() {
   const errorMessage = useAdminErrorMessage();
   const { data: workspace } = useAdminWorkspace();
   const [range, setRange] = useState<AnalyticsRange>('7d');
-  const [result, setResult] = useState<{ range: AnalyticsRange; report?: AnalyticsReport; error?: unknown } | null>(
-    null,
-  );
+  const [result, setResult] = useState<{
+    range: AnalyticsRange;
+    reloadKey: number;
+    report?: AnalyticsReport;
+    error?: unknown;
+  } | null>(null);
   const [reloadKey, setReloadKey] = useState(0);
 
   useEffect(() => {
     let active = true;
     adminFetch<AnalyticsReport>(`/api/admin/analytics?range=${range}`)
-      .then((report) => active && setResult({ range, report }))
-      .catch((error: unknown) => active && setResult({ range, error }));
+      .then((report) => active && setResult({ range, reloadKey, report }))
+      .catch((error: unknown) => active && setResult({ range, reloadKey, error }));
     return () => {
       active = false;
     };
   }, [range, reloadKey]);
 
-  const loading = !result || result.range !== range;
+  const loading = !result || result.range !== range || result.reloadKey !== reloadKey;
   const report = !loading ? result.report : undefined;
   const loadError = !loading && result.error ? errorMessage(result.error) : null;
 
@@ -83,6 +86,7 @@ export function AnalyticsPage() {
     if (path === '/phong') return t('pages.rooms');
     if (path === '/bai-viet') return t('pages.posts');
     const [, section, slug] = path.split('/');
+    if (!slug) return path;
     const catalog = workspace?.catalog;
     if (section === 'phong') {
       return catalog?.spaces.find((space) => space.slug === slug)?.displayName ?? t('pages.room', { slug });
@@ -104,6 +108,9 @@ export function AnalyticsPage() {
   }
 
   const current = report?.current;
+  const showDashboard = Boolean(
+    report && (report.hasData || Object.values(report.previous).some((value) => value > 0)),
+  );
 
   return (
     <>
@@ -121,7 +128,7 @@ export function AnalyticsPage() {
         skeletonLines={6}
       >
         {report && current ? (
-          report.hasData ? (
+          showDashboard ? (
             <div className="admin-stats">
               <ul className="admin-stats__cards">
                 {CARDS.map((key) => {

@@ -6,6 +6,7 @@ import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
 import { JsonLd } from '@/components/JsonLd';
+import { can } from '@/lib/admin-roles';
 import { getSessionPrincipal } from '@/lib/auth';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
@@ -43,7 +44,8 @@ export default async function HomePage({
 }) {
   const sp = await searchParams;
   const wantsPreview = sp.preview === 'draft' || (sp.preview === 'version' && Boolean(sp.id));
-  const isAdmin = wantsPreview ? Boolean(await getSessionPrincipal()) : false;
+  const principal = wantsPreview ? await getSessionPrincipal() : null;
+  const isAdmin = Boolean(principal && can(principal.role, 'theme'));
 
   const { catalog, cmsState, theme, isDraftPreview, isVersionPreview, lomUnavailable } =
     await loadStorefrontData({
@@ -80,7 +82,7 @@ export default async function HomePage({
             <strong>Đang xem trước bản nháp Studio</strong> (chưa xuất bản công khai — chỉ hiển thị cho Quản trị viên).
           </span>
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <Link href="/admin" className="link-underline" style={{ fontWeight: 600 }}>
+            <Link href="/admin/giao-dien" className="link-underline" style={{ fontWeight: 600 }}>
               Quay về Studio
             </Link>
             <Link href="/" className="link-underline">
@@ -141,6 +143,7 @@ export default async function HomePage({
         siteConfig={siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
+        activePath="/"
       />
     </ThemeShell>
   );

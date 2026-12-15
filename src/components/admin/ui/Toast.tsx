@@ -31,6 +31,10 @@ interface ToastApi {
 
 const ToastContext = createContext<ToastApi | null>(null);
 
+export function useOptionalToast(): ToastApi | null {
+  return useContext(ToastContext);
+}
+
 export function useToast(): ToastApi {
   const api = useContext(ToastContext);
   if (!api) throw new Error('useToast must be used inside <ToastProvider>');
@@ -43,13 +47,25 @@ function ToastView({ toast, onClose }: { toast: ToastItem; onClose: () => void }
   const t = useTranslations('admin.ui');
   const tone = toast.tone ?? 'info';
   const Icon = ICONS[tone];
+  const duration = toast.action ? 8000 : TOAST_DURATION_MS[tone];
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const start = useCallback(() => {
-    timer.current = setTimeout(onClose, TOAST_DURATION_MS[tone]);
-  }, [onClose, tone]);
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   const stop = useCallback(() => {
-    if (timer.current) clearTimeout(timer.current);
+    if (timer.current) {
+      clearTimeout(timer.current);
+      timer.current = null;
+    }
   }, []);
+
+  const start = useCallback(() => {
+    stop();
+    timer.current = setTimeout(() => onCloseRef.current(), duration);
+  }, [duration, stop]);
+
   useEffect(() => {
     start();
     return stop;

@@ -38,6 +38,7 @@ export function SiteHeaderMobileNav({
   const drawerId = useId();
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const closeBtnRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLElement | null>(null);
   const wasOpenRef = useRef(false);
   const isClient = useSyncExternalStore(
     emptySubscribe,
@@ -68,6 +69,22 @@ export function SiteHeaderMobileNav({
     function onKeyDown(e: KeyboardEvent) {
       if (e.key === 'Escape') {
         setOpen(false);
+        return;
+      }
+      if (e.key === 'Tab' && drawerRef.current) {
+        const focusables = drawerRef.current.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        );
+        if (focusables.length === 0) return;
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     }
 
@@ -83,6 +100,9 @@ export function SiteHeaderMobileNav({
 
   const ctaTarget = resolveChromeHref(headerConfig.cta.href, activePath);
   const annTarget = resolveChromeHref(headerConfig.announcement.linkHref, activePath);
+  const showAnnouncement =
+    (headerConfig.layout === 'two_tier_announcement' || headerConfig.announcement.enabled) &&
+    Boolean(headerConfig.announcement.text);
 
   const drawerNode =
     open && isClient
@@ -98,6 +118,7 @@ export function SiteHeaderMobileNav({
               onClick={() => setOpen(false)}
             />
             <aside
+              ref={drawerRef}
               id={drawerId}
               className="mobile-nav-drawer"
               role="dialog"
@@ -137,7 +158,7 @@ export function SiteHeaderMobileNav({
               </div>
 
               <div className="mobile-nav-body">
-                {headerConfig.announcement.enabled && headerConfig.announcement.text && (
+                {showAnnouncement && (
                   <div className="mobile-nav-announcement">
                     {headerConfig.announcement.badge && (
                       <span className="site-announcement-badge">{headerConfig.announcement.badge}</span>
@@ -216,7 +237,7 @@ export function SiteHeaderMobileNav({
 
                   {headerConfig.autoIncludeLocations && locations.length > 0 && (
                     <div className="mobile-nav-loc-group">
-                      <div className="mobile-nav-section-label">Cơ sở The 18th Place</div>
+                      <div className="mobile-nav-section-label">Cơ sở {brandName}</div>
                       {locations.map((loc) => {
                         const locPath = `/co-so/${encodeURIComponent(loc.code.toLowerCase())}`;
                         const isActive = activePath === `/co-so/${loc.code.toLowerCase()}`;

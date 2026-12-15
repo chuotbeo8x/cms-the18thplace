@@ -45,6 +45,7 @@ async function callIdentity(action: string, body: Record<string, unknown>): Prom
     headers: { 'Content-Type': 'application/json', 'X-Firebase-Locale': 'vi' },
     body: JSON.stringify(body),
     cache: 'no-store',
+    signal: AbortSignal.timeout(10_000),
   });
   const data = (await response.json().catch(() => ({}))) as Record<string, unknown>;
   return { ok: response.ok, data };

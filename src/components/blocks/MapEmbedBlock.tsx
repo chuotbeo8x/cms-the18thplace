@@ -6,6 +6,7 @@ export function MapEmbedBlock({
   block,
   siteConfig,
   locationScope,
+  isFirstOfType = true,
   isStudioPreview,
 }: BlockRenderProps) {
   const { props, variant } = block;
@@ -20,6 +21,7 @@ export function MapEmbedBlock({
   const phone = strProp(props, 'phone', locationScope?.contactPhone || siteConfig.contactPhone || '');
   const note = strProp(props, 'note');
   const safeEmbedUrl = sanitizeMapEmbedUrl(props.embedUrl, address);
+  const sectionId = isFirstOfType && locationScope ? 'lien-he' : undefined;
 
   const openMapsUrl = address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
@@ -28,7 +30,7 @@ export function MapEmbedBlock({
   if (!safeEmbedUrl && !address) {
     if (!isStudioPreview) return null;
     return (
-      <section className="section-block">
+      <section id={sectionId} className="section-block">
         <div className="container">
           <div className="blk-empty-studio-note">
             Nhập địa chỉ hoặc URL Google Maps Embed hợp lệ ở bảng Thuộc tính để hiển thị bản đồ.
@@ -51,7 +53,7 @@ export function MapEmbedBlock({
 
   if (variant === 'full_width') {
     return (
-      <section className="section-block">
+      <section id={sectionId} className="section-block">
         <div className="container">
           {(title || subtitle) && (
             <div className="section-header">
@@ -98,6 +100,7 @@ export function MapEmbedBlock({
                 </a>
               )}
             </div>
+            {note && <p className="blk-map-note" style={{ marginTop: '0.75rem' }}>{note}</p>}
           </div>
         </div>
       </section>
@@ -106,7 +109,7 @@ export function MapEmbedBlock({
 
   // Default: split_info
   return (
-    <section className="section-block">
+    <section id={sectionId} className="section-block">
       <div className="container">
         <div className="blk-map-split">
           <div className="blk-map-info-card">

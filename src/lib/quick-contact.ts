@@ -53,17 +53,42 @@ export function internationalDigits(phone: string): string {
 }
 
 const FACEBOOK_HOSTS = ['facebook.com', 'fb.com', 'm.facebook.com', 'm.me', 'messenger.com'];
-const PAGE_NAME_RE = /^[A-Za-z0-9.]{3,80}$/;
+const PAGE_NAME_RE = /^[A-Za-z0-9](?:[A-Za-z0-9.-]{1,78}[A-Za-z0-9])$/;
+const FACEBOOK_RESERVED = new Set([
+  'sharer',
+  'share',
+  'dialog',
+  'login',
+  'watch',
+  'groups',
+  'events',
+  'marketplace',
+  'reels',
+  'stories',
+  'hashtag',
+  'photo',
+  'video',
+  'profile.php',
+  'people',
+  'pg',
+  'help',
+  'settings',
+  'privacy',
+  'policies',
+  'business',
+]);
 
 /**
  * Tên trang Facebook để mở Messenger. Nhận "facebook.com/ten-trang", "m.me/ten-trang",
- * "facebook.com/profile.php?id=123" hoặc chỉ tên trang. Không đọc được thì trả về chuỗi rỗng.
+ * "facebook.com/pages/ten/123", "facebook.com/profile.php?id=123" hoặc chỉ tên trang. Không đọc được thì trả về chuỗi rỗng.
  */
 export function parseMessengerPage(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const value = raw.trim();
   if (!value) return '';
-  if (PAGE_NAME_RE.test(value)) return value;
+  if (PAGE_NAME_RE.test(value) && !FACEBOOK_RESERVED.has(value.toLowerCase())) {
+    return value;
+  }
   let url: URL;
   try {
     url = new URL(/^https?:\/\//i.test(value) ? value : `https://${value}`);
@@ -74,11 +99,21 @@ export function parseMessengerPage(raw: unknown): string {
   if (!FACEBOOK_HOSTS.includes(host)) return '';
   const id = url.searchParams.get('id');
   if (url.pathname === '/profile.php') return id && /^\d{5,30}$/.test(id) ? id : '';
-  const first = url.pathname.split('/').filter(Boolean)[0] ?? '';
+  const segments = url.pathname.split('/').filter(Boolean);
+  if (segments.length === 0) return '';
+  const firstLower = segments[0].toLowerCase();
+  if (firstLower === 'pages') {
+    const pageId = segments[2] && /^\d{5,30}$/.test(segments[2]) ? segments[2] : '';
+    if (pageId) return pageId;
+    const named = segments[1] ?? '';
+    return PAGE_NAME_RE.test(named) && !FACEBOOK_RESERVED.has(named.toLowerCase()) ? named : '';
+  }
+  if (FACEBOOK_RESERVED.has(firstLower)) return '';
+  const first = segments[0];
   return PAGE_NAME_RE.test(first) ? first : '';
 }
 
-/** Đường dẫn Zalo OA dạng https://zalo.me/<mã>. Không đọc được thì trả về chuỗi rỗng. */
+/** Đường dẫn Zalo OA dạng https://zalo.me/<mã> hoặc https://zalo.me/s/<mã>. Không đọc được thì trả về chuỗi rỗng. */
 export function parseZaloOaUrl(raw: unknown): string {
   if (typeof raw !== 'string') return '';
   const value = raw.trim();
@@ -91,8 +126,13 @@ export function parseZaloOaUrl(raw: unknown): string {
   }
   const host = url.host.toLowerCase().replace(/^www\./, '');
   if (host !== 'zalo.me' && host !== 'oa.zalo.me') return '';
-  const id = url.pathname.split('/').filter(Boolean)[0] ?? '';
-  return /^[A-Za-z0-9]{5,40}$/.test(id) ? `https://zalo.me/${id}` : '';
+  const segments = url.pathname.split('/').filter(Boolean);
+  if (segments[0]?.toLowerCase() === 's') {
+    const id = segments[1] ?? '';
+    return /^[A-Za-z0-9._-]{4,50}$/.test(id) ? `https://zalo.me/s/${id}` : '';
+  }
+  const id = segments[0] ?? '';
+  return /^[A-Za-z0-9._-]{4,50}$/.test(id) ? `https://zalo.me/${id}` : '';
 }
 
 function cleanHour(value: unknown, fallback: number): number {

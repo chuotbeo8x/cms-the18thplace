@@ -11,8 +11,13 @@ import {
   saveStudioDraft,
   type SiteConfigPatch,
 } from '@/lib/cms-store';
-import { sanitizeQuickContact } from '@/lib/quick-contact';
-import { sanitizeSiteSeo } from '@/lib/seo';
+import {
+  isPhoneInvalid,
+  parseMessengerPage,
+  parseZaloOaUrl,
+  sanitizeQuickContact,
+} from '@/lib/quick-contact';
+import { parseGoogleVerification, sanitizeSiteSeo } from '@/lib/seo';
 import { sanitizeThemeSettings } from '@/lib/themes';
 import type { HomepageSectionConfig, HomepageSectionId } from '@/lib/types';
 
@@ -26,10 +31,65 @@ const ALLOWED_SECTIONS = new Set<HomepageSectionId>([
   'contact',
 ]);
 
+const MAX_THEME_REQUEST_BYTES = 1_000_000;
+
 type ThemeUpdateMode = 'draft' | 'publish' | 'brand' | 'update';
 
+function hasInvalidBrandInputs(rawSite: Record<string, unknown>): string | null {
+  if (rawSite.seo && typeof rawSite.seo === 'object' && !Array.isArray(rawSite.seo)) {
+    const rawVerif = (rawSite.seo as Record<string, unknown>).googleVerification;
+    if (typeof rawVerif === 'string' && rawVerif.trim() !== '' && parseGoogleVerification(rawVerif) === '') {
+      return 'invalid_verification';
+    }
+  }
+  if (rawSite.quickContact && typeof rawSite.quickContact === 'object' && !Array.isArray(rawSite.quickContact)) {
+    const qc = rawSite.quickContact as Record<string, unknown>;
+    for (const phoneKey of ['zaloPhone', 'callPhone', 'whatsappPhone'] as const) {
+      const val = qc[phoneKey];
+      if (typeof val === 'string' && isPhoneInvalid(val)) {
+        return 'invalid_quick_contact';
+      }
+    }
+    if (typeof qc.messengerPage === 'string' && qc.messengerPage.trim() !== '' && parseMessengerPage(qc.messengerPage) === '') {
+      return 'invalid_quick_contact';
+    }
+    if (typeof qc.zaloOaUrl === 'string' && qc.zaloOaUrl.trim() !== '' && parseZaloOaUrl(qc.zaloOaUrl) === '') {
+      return 'invalid_quick_contact';
+    }
+  }
+  return null;
+}
+
 function parseThemeRequestBody(body: Record<string, unknown>) {
-  const rawSite = (body.siteConfig ?? {}) as Record<string, unknown>;
+  const rawSite =
+    body.siteConfig && typeof body.siteConfig === 'object' && !Array.isArray(body.siteConfig)
+      ? (body.siteConfig as Record<string, unknown>)
+      : {};
+
+  let mode: ThemeUpdateMode = 'update';
+  if (body.mode === 'draft') mode = 'draft';
+  else if (body.mode === 'publish') mode = 'publish';
+  else if (body.mode === 'brand') mode = 'brand';
+
+  if (mode === 'brand') {
+    const brandPatch: SiteConfigPatch = {
+      brandName: typeof rawSite.brandName === 'string' ? rawSite.brandName.trim().slice(0, 100) : undefined,
+      tagline: typeof rawSite.tagline === 'string' ? rawSite.tagline.trim().slice(0, 160) : undefined,
+      contactEmail: typeof rawSite.contactEmail === 'string' ? rawSite.contactEmail.trim().slice(0, 120) : undefined,
+      contactPhone: typeof rawSite.contactPhone === 'string' ? rawSite.contactPhone.trim().slice(0, 40) : undefined,
+      contactAddress: typeof rawSite.contactAddress === 'string' ? rawSite.contactAddress.trim().slice(0, 240) : undefined,
+      footerNote: typeof rawSite.footerNote === 'string' ? rawSite.footerNote.trim().slice(0, 240) : undefined,
+      seo: rawSite.seo !== undefined ? sanitizeSiteSeo(rawSite.seo) : undefined,
+      quickContact: rawSite.quickContact !== undefined ? sanitizeQuickContact(rawSite.quickContact) : undefined,
+    };
+    return {
+      mode,
+      rawSite,
+      snapshotLabel: undefined,
+      sitePatch: brandPatch,
+    };
+  }
+
   const sections: HomepageSectionConfig[] | undefined = Array.isArray(rawSite.sections)
     ? rawSite.sections
         .filter(
@@ -70,21 +130,27 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     footerConfig = sanitizeFooterConfig(rawSite.footerConfig);
   }
 
+  const designOnly = mode === 'draft' || mode === 'publish';
+
   const sitePatch: SiteConfigPatch = {
-    brandName: typeof rawSite.brandName === 'string' ? rawSite.brandName.trim().slice(0, 100) : undefined,
-    tagline: typeof rawSite.tagline === 'string' ? rawSite.tagline.trim().slice(0, 160) : undefined,
+    ...(designOnly
+      ? {}
+      : {
+          brandName: typeof rawSite.brandName === 'string' ? rawSite.brandName.trim().slice(0, 100) : undefined,
+          tagline: typeof rawSite.tagline === 'string' ? rawSite.tagline.trim().slice(0, 160) : undefined,
+          contactEmail: typeof rawSite.contactEmail === 'string' ? rawSite.contactEmail.trim().slice(0, 120) : undefined,
+          contactPhone: typeof rawSite.contactPhone === 'string' ? rawSite.contactPhone.trim().slice(0, 40) : undefined,
+          contactAddress: typeof rawSite.contactAddress === 'string' ? rawSite.contactAddress.trim().slice(0, 240) : undefined,
+          footerNote: typeof rawSite.footerNote === 'string' ? rawSite.footerNote.trim().slice(0, 240) : undefined,
+          seo: rawSite.seo !== undefined ? sanitizeSiteSeo(rawSite.seo) : undefined,
+          quickContact: rawSite.quickContact !== undefined ? sanitizeQuickContact(rawSite.quickContact) : undefined,
+        }),
     heroBadge: typeof rawSite.heroBadge === 'string' ? rawSite.heroBadge.trim().slice(0, 120) : undefined,
     heroTitle: typeof rawSite.heroTitle === 'string' ? rawSite.heroTitle.trim().slice(0, 180) : undefined,
     heroSubtitle: typeof rawSite.heroSubtitle === 'string' ? rawSite.heroSubtitle.trim().slice(0, 320) : undefined,
     heroImageUrl: typeof rawSite.heroImageUrl === 'string' ? rawSite.heroImageUrl : undefined,
     storyTitle: typeof rawSite.storyTitle === 'string' ? rawSite.storyTitle.trim().slice(0, 160) : undefined,
     storyMarkdown: typeof rawSite.storyMarkdown === 'string' ? rawSite.storyMarkdown.slice(0, 20000) : undefined,
-    contactEmail: typeof rawSite.contactEmail === 'string' ? rawSite.contactEmail.trim().slice(0, 120) : undefined,
-    contactPhone: typeof rawSite.contactPhone === 'string' ? rawSite.contactPhone.trim().slice(0, 40) : undefined,
-    contactAddress: typeof rawSite.contactAddress === 'string' ? rawSite.contactAddress.trim().slice(0, 240) : undefined,
-    footerNote: typeof rawSite.footerNote === 'string' ? rawSite.footerNote.trim().slice(0, 240) : undefined,
-    seo: rawSite.seo !== undefined ? sanitizeSiteSeo(rawSite.seo) : undefined,
-    quickContact: rawSite.quickContact !== undefined ? sanitizeQuickContact(rawSite.quickContact) : undefined,
     theme: rawSite.theme !== undefined ? sanitizeThemeSettings(rawSite.theme) : undefined,
     sections: sections && sections.length > 0 ? sections : undefined,
     blocks,
@@ -92,13 +158,9 @@ function parseThemeRequestBody(body: Record<string, unknown>) {
     footerConfig,
   };
 
-  let mode: ThemeUpdateMode = 'update';
-  if (body.mode === 'draft') mode = 'draft';
-  else if (body.mode === 'publish') mode = 'publish';
-  else if (body.mode === 'brand') mode = 'brand';
-
   return {
     mode,
+    rawSite,
     snapshotLabel: typeof body.snapshotLabel === 'string' ? body.snapshotLabel.trim().slice(0, 120) : undefined,
     sitePatch,
   };
@@ -108,19 +170,46 @@ export async function PUT(req: Request) {
   const gate = await requireAdmin(req);
   if (gate.denied) return gate.denied;
 
+  const contentLength = Number(req.headers.get('content-length') ?? '');
+  if (Number.isFinite(contentLength) && contentLength > MAX_THEME_REQUEST_BYTES) {
+    return jsonError('payload_too_large', 413, 'Dữ liệu cấu hình vượt quá giới hạn cho phép.');
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const text = await req.text();
+    if (Buffer.byteLength(text, 'utf8') > MAX_THEME_REQUEST_BYTES) {
+      return jsonError('payload_too_large', 413, 'Dữ liệu cấu hình vượt quá giới hạn cho phép.');
+    }
+    const parsed = JSON.parse(text) as unknown;
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return jsonError('invalid_request', 400, 'Dữ liệu cấu hình giao diện không hợp lệ.');
+    }
+    body = parsed as Record<string, unknown>;
   } catch {
     return jsonError('invalid_request', 400, 'Dữ liệu cấu hình giao diện không hợp lệ.');
   }
 
   try {
     const parsed = parseThemeRequestBody(body);
-    // Thông tin chung cần quyền "brand", Studio (nháp, đăng) cần quyền "theme".
-    if (!can(gate.principal.role, parsed.mode === 'brand' ? 'brand' : 'theme')) {
+    const role = gate.principal.role;
+    const allowed =
+      parsed.mode === 'brand'
+        ? can(role, 'brand')
+        : parsed.mode === 'update'
+          ? can(role, 'theme') && can(role, 'brand')
+          : can(role, 'theme');
+    if (!allowed) {
       return jsonError('forbidden', 403, 'Tài khoản này chưa có quyền dùng mục này.');
     }
+
+    if (parsed.mode === 'brand') {
+      const invalidCode = hasInvalidBrandInputs(parsed.rawSite);
+      if (invalidCode) {
+        return jsonError(invalidCode, 400, invalidCode);
+      }
+    }
+
     const actor = editorRefOf(gate.principal);
 
     if (parsed.mode === 'draft') {

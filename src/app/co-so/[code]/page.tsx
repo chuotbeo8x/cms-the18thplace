@@ -7,6 +7,7 @@ import { isHeroFullBleedOverlay } from '@/components/blocks/types';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import { can } from '@/lib/admin-roles';
 import { getSessionPrincipal } from '@/lib/auth';
 import { buildDefaultLocationBlocks } from '@/lib/blocks/schema';
 import {
@@ -57,7 +58,8 @@ export default async function LocationShowcasePage({
   if (lockedCode && code.trim().toUpperCase() !== lockedCode) {
     notFound();
   }
-  const allowDraft = sp.preview === 'draft' ? Boolean(await getSessionPrincipal()) : false;
+  const principal = sp.preview === 'draft' ? await getSessionPrincipal() : null;
+  const allowDraft = Boolean(principal && can(principal.role, 'theme'));
 
   const [allData, scopedData] = await Promise.all([
     loadStorefrontData({ useDraft: allowDraft }),
@@ -101,7 +103,7 @@ export default async function LocationShowcasePage({
             <strong>Đang xem trước bản nháp cơ sở {locCode}</strong> (chỉ hiển thị cho Quản trị viên).
           </span>
           <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <Link href="/admin" className="link-underline" style={{ fontWeight: 600 }}>
+            <Link href="/admin/giao-dien" className="link-underline" style={{ fontWeight: 600 }}>
               Quay về Studio
             </Link>
             <Link href={locationPath} className="link-underline">
@@ -137,6 +139,7 @@ export default async function LocationShowcasePage({
         siteConfig={siteConfig}
         locations={allData.catalog.locations}
         footerConfig={footerConfig}
+        activePath={`/co-so/${loc.code.toLowerCase()}`}
       />
     </ThemeShell>
   );

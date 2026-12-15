@@ -14,11 +14,55 @@ export function formatCurrency(amount: number | null | undefined, currency = 'VN
   if (code === 'VND') {
     return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(value))} ₫`;
   }
-  return new Intl.NumberFormat('vi-VN', {
-    style: 'currency',
-    currency: code,
-    maximumFractionDigits: 2,
-  }).format(value);
+  try {
+    return new Intl.NumberFormat('vi-VN', {
+      style: 'currency',
+      currency: code,
+      maximumFractionDigits: 2,
+    }).format(value);
+  } catch {
+    return `${new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 2 }).format(value)} ${code}`;
+  }
+}
+
+/** Ngày YYYY-MM-DD hiện tại theo múi giờ (mặc định giờ Việt Nam). */
+export function todayIsoInTz(tz = 'Asia/Ho_Chi_Minh', now: Date = new Date()): string {
+  try {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: tz,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  } catch {
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
+  }
+}
+
+/** Cộng hoặc trừ `days` ngày từ chuỗi YYYY-MM-DD. */
+export function addDaysIso(baseIso: string, days: number): string {
+  const [y, m, d] = baseIso.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d + days));
+  return dt.toISOString().slice(0, 10);
+}
+
+/** Kiểm tra chuỗi ngày YYYY-MM-DD hợp lệ theo lịch thật (tránh 2026-02-31). */
+export function isValidIsoDate(raw: unknown): raw is string {
+  if (typeof raw !== 'string') return false;
+  const trimmed = raw.trim();
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(trimmed);
+  if (!match) return false;
+  const y = Number(match[1]);
+  const m = Number(match[2]);
+  const d = Number(match[3]);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
 }
 
 /** Ngày giờ theo giờ Việt Nam, ví dụ "11/12/2026, 10:21". Chuỗi không đọc được thì trả lại nguyên văn. */

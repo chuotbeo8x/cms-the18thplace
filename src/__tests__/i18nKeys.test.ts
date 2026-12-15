@@ -42,6 +42,14 @@ describe('check-i18n', () => {
     ]);
   });
 
+  it('báo sai tên biến placeholder giữa hai ngôn ngữ', () => {
+    const dir = makeLocalesDir({
+      'vi/common.json': { hello: 'Xin chào {name}' },
+      'en/common.json': { hello: 'Hello {user}' },
+    });
+    expect(checkLocales(dir)).toEqual(['en/common.json: sai biến ở "hello" (vi: name; en: user)']);
+  });
+
   it('các file ngôn ngữ thật khớp nhau', () => {
     expect(checkLocales(LOCALES_DIR)).toEqual([]);
   });

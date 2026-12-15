@@ -44,19 +44,19 @@ export default async function ArticlesListPage() {
         <div className="container">
           <div className="section-header">
             <div>
-              <span className="hero-eyebrow">CMS Nội dung & Điểm đến</span>
+              <span className="hero-eyebrow">Tạp chí & Điểm đến</span>
               <h1 className="section-title" style={{ marginTop: '0.35rem' }}>
                 Bài viết giới thiệu & Cẩm nang lưu trú
               </h1>
               <p className="section-subtitle">
-                Mỗi bài viết có thể gắn trực tiếp thẻ phòng LOM thực tế để khách đọc xong xem giá và đặt giữ chỗ ngay.
+                Gợi ý trải nghiệm địa phương, câu chuyện không gian và các hạng phòng phù hợp cho kỳ nghỉ của bạn.
               </p>
             </div>
           </div>
 
           {catalog.posts.length === 0 ? (
             <div className="search-panel">
-              Chưa có bài viết nào được xuất bản. Bạn có thể tạo bài mới trong trang Quản trị CMS.
+              Chưa có bài viết nào được xuất bản.
             </div>
           ) : (
             <div className="cards-grid">
@@ -80,7 +80,7 @@ export default async function ArticlesListPage() {
                       {post.attachedSpaceIds.length > 0 && (
                         <>
                           <span>•</span>
-                          <span>Gắn {post.attachedSpaceIds.length} phòng LOM</span>
+                          <span>Gợi ý {post.attachedSpaceIds.length} phòng</span>
                         </>
                       )}
                     </div>
@@ -109,6 +109,7 @@ export default async function ArticlesListPage() {
         siteConfig={cmsState.siteConfig}
         locations={catalog.locations}
         footerConfig={footerConfig}
+        activePath="/bai-viet"
       />
     </ThemeShell>
   );

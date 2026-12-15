@@ -14,7 +14,3 @@ export type MessageNamespace = (typeof MESSAGE_NAMESPACES)[number];
 
 /** Các cơ sở đều ở Việt Nam; đặt cố định để giờ hiển thị giống nhau giữa máy chủ và trình duyệt. */
 export const APP_TIME_ZONE = 'Asia/Ho_Chi_Minh';
-
-export function isAppLocale(value: unknown): value is AppLocale {
-  return typeof value === 'string' && (LOCALES as readonly string[]).includes(value);
-}

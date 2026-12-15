@@ -1,4 +1,5 @@
 import { AvailabilitySearchWidget } from '@/components/AvailabilitySearchWidget';
+import { todayIsoInTz } from '@/lib/format';
 import { strProp, type BlockRenderProps } from './types';
 
 export function BookingBarBlock({
@@ -65,6 +66,7 @@ export function BookingBarBlock({
           floating={isFloatingBar}
           compact={variant === 'compact'}
           defaultLocationCode={defaultLocationCode}
+          todayIso={todayIsoInTz('Asia/Ho_Chi_Minh')}
         />
       </div>
     </section>

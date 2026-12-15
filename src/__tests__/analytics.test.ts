@@ -250,4 +250,24 @@ describe('Đếm qua /api/track và đọc ở trang Số liệu', () => {
     expect(body.range).toBe('today');
     expect(body.current.funnel).toHaveLength(4);
   });
+
+  it('chặn khóa prototype pollution (__proto__, constructor, prototype) và kiểm tra chặt host Google', async () => {
+    const day = '2025-07-01';
+    await recordAnalytics(
+      [
+        { field: 'pages', key: '__proto__' },
+        { field: 'pages', key: 'constructor' },
+        { field: 'campaigns', key: 'prototype' },
+        { field: 'sources', key: classifySource({ referrer: 'https://google.evil.com/search' }) },
+        { field: 'sources', key: classifySource({ referrer: 'https://www.google.com.vn/' }) },
+      ],
+      day,
+    );
+    const saved = (await readAnalyticsDays([day]))[0];
+    expect(Object.prototype.hasOwnProperty.call(saved.pages, '__proto__')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(saved.pages, 'constructor')).toBe(false);
+    expect(Object.prototype.hasOwnProperty.call(saved.campaigns, 'prototype')).toBe(false);
+    expect(saved.sources.other).toBe(1);
+    expect(saved.sources.google).toBe(1);
+  });
 });

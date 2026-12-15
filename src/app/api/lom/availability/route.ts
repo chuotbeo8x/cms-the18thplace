@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { extractVisitorIp, handleGatewayError, jsonError } from '@/lib/api-utils';
+import { isValidIsoDate } from '@/lib/format';
 import { fetchLomAvailability } from '@/lib/lom-client';
 
 export async function GET(req: Request) {
@@ -12,7 +13,15 @@ export async function GET(req: Request) {
     const guestCount = Number(rawGuests);
     const voucherCode = url.searchParams.get('voucherCode')?.trim() || null;
 
-    if (!locationId || !checkIn || !checkOut || !Number.isInteger(guestCount) || guestCount < 1) {
+    if (
+      !locationId ||
+      !isValidIsoDate(checkIn) ||
+      !isValidIsoDate(checkOut) ||
+      checkOut <= checkIn ||
+      !Number.isInteger(guestCount) ||
+      guestCount < 1 ||
+      guestCount > 50
+    ) {
       return jsonError('invalid_availability_request', 400, 'Thiếu cơ sở, ngày lưu trú hoặc số khách hợp lệ.');
     }
 

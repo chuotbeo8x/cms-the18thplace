@@ -7,7 +7,7 @@ import {
   getThemeVersionPreviewSite,
 } from './cms-store';
 import { applyDesignToSite, designFromSite } from './theme-versions';
-import { fetchLomCatalog } from './lom-client';
+import { fetchLomCatalog, getLockedLocationCode } from './lom-client';
 import { resolveTheme } from './themes';
 import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
 
@@ -46,7 +46,7 @@ export async function loadStorefrontData(options?: {
         isVersionPreview = true;
       }
     } else if (options?.useDraft) {
-      const workspace = await getStudioWorkspaceData();
+      const workspace = await getStudioWorkspaceData(cmsState);
       if (workspace.draft) {
         // Bản nháp chỉ mang phần giao diện; tên, liên hệ lấy theo bản đang chạy.
         cmsState = {
@@ -60,13 +60,16 @@ export async function loadStorefrontData(options?: {
     console.error('[cms] Failed to load CMS state, falling back to defaultCmsState:', err);
     cmsState = defaultCmsState();
   }
-  const requestedLoc = options?.locationCode?.trim().toUpperCase() || null;
+  const lockedLoc = getLockedLocationCode();
+  const rawLoc = options?.locationCode?.trim().toUpperCase() || null;
+  const requestedLoc = lockedLoc && (!rawLoc || rawLoc === lockedLoc) ? lockedLoc : rawLoc;
   const theme = resolveTheme(cmsState.siteConfig.theme);
+  const includeDraftPosts = options?.includeDraftPosts ?? false;
 
   try {
     const rawCatalog = await fetchLomCatalogForRequest(requestedLoc);
     const merged = mergeLomCatalogWithCms(rawCatalog, cmsState, {
-      includeDraftPosts: options?.includeDraftPosts ?? false,
+      includeDraftPosts,
     });
     return {
       catalog: merged,
@@ -77,16 +80,18 @@ export async function loadStorefrontData(options?: {
       lomUnavailable: false,
     };
   } catch {
-    return {
-      catalog: {
+    const mergedOffline = mergeLomCatalogWithCms(
+      {
         generatedAt: new Date().toISOString(),
         catalogVersion: 'offline',
         sourceMode: 'live',
         locations: [],
-        spaces: [],
-        archivedProfiles: [],
-        posts: [],
       },
+      cmsState,
+      { includeDraftPosts },
+    );
+    return {
+      catalog: mergedOffline,
       cmsState,
       theme,
       isDraftPreview,

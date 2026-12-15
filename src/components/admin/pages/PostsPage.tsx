@@ -180,7 +180,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
   const [deleting, setDeleting] = useState(false);
   const [showErrors, setShowErrors] = useState(false);
   const dirty = JSON.stringify(form) !== JSON.stringify(saved);
-  useUnsavedChanges('post', dirty);
+  useUnsavedChanges('post', dirty && !readOnly);
 
   const update = <K extends keyof PostForm>(key: K, value: PostForm[K]) => setForm((prev) => ({ ...prev, [key]: value }));
   const titleMissing = !form.title.trim();
@@ -188,6 +188,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    if (readOnly) return;
     if (titleMissing || bodyMissing) {
       setShowErrors(true);
       return;
@@ -205,7 +206,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
       setForm(next);
       toast.success(t('saved'));
       await reload();
-      if (isNew) onSaved(result.post.id);
+      onSaved(result.post.id);
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -214,14 +215,15 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
   }
 
   async function handleDelete() {
+    if (!canDelete) return;
     setDeleting(true);
     try {
       await adminSend(`/api/admin/posts/${encodeURIComponent(form.id)}`, 'DELETE');
       setConfirmDelete(false);
       setSaved(form);
       toast.success(t('deleted'));
-      onDeleted();
       await reload();
+      onDeleted();
     } catch (err) {
       toast.error(errorMessage(err));
     } finally {
@@ -264,6 +266,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 id={ids.id}
                 describedBy={ids.describedBy}
                 invalid={ids.invalid}
+                disabled={readOnly}
                 value={form.title}
                 onChange={(event) => update('title', event.target.value)}
               />
@@ -275,6 +278,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 id={ids.id}
                 describedBy={ids.describedBy}
                 rows={3}
+                disabled={readOnly}
                 value={form.excerpt}
                 onChange={(event) => update('excerpt', event.target.value)}
               />
@@ -285,6 +289,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
               <ImageInput
                 id={ids.id}
                 describedBy={ids.describedBy}
+                disabled={readOnly}
                 value={form.coverImageUrl}
                 onChange={(url) => update('coverImageUrl', url)}
                 folder="posts"
@@ -297,6 +302,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 id={ids.id}
                 describedBy={ids.describedBy}
                 invalid={ids.invalid}
+                disabled={readOnly}
                 value={form.bodyMarkdown}
                 onChange={(value) => update('bodyMarkdown', value)}
                 minRows={14}
@@ -313,6 +319,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                   <Select
                     id={ids.id}
                     describedBy={ids.describedBy}
+                    disabled={readOnly}
                     options={statusOptions}
                     value={form.status}
                     onChange={(event) => update('status', event.target.value === 'published' ? 'published' : 'draft')}
@@ -327,6 +334,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 <TextInput
                   id={ids.id}
                   describedBy={ids.describedBy}
+                  disabled={readOnly}
                   value={form.category}
                   onChange={(event) => update('category', event.target.value)}
                 />
@@ -338,6 +346,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                   <Select
                     id={ids.id}
                     describedBy={ids.describedBy}
+                    disabled={readOnly}
                     options={[{ value: '', label: t('fields.allLocations') }, ...locations]}
                     value={form.locationCode}
                     onChange={(event) => update('locationCode', event.target.value)}
@@ -347,7 +356,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
             ) : null}
           </FormGrid>
           {spaces.length > 0 ? (
-            <fieldset className="admin-checklist">
+            <fieldset className="admin-checklist" disabled={readOnly}>
               <legend className="aui-field__label">{t('fields.rooms')}</legend>
               <p className="aui-field__hint">{t('fields.roomsHint')}</p>
               <div className="admin-checklist__items">
@@ -357,6 +366,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                     <label key={space.id} className="admin-checklist__item">
                       <input
                         type="checkbox"
+                        disabled={readOnly}
                         checked={checked}
                         onChange={(event) =>
                           update(
@@ -383,6 +393,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 <TextInput
                   id={ids.id}
                   describedBy={ids.describedBy}
+                  disabled={readOnly}
                   value={form.slug}
                   onChange={(event) => update('slug', event.target.value)}
                 />
@@ -393,6 +404,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 <TextInput
                   id={ids.id}
                   describedBy={ids.describedBy}
+                  disabled={readOnly}
                   value={form.seoTitle}
                   onChange={(event) => update('seoTitle', event.target.value)}
                 />
@@ -405,6 +417,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
                 id={ids.id}
                 describedBy={ids.describedBy}
                 rows={3}
+                disabled={readOnly}
                 value={form.seoDescription}
                 onChange={(event) => update('seoDescription', event.target.value)}
               />

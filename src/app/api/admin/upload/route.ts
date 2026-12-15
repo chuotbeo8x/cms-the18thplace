@@ -6,10 +6,22 @@ import {
   storeCmsMediaBuffer,
   validateImageBuffer,
 } from '@/lib/media-upload';
+import { createRateLimiter } from '@/lib/rate-limit';
+
+const overUploadLimit = createRateLimiter(60_000, 30);
 
 export async function POST(req: Request) {
   const gate = await requireAdmin(req);
   if (gate.denied) return gate.denied;
+
+  if (overUploadLimit(gate.principal.id)) {
+    return jsonError('too_many_attempts', 429, 'Bạn vừa tải lên quá nhiều ảnh. Vui lòng chờ một lát.');
+  }
+
+  const contentLength = Number(req.headers.get('content-length') ?? '');
+  if (Number.isFinite(contentLength) && contentLength > MAX_IMAGE_BYTES + 256 * 1024) {
+    return jsonError('file_too_large', 400, 'Dung lượng ảnh không được vượt quá 4 MB.');
+  }
 
   let formData: FormData;
   try {
@@ -24,7 +36,7 @@ export async function POST(req: Request) {
   }
 
   if (rawFile.size > MAX_IMAGE_BYTES) {
-    return jsonError('file_too_large', 400, 'Dung lượng ảnh không được vượt quá 5 MB.');
+    return jsonError('file_too_large', 400, 'Dung lượng ảnh không được vượt quá 4 MB.');
   }
 
   const buffer = Buffer.from(await rawFile.arrayBuffer());

@@ -18,6 +18,7 @@ import {
 import { AdminApiError } from '@/lib/admin-api';
 import {
   isExternalImage,
+  MAX_THEME_PACKAGE_BYTES,
   MAX_THEME_VERSION_NAME_LENGTH,
   MAX_THEME_VERSIONS,
   parseThemePackageText,
@@ -300,6 +301,10 @@ function CreateVersionForm({
     setFilePackage(null);
     setFileError(null);
     if (!file) return;
+    if (file.size > MAX_THEME_PACKAGE_BYTES) {
+      setFileError(errorMessage(new AdminApiError('package_too_large', 400)));
+      return;
+    }
     const parsed = parseThemePackageText(await file.text(), siteConfig);
     if (parsed.ok) {
       setFilePackage(parsed.package);

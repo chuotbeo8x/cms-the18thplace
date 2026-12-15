@@ -533,6 +533,7 @@ export interface MergedSpace extends LomCatalogSpace {
   slug: string;
   primaryImageUrl: string;
   galleryUrls: string[];
+  hasOwnImages?: boolean;
   hasEditorialProfile: boolean;
   editorial: RoomEditorialProfile | null;
 }

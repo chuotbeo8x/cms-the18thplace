@@ -40,8 +40,12 @@ export async function POST(req: Request) {
   const gate = await requireAdmin(req, 'theme');
   if (gate.denied) return gate.denied;
 
+  const contentLength = Number(req.headers.get('content-length') ?? '');
+  if (Number.isFinite(contentLength) && contentLength > MAX_THEME_PACKAGE_BYTES * 2) {
+    return jsonError('package_too_large', 413, 'package_too_large');
+  }
   const text = await req.text();
-  if (text.length > MAX_THEME_PACKAGE_BYTES * 2) {
+  if (Buffer.byteLength(text, 'utf8') > MAX_THEME_PACKAGE_BYTES * 2) {
     return jsonError('package_too_large', 413, 'package_too_large');
   }
 

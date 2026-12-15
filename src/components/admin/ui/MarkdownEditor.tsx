@@ -12,11 +12,21 @@ export interface MarkdownEditorProps {
   describedBy?: string;
   invalid?: boolean;
   required?: boolean;
+  disabled?: boolean;
   minRows?: number;
 }
 
 /** Ô soạn bài có hai thẻ Viết / Xem trước. Dùng chung cho phòng, bài viết và khối nội dung. */
-export function MarkdownEditor({ id, value, onChange, describedBy, invalid, required, minRows = 10 }: MarkdownEditorProps) {
+export function MarkdownEditor({
+  id,
+  value,
+  onChange,
+  describedBy,
+  invalid,
+  required,
+  disabled = false,
+  minRows = 10,
+}: MarkdownEditorProps) {
   const t = useTranslations('admin.ui');
   const [mode, setMode] = useState<'write' | 'preview'>('write');
   const tabs = [
@@ -46,6 +56,7 @@ export function MarkdownEditor({ id, value, onChange, describedBy, invalid, requ
           rows={minRows}
           value={value}
           required={required}
+          disabled={disabled}
           aria-invalid={invalid || undefined}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value)}

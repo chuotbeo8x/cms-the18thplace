@@ -46,7 +46,7 @@ const STATUS_TONE: Record<AdminUserStatus, BadgeTone> = { active: 'success', pen
  * "Người quản trị" trong Cài đặt (chỉ Chủ cơ sở thấy):
  * lần đầu thì tạo tài khoản Chủ cơ sở, sau đó mời người, đổi vai trò, khoá, mở khoá.
  */
-export function AdminUsersPanel() {
+export function AdminUsersPanel({ onMutated }: { onMutated?: () => void } = {}) {
   const t = useTranslations('admin.users');
   const errorMessage = useAdminErrorMessage();
   const toast = useToast();
@@ -83,7 +83,10 @@ export function AdminUsersPanel() {
 
   const roleOptions = ADMIN_ROLES.map((role) => ({ value: role, label: t(`roles.${role}`) }));
 
-  async function update(user: AdminUser, change: { role?: AdminRole; locked?: boolean; resendInvite?: boolean }) {
+  async function update(
+    user: AdminUser,
+    change: { role?: AdminRole; locked?: boolean; resendInvite?: boolean },
+  ): Promise<boolean> {
     setBusyId(user.id);
     try {
       const { user: next } = await adminSend<{ user: AdminUser }>(`/api/admin/users/${encodeURIComponent(user.id)}`, 'PATCH', change);
@@ -97,10 +100,13 @@ export function AdminUsersPanel() {
               ? t('unlockedDone', { name: user.name })
               : t('roleChanged', { name: user.name, role: t(`roles.${next.role}`) }),
       );
+      onMutated?.();
       // Tự đổi vai trò của mình thì tải lại để thanh bên đổi theo.
       if (user.id === viewer.id) router.refresh();
+      return true;
     } catch (err) {
       toast.error(errorMessage(err));
+      return false;
     } finally {
       setBusyId(null);
     }
@@ -124,7 +130,12 @@ export function AdminUsersPanel() {
         ) : null}
         {payload && needsSetup ? (
           payload.accountLoginAvailable && viewer.shared ? (
-            <SetupOwnerForm onDone={() => router.refresh()} />
+            <SetupOwnerForm
+              onDone={() => {
+                onMutated?.();
+                router.refresh();
+              }}
+            />
           ) : null
         ) : payload ? (
           <>
@@ -181,6 +192,7 @@ export function AdminUsersPanel() {
                 onInvited={(user, emailSent) => {
                   setPayload((prev) => (prev ? { ...prev, users: [...prev.users, user] } : prev));
                   setInviting(false);
+                  onMutated?.();
                   if (emailSent) toast.success(t('invited', { email: user.email }));
                   else toast.error(t('inviteEmailFailed', { email: user.email }));
                 }}
@@ -208,11 +220,16 @@ export function AdminUsersPanel() {
         confirmLabel={t('lock')}
         tone="danger"
         busy={Boolean(lockTarget && busyId === lockTarget.id)}
-        onCancel={() => setLockTarget(null)}
+        onCancel={() => {
+          if (lockTarget && busyId === lockTarget.id) return;
+          setLockTarget(null);
+        }}
         onConfirm={() => {
           const target = lockTarget;
-          setLockTarget(null);
-          if (target) void update(target, { locked: true });
+          if (!target) return;
+          void update(target, { locked: true }).then((ok) => {
+            if (ok) setLockTarget(null);
+          });
         }}
       />
     </FormSection>

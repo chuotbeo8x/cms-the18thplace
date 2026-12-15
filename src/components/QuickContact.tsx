@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { Suspense, type CSSProperties } from 'react';
 import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { getCmsStateForRequest } from '@/lib/page-data';
@@ -29,7 +29,9 @@ export async function QuickContact() {
         data-color-mode={theme.colorMode}
         style={themeToCssVariables(theme) as CSSProperties}
       >
-        <QuickContactButton contact={contact} brandName={site.brandName} />
+        <Suspense fallback={null}>
+          <QuickContactButton contact={contact} brandName={site.brandName} />
+        </Suspense>
       </div>
     </NextIntlClientProvider>
   );

@@ -8,7 +8,7 @@ import {
   getCmsState,
   updateThemeVersion,
 } from '@/lib/cms-store';
-import { sanitizeThemeDesign } from '@/lib/theme-versions';
+import { MAX_THEME_PACKAGE_BYTES, sanitizeThemeDesign } from '@/lib/theme-versions';
 import { themeVersionErrorResponse } from '@/lib/theme-version-api';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
@@ -21,9 +21,18 @@ export async function PATCH(req: Request, { params }: Params) {
   if (gate.denied) return gate.denied;
   const { id } = await params;
 
+  const contentLength = Number(req.headers.get('content-length') ?? '');
+  if (Number.isFinite(contentLength) && contentLength > MAX_THEME_PACKAGE_BYTES * 2) {
+    return jsonError('payload_too_large', 413, 'payload_too_large');
+  }
+
   let body: Record<string, unknown>;
   try {
-    body = (await req.json()) as Record<string, unknown>;
+    const text = await req.text();
+    if (Buffer.byteLength(text, 'utf8') > MAX_THEME_PACKAGE_BYTES * 2) {
+      return jsonError('payload_too_large', 413, 'payload_too_large');
+    }
+    body = JSON.parse(text) as Record<string, unknown>;
   } catch {
     return jsonError('invalid_request', 400, 'invalid_request');
   }

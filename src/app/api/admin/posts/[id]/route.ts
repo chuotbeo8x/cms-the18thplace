@@ -5,6 +5,8 @@ import { handleGatewayError, jsonError, requireAdmin } from '@/lib/api-utils';
 import { deleteCmsPost } from '@/lib/cms-store';
 import { checkPostDelete, savePostFromRequest } from '@/lib/post-api';
 
+const SAFE_POST_ID_RE = /^[a-zA-Z0-9_-]{1,100}$/;
+
 export async function PUT(
   req: Request,
   context: { params: Promise<{ id: string }> },
@@ -13,6 +15,9 @@ export async function PUT(
   if (gate.denied) return gate.denied;
 
   const { id } = await context.params;
+  if (!SAFE_POST_ID_RE.test(id)) {
+    return jsonError('invalid_request', 400, 'Mã bài viết không hợp lệ.');
+  }
   let body: Record<string, unknown>;
   try {
     body = (await req.json()) as Record<string, unknown>;
@@ -37,6 +42,9 @@ export async function DELETE(
   if (gate.denied) return gate.denied;
 
   const { id } = await context.params;
+  if (!SAFE_POST_ID_RE.test(id)) {
+    return jsonError('invalid_request', 400, 'Mã bài viết không hợp lệ.');
+  }
   try {
     const check = await checkPostDelete(gate.principal, id);
     if ('denied' in check) return check.denied;

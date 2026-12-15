@@ -54,6 +54,7 @@ export const FIRESTORE_COLLECTIONS = {
   roomProfiles: 'cms_room_profiles',
   posts: 'cms_posts',
   themeVersions: 'cms_theme_versions',
+  studioSnapshots: 'cms_studio_snapshots',
 } as const;
 
 const STUDIO_DOC_IDS = {
@@ -255,7 +256,7 @@ export function defaultCmsState(): CmsState {
       status: 'published',
       locationCode: 'HN',
       attachedSpaceIds: [DEMO_SPACE_HN_101_ID, DEMO_SPACE_HN_102_ID],
-      seoTitle: 'Sân vườn Indochine phố cổ | The 18th Place',
+      seoTitle: 'Sân vườn Indochine phố cổ',
       seoDescription: 'Khám phá kiến trúc sân vườn Indochine và các hạng phòng mở đặt trực tuyến tại Hà Nội.',
       publishedAt: '2026-12-01T08:00:00.000Z',
       createdAt: '2026-12-01T08:00:00.000Z',
@@ -273,7 +274,7 @@ export function defaultCmsState(): CmsState {
       status: 'published',
       locationCode: 'DL',
       attachedSpaceIds: [DEMO_SPACE_DL_201_ID],
-      seoTitle: 'Nghỉ dưỡng đồi thông Đà Lạt | The 18th Place',
+      seoTitle: 'Nghỉ dưỡng đồi thông Đà Lạt',
       seoDescription: 'Gợi ý chọn phòng và mẹo đặt phòng cuối tuần tại Đà Lạt.',
       publishedAt: '2026-12-03T08:00:00.000Z',
       createdAt: '2026-12-03T08:00:00.000Z',
@@ -318,6 +319,15 @@ function normalizeState(raw: Partial<CmsState> | null | undefined): CmsState {
   return out;
 }
 
+// Ghi tuần tự trên máy để hai thao tác cùng lúc không đè dữ liệu của nhau.
+let fileQueue: Promise<unknown> = Promise.resolve();
+
+function runWithFileLock<T>(task: () => Promise<T>): Promise<T> {
+  const next = fileQueue.then(task);
+  fileQueue = next.catch(() => undefined);
+  return next;
+}
+
 async function readFileStore(): Promise<CmsState> {
   const filePath = getDataFilePath();
   try {
@@ -334,6 +344,15 @@ async function writeFileStore(state: CmsState): Promise<void> {
   const tempPath = `${filePath}.${crypto.randomUUID()}.tmp`;
   await fs.writeFile(tempPath, JSON.stringify(stripUndefined(state), null, 2), 'utf8');
   await fs.rename(tempPath, filePath);
+}
+
+function mutateFileStore<T>(change: (state: CmsState) => { next: CmsState; result: T } | Promise<{ next: CmsState; result: T }>): Promise<T> {
+  return runWithFileLock(async () => {
+    const current = await readFileStore();
+    const { next, result } = await change(current);
+    await writeFileStore(next);
+    return result;
+  });
 }
 
 function parseEditorRef(raw: unknown): EditorRef | undefined {
@@ -450,26 +469,34 @@ export async function getCmsState(): Promise<CmsState> {
   return readStateFromFirestore(db);
 }
 
-export async function saveSiteConfig(input: { siteConfig: SiteConfigPatch }): Promise<CmsState> {
-  const current = await getCmsState();
+export async function saveSiteConfig(
+  input: { siteConfig: SiteConfigPatch },
+  existingState?: CmsState,
+): Promise<CmsState> {
+  const db = await getFirestoreDb();
+  if (!db) {
+    return mutateFileStore((current) => {
+      const nextSite: SiteConfig = {
+        ...mergeDefinedSitePatch(current.siteConfig, input.siteConfig),
+        updatedAt: new Date().toISOString(),
+      };
+      const nextState: CmsState = { ...current, siteConfig: nextSite };
+      return { next: nextState, result: nextState };
+    });
+  }
+
+  const current = existingState ?? (await readStateFromFirestore(db));
   const nextSite: SiteConfig = {
     ...mergeDefinedSitePatch(current.siteConfig, input.siteConfig),
     updatedAt: new Date().toISOString(),
   };
-
-  const db = await getFirestoreDb();
-  if (!db) {
-    const nextState: CmsState = { ...current, siteConfig: nextSite };
-    await writeFileStore(nextState);
-    return nextState;
-  }
 
   await seedFirestoreDefaultsIfFresh(db);
   await db
     .collection(FIRESTORE_COLLECTIONS.siteConfig)
     .doc(STUDIO_DOC_IDS.default)
     .set(stripUndefined(nextSite));
-  return readStateFromFirestore(db);
+  return { ...current, siteConfig: nextSite };
 }
 
 export interface StudioWorkspaceData {
@@ -478,10 +505,10 @@ export interface StudioWorkspaceData {
   snapshots: StudioSnapshot[];
 }
 
-export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
+export async function getStudioWorkspaceData(existingState?: CmsState): Promise<StudioWorkspaceData> {
   const db = await getFirestoreDb();
   if (!db) {
-    const state = await readFileStore();
+    const state = existingState ?? (await readFileStore());
     return {
       siteConfig: state.siteConfig,
       draft: state.draft ?? null,
@@ -489,9 +516,14 @@ export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
     };
   }
 
-  const [state, draftSnap, snapshotsSnap] = await Promise.all([
-    readStateFromFirestore(db),
+  const [state, draftSnap, snapshotColSnap, legacySnapshotsSnap] = await Promise.all([
+    existingState ? Promise.resolve(existingState) : readStateFromFirestore(db),
     db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.draft).get(),
+    db
+      .collection(FIRESTORE_COLLECTIONS.studioSnapshots)
+      .orderBy('createdAt', 'desc')
+      .limit(MAX_STUDIO_SNAPSHOTS)
+      .get(),
     db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.snapshots).get(),
   ]);
 
@@ -499,9 +531,14 @@ export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
   const draft = draftSnap.exists
     ? sanitizeDraftPayload(draftSnap.data(), defaultSite)
     : null;
-  const snapshots = snapshotsSnap.exists
-    ? sanitizeSnapshots((snapshotsSnap.data() as { items?: unknown }).items, defaultSite)
-    : [];
+
+  const colItems = snapshotColSnap.docs.map((doc) => ({ id: doc.id, ...doc.data() }));
+  const snapshots =
+    colItems.length > 0
+      ? sanitizeSnapshots(colItems, defaultSite)
+      : legacySnapshotsSnap.exists
+        ? sanitizeSnapshots((legacySnapshotsSnap.data() as { items?: unknown }).items, defaultSite)
+        : [];
 
   return {
     siteConfig: state.siteConfig,
@@ -513,6 +550,22 @@ export async function getStudioWorkspaceData(): Promise<StudioWorkspaceData> {
 export async function saveStudioDraft(input: {
   siteConfig?: SiteConfigPatch;
 }): Promise<StudioDraftPayload> {
+  const db = await getFirestoreDb();
+  if (!db) {
+    return mutateFileStore((current) => {
+      const baseSite = current.draft?.siteConfig ?? current.siteConfig;
+      const now = new Date().toISOString();
+      const draft: StudioDraftPayload = {
+        siteConfig: {
+          ...mergeDefinedSitePatch(baseSite, input.siteConfig),
+          updatedAt: now,
+        },
+        updatedAt: now,
+      };
+      return { next: { ...current, draft }, result: draft };
+    });
+  }
+
   const workspace = await getStudioWorkspaceData();
   const baseSite = workspace.draft?.siteConfig ?? workspace.siteConfig;
   const now = new Date().toISOString();
@@ -527,16 +580,6 @@ export async function saveStudioDraft(input: {
     updatedAt: now,
   };
 
-  const db = await getFirestoreDb();
-  if (!db) {
-    const current = await readFileStore();
-    await writeFileStore({
-      ...current,
-      draft,
-    });
-    return draft;
-  }
-
   await seedFirestoreDefaultsIfFresh(db);
   await db
     .collection(FIRESTORE_COLLECTIONS.siteConfig)
@@ -548,11 +591,10 @@ export async function saveStudioDraft(input: {
 export async function discardStudioDraft(): Promise<void> {
   const db = await getFirestoreDb();
   if (!db) {
-    const current = await readFileStore();
-    await writeFileStore({
-      ...current,
-      draft: null,
-    });
+    await mutateFileStore((current) => ({
+      next: { ...current, draft: null },
+      result: undefined,
+    }));
     return;
   }
 
@@ -570,6 +612,7 @@ function defaultPublishLabel(): string {
   return `Xuất bản ${new Intl.DateTimeFormat('vi-VN', {
     dateStyle: 'short',
     timeStyle: 'short',
+    timeZone: 'Asia/Ho_Chi_Minh',
   }).format(new Date())}`;
 }
 
@@ -577,20 +620,57 @@ function defaultPublishLabel(): string {
 async function publishWithSnapshot(
   site: SiteConfig,
   meta: SnapshotMeta,
+  existing?: { state?: CmsState },
 ): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {
-  const workspace = await getStudioWorkspaceData();
-  const publishedState = await saveSiteConfig({
-    siteConfig: {
-      ...site,
-      headerConfig: site.headerConfig ?? null,
-      footerConfig: site.footerConfig ?? null,
-    },
-  });
-
+  const db = await getFirestoreDb();
   const now = new Date().toISOString();
+  const snapshotId = `snap_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`;
+  const label = meta.label.trim().slice(0, 120) || defaultPublishLabel();
+
+  if (!db) {
+    return mutateFileStore((current) => {
+      const nextSite: SiteConfig = {
+        ...mergeDefinedSitePatch(current.siteConfig, {
+          ...site,
+          headerConfig: site.headerConfig ?? null,
+          footerConfig: site.footerConfig ?? null,
+        }),
+        updatedAt: now,
+      };
+      const snapshot: StudioSnapshot = {
+        id: snapshotId,
+        label,
+        createdAt: now,
+        siteConfig: nextSite,
+        kind: meta.kind,
+        ...(meta.versionId ? { versionId: meta.versionId } : {}),
+        ...(meta.versionName ? { versionName: meta.versionName } : {}),
+      };
+      const nextSnapshots = [snapshot, ...(current.snapshots ?? [])].slice(0, MAX_STUDIO_SNAPSHOTS);
+      const nextState: CmsState = {
+        ...current,
+        siteConfig: nextSite,
+        draft: null,
+        snapshots: nextSnapshots,
+      };
+      return { next: nextState, result: { state: nextState, snapshot } };
+    });
+  }
+
+  const publishedState = await saveSiteConfig(
+    {
+      siteConfig: {
+        ...site,
+        headerConfig: site.headerConfig ?? null,
+        footerConfig: site.footerConfig ?? null,
+      },
+    },
+    existing?.state,
+  );
+
   const snapshot: StudioSnapshot = {
-    id: `snap_${Date.now().toString(36)}_${crypto.randomBytes(3).toString('hex')}`,
-    label: meta.label.trim().slice(0, 120) || defaultPublishLabel(),
+    id: snapshotId,
+    label,
     createdAt: now,
     siteConfig: publishedState.siteConfig,
     kind: meta.kind,
@@ -598,26 +678,15 @@ async function publishWithSnapshot(
   if (meta.versionId) snapshot.versionId = meta.versionId;
   if (meta.versionName) snapshot.versionName = meta.versionName;
 
-  const nextSnapshots = [snapshot, ...workspace.snapshots].slice(0, MAX_STUDIO_SNAPSHOTS);
-
-  const db = await getFirestoreDb();
-  if (!db) {
-    const current = await readFileStore();
-    await writeFileStore({
-      ...current,
-      siteConfig: publishedState.siteConfig,
-      draft: null,
-      snapshots: nextSnapshots,
-    });
-    return { state: publishedState, snapshot };
-  }
-
+  const snapCol = db.collection(FIRESTORE_COLLECTIONS.studioSnapshots);
+  const existingDocs = await snapCol.orderBy('createdAt', 'desc').get();
   const batch = db.batch();
   batch.delete(db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.draft));
-  batch.set(
-    db.collection(FIRESTORE_COLLECTIONS.siteConfig).doc(STUDIO_DOC_IDS.snapshots),
-    stripUndefined({ items: nextSnapshots, updatedAt: now }),
-  );
+  batch.set(snapCol.doc(snapshot.id), stripUndefined(snapshot));
+  // Giữ tối đa MAX_STUDIO_SNAPSHOTS bản (1 bản mới + tối đa MAX - 1 bản cũ).
+  for (const stale of existingDocs.docs.slice(MAX_STUDIO_SNAPSHOTS - 1)) {
+    batch.delete(stale.ref);
+  }
   await batch.commit();
 
   return { state: publishedState, snapshot };
@@ -631,22 +700,26 @@ export async function publishStudioConfig(input: {
   siteConfig?: SiteConfigPatch;
   snapshotLabel?: string;
 }): Promise<{ state: CmsState; snapshot: StudioSnapshot }> {
-  const workspace = await getStudioWorkspaceData();
+  const current = await getCmsState();
+  const workspace = await getStudioWorkspaceData(current);
   const sourceSite = input.siteConfig
     ? mergeDefinedSitePatch(workspace.draft?.siteConfig ?? workspace.siteConfig, input.siteConfig)
     : workspace.draft?.siteConfig ?? workspace.siteConfig;
 
-  const versions = await getThemeVersionsData();
+  const versions = await getThemeVersionsData(current);
   const active = versions.versions.find((v) => v.id === versions.activeId);
-  const current = await getCmsState();
   const nextSite = applyDesignToSite(current.siteConfig, designFromSite(sourceSite));
 
-  return publishWithSnapshot(nextSite, {
-    label: input.snapshotLabel?.trim() || defaultPublishLabel(),
-    kind: 'publish',
-    versionId: active?.id,
-    versionName: active?.name,
-  });
+  return publishWithSnapshot(
+    nextSite,
+    {
+      label: input.snapshotLabel?.trim() || defaultPublishLabel(),
+      kind: 'publish',
+      versionId: active?.id,
+      versionName: active?.name,
+    },
+    { state: current },
+  );
 }
 
 export async function restoreStudioSnapshot(
@@ -657,7 +730,8 @@ export async function restoreStudioSnapshot(
   | { mode: 'publish'; state: CmsState; snapshot: StudioSnapshot; restoredFrom: StudioSnapshot }
   | null
 > {
-  const workspace = await getStudioWorkspaceData();
+  const current = await getCmsState();
+  const workspace = await getStudioWorkspaceData(current);
   const target = workspace.snapshots.find((s) => s.id === snapshotId);
   if (!target) return null;
 
@@ -675,14 +749,14 @@ export async function restoreStudioSnapshot(
     return { mode: 'draft', draft, snapshot: target };
   }
 
-  // Quay lại cả giao diện đang dùng lúc đó. Giao diện đã bị xoá thì tạo lại nếu còn chỗ.
-  const data = await getThemeVersionsData();
+  // Quay lại cả giao diện đang dùng lúc đó. Giao diện đã bị xoá thì tạo lại với mã cũ nếu còn chỗ.
+  const data = await getThemeVersionsData(current);
   let nextActive = data.versions.find((v) => v.id === data.activeId);
   const wanted = target.versionId ? data.versions.find((v) => v.id === target.versionId) : undefined;
   if (wanted) {
     nextActive = wanted;
   } else if (target.versionId && data.versions.length < MAX_THEME_VERSIONS) {
-    const recreated = newThemeVersion(target.versionName || target.label, design);
+    const recreated = newThemeVersion(target.versionName || target.label, design, target.versionId);
     await writeThemeVersion(recreated);
     nextActive = recreated;
   }
@@ -690,17 +764,20 @@ export async function restoreStudioSnapshot(
     await storeActiveDesign(data);
   }
 
-  const current = await getCmsState();
   const nextSite: SiteConfig = {
     ...applyDesignToSite(current.siteConfig, design),
     activeThemeVersionId: nextActive?.id ?? data.activeId,
   };
-  const { state, snapshot } = await publishWithSnapshot(nextSite, {
-    label: `Quay lại: ${target.label}`,
-    kind: 'restore',
-    versionId: nextActive?.id,
-    versionName: nextActive?.name,
-  });
+  const { state, snapshot } = await publishWithSnapshot(
+    nextSite,
+    {
+      label: `Quay lại: ${target.label}`,
+      kind: 'restore',
+      versionId: nextActive?.id,
+      versionName: nextActive?.name,
+    },
+    { state: current },
+  );
   return { mode: 'publish', state, snapshot, restoredFrom: target };
 }
 
@@ -738,6 +815,7 @@ export interface ThemeVersionsData {
   activeId: string;
 }
 
+const FIRST_VERSION_ID = 'main';
 const FIRST_VERSION_NAME = 'Giao diện chính';
 
 function newThemeVersionId(): string {
@@ -773,9 +851,13 @@ async function readThemeVersionsRaw(): Promise<ThemeVersion[]> {
 async function writeThemeVersion(version: ThemeVersion): Promise<void> {
   const db = await getFirestoreDb();
   if (!db) {
-    const current = await readFileStore();
-    const others = (current.themeVersions ?? []).filter((v) => v.id !== version.id);
-    await writeFileStore({ ...current, themeVersions: [...others, version] });
+    await mutateFileStore((current) => {
+      const others = (current.themeVersions ?? []).filter((v) => v.id !== version.id);
+      return {
+        next: { ...current, themeVersions: [...others, version] },
+        result: undefined,
+      };
+    });
     return;
   }
   await db.collection(FIRESTORE_COLLECTIONS.themeVersions).doc(version.id).set(stripUndefined(version));
@@ -784,11 +866,13 @@ async function writeThemeVersion(version: ThemeVersion): Promise<void> {
 async function removeThemeVersion(id: string): Promise<void> {
   const db = await getFirestoreDb();
   if (!db) {
-    const current = await readFileStore();
-    await writeFileStore({
-      ...current,
-      themeVersions: (current.themeVersions ?? []).filter((v) => v.id !== id),
-    });
+    await mutateFileStore((current) => ({
+      next: {
+        ...current,
+        themeVersions: (current.themeVersions ?? []).filter((v) => v.id !== id),
+      },
+      result: undefined,
+    }));
     return;
   }
   await db.collection(FIRESTORE_COLLECTIONS.themeVersions).doc(id).delete();
@@ -805,12 +889,12 @@ async function storeActiveDesign(data: ThemeVersionsData): Promise<void> {
  * Danh sách giao diện và giao diện đang dùng. Lần đầu tự tạo một giao diện từ web hiện tại.
  * Giao diện đang dùng luôn lấy đúng phần giao diện đang chạy trên web.
  */
-export async function getThemeVersionsData(): Promise<ThemeVersionsData> {
-  const state = await getCmsState();
+export async function getThemeVersionsData(existingState?: CmsState): Promise<ThemeVersionsData> {
+  let state = existingState ?? (await getCmsState());
   let versions = await readThemeVersionsRaw();
 
   if (versions.length === 0) {
-    const first = newThemeVersion(FIRST_VERSION_NAME, designFromSite(state.siteConfig));
+    const first = newThemeVersion(FIRST_VERSION_NAME, designFromSite(state.siteConfig), FIRST_VERSION_ID);
     await writeThemeVersion(first);
     versions = [first];
   }
@@ -818,7 +902,7 @@ export async function getThemeVersionsData(): Promise<ThemeVersionsData> {
   let activeId = state.siteConfig.activeThemeVersionId ?? '';
   if (!versions.some((v) => v.id === activeId)) {
     activeId = versions[0].id;
-    await saveSiteConfig({ siteConfig: { activeThemeVersionId: activeId } });
+    state = await saveSiteConfig({ siteConfig: { activeThemeVersionId: activeId } }, state);
   }
 
   const liveDesign = designFromSite(state.siteConfig);
@@ -887,30 +971,34 @@ export async function activateThemeVersion(id: string): Promise<{
   state: CmsState;
   snapshot: StudioSnapshot;
 }> {
-  const data = await getThemeVersionsData();
+  const current = await getCmsState();
+  const data = await getThemeVersionsData(current);
   const target = requireVersion(data, id);
   if (id !== data.activeId) await storeActiveDesign(data);
 
-  const current = await getCmsState();
   const nextSite: SiteConfig = {
     ...applyDesignToSite(current.siteConfig, target.design),
     activeThemeVersionId: target.id,
   };
-  const { state, snapshot } = await publishWithSnapshot(nextSite, {
-    label: `Đổi sang: ${target.name}`,
-    kind: 'switch',
-    versionId: target.id,
-    versionName: target.name,
-  });
-  return { data: await getThemeVersionsData(), state, snapshot };
+  const { state, snapshot } = await publishWithSnapshot(
+    nextSite,
+    {
+      label: `Đổi sang: ${target.name}`,
+      kind: 'switch',
+      versionId: target.id,
+      versionName: target.name,
+    },
+    { state: current },
+  );
+  return { data: await getThemeVersionsData(state), state, snapshot };
 }
 
 /** Cấu hình web khi xem thử một giao diện (chỉ quản trị viên). */
 export async function getThemeVersionPreviewSite(id: string): Promise<SiteConfig | null> {
-  const data = await getThemeVersionsData();
+  const state = await getCmsState();
+  const data = await getThemeVersionsData(state);
   const version = data.versions.find((v) => v.id === sanitizeVersionId(id));
   if (!version) return null;
-  const state = await getCmsState();
   return applyDesignToSite(state.siteConfig, version.design);
 }
 
@@ -923,38 +1011,53 @@ export async function upsertRoomEditorialProfile(
   patch: Partial<Omit<RoomEditorialProfile, 'lomSpaceId' | 'updatedAt' | 'updatedBy'>>,
   actor?: EditorRef,
 ): Promise<RoomEditorialProfile> {
-  const current = await getCmsState();
-  const prev = current.roomProfiles[lomSpaceId];
-  const next: RoomEditorialProfile = {
-    lomSpaceId,
-    customTitle: (patch.customTitle ?? prev?.customTitle ?? '').trim().slice(0, 120),
-    slug: slugifyVi((patch.slug ?? prev?.slug ?? '').trim()),
-    subtitle: (patch.subtitle ?? prev?.subtitle ?? '').trim().slice(0, 200),
-    editorialMarkdown: (patch.editorialMarkdown ?? prev?.editorialMarkdown ?? '').trim().slice(0, 20000),
-    highlights: (patch.highlights ?? prev?.highlights ?? [])
-      .map((s) => s.trim())
-      .filter(Boolean)
-      .slice(0, 12),
-    galleryUrls: (patch.galleryUrls ?? prev?.galleryUrls ?? [])
-      .map((u) => sanitizeUrl(u))
-      .filter(Boolean)
-      .slice(0, 15),
-    videoUrl: sanitizeUrl(patch.videoUrl ?? prev?.videoUrl ?? ''),
-    seoTitle: (patch.seoTitle ?? prev?.seoTitle ?? '').trim().slice(0, 120),
-    seoDescription: (patch.seoDescription ?? prev?.seoDescription ?? '').trim().slice(0, 300),
-    featured: patch.featured ?? prev?.featured ?? false,
-    sortOrder: Number.isFinite(patch.sortOrder) ? Number(patch.sortOrder) : prev?.sortOrder ?? 100,
-    updatedAt: new Date().toISOString(),
-    updatedBy: actor ?? prev?.updatedBy,
+  const db = await getFirestoreDb();
+
+  const buildProfile = (current: CmsState): RoomEditorialProfile => {
+    const prev = current.roomProfiles[lomSpaceId];
+    const requestedSlug = slugifyVi((patch.slug ?? prev?.slug ?? '').trim());
+    const slugConflict =
+      requestedSlug !== '' &&
+      Object.values(current.roomProfiles).some(
+        (other) => other.lomSpaceId !== lomSpaceId && other.slug === requestedSlug,
+      );
+    const slug = slugConflict
+      ? `${requestedSlug.slice(0, 88)}-${lomSpaceId.slice(0, 6)}`
+      : requestedSlug;
+    return {
+      lomSpaceId,
+      customTitle: (patch.customTitle ?? prev?.customTitle ?? '').trim().slice(0, 120),
+      slug,
+      subtitle: (patch.subtitle ?? prev?.subtitle ?? '').trim().slice(0, 200),
+      editorialMarkdown: (patch.editorialMarkdown ?? prev?.editorialMarkdown ?? '').trim().slice(0, 20000),
+      highlights: (patch.highlights ?? prev?.highlights ?? [])
+        .map((s) => s.trim())
+        .filter(Boolean)
+        .slice(0, 12),
+      galleryUrls: (patch.galleryUrls ?? prev?.galleryUrls ?? [])
+        .map((u) => sanitizeUrl(u))
+        .filter(Boolean)
+        .slice(0, 15),
+      videoUrl: sanitizeUrl(patch.videoUrl ?? prev?.videoUrl ?? ''),
+      seoTitle: (patch.seoTitle ?? prev?.seoTitle ?? '').trim().slice(0, 120),
+      seoDescription: (patch.seoDescription ?? prev?.seoDescription ?? '').trim().slice(0, 300),
+      featured: patch.featured ?? prev?.featured ?? false,
+      sortOrder: Number.isFinite(patch.sortOrder) ? Number(patch.sortOrder) : prev?.sortOrder ?? 100,
+      updatedAt: new Date().toISOString(),
+      updatedBy: actor ?? prev?.updatedBy,
+    };
   };
 
-  const db = await getFirestoreDb();
   if (!db) {
-    current.roomProfiles[lomSpaceId] = next;
-    await writeFileStore(current);
-    return next;
+    return mutateFileStore((current) => {
+      const next = buildProfile(current);
+      current.roomProfiles[lomSpaceId] = next;
+      return { next: current, result: next };
+    });
   }
 
+  const current = await readStateFromFirestore(db);
+  const next = buildProfile(current);
   await db.collection(FIRESTORE_COLLECTIONS.roomProfiles).doc(lomSpaceId).set(stripUndefined(next));
   return next;
 }
@@ -963,45 +1066,49 @@ export async function upsertCmsPost(
   input: Partial<Omit<CmsPost, 'createdBy' | 'updatedBy'>> & { id?: string; title: string; bodyMarkdown: string },
   actor?: EditorRef,
 ): Promise<CmsPost> {
-  const current = await getCmsState();
-  const existing = input.id ? current.posts.find((p) => p.id === input.id) : undefined;
-  const now = new Date().toISOString();
-  const status: 'draft' | 'published' = input.status === 'published' ? 'published' : 'draft';
-  const rawSlug = (input.slug ?? existing?.slug ?? '').trim();
-  const baseSlug = slugifyVi(rawSlug || input.title) || `bai-viet-${Date.now()}`;
-  const conflictSlug = current.posts.some((p) => p.slug === baseSlug && p.id !== existing?.id);
-  const slug = conflictSlug ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug;
+  const buildPost = (current: CmsState): CmsPost => {
+    const existing = input.id ? current.posts.find((p) => p.id === input.id) : undefined;
+    const now = new Date().toISOString();
+    const status: 'draft' | 'published' = input.status === 'published' ? 'published' : 'draft';
+    const rawSlug = (input.slug ?? existing?.slug ?? '').trim();
+    const baseSlug = slugifyVi(rawSlug || input.title) || `bai-viet-${Date.now()}`;
+    const conflictSlug = current.posts.some((p) => p.slug === baseSlug && p.id !== existing?.id);
+    const slug = conflictSlug ? `${baseSlug}-${Date.now().toString(36)}` : baseSlug;
 
-  const next: CmsPost = {
-    id: existing?.id ?? input.id ?? `post-${Date.now().toString(36)}`,
-    slug,
-    title: input.title.trim().slice(0, 180),
-    excerpt: (input.excerpt ?? existing?.excerpt ?? '').trim().slice(0, 320),
-    category: (input.category ?? existing?.category ?? 'Cẩm nang').trim().slice(0, 60) || 'Cẩm nang',
-    coverImageUrl: sanitizeUrl(input.coverImageUrl ?? existing?.coverImageUrl ?? ''),
-    bodyMarkdown: input.bodyMarkdown.trim().slice(0, 50000),
-    status,
-    locationCode: (input.locationCode ?? existing?.locationCode ?? '').trim().toUpperCase(),
-    attachedSpaceIds: Array.isArray(input.attachedSpaceIds)
-      ? Array.from(new Set(input.attachedSpaceIds.filter(Boolean)))
-      : existing?.attachedSpaceIds ?? [],
-    seoTitle: (input.seoTitle ?? existing?.seoTitle ?? '').trim().slice(0, 120),
-    seoDescription: (input.seoDescription ?? existing?.seoDescription ?? '').trim().slice(0, 300),
-    publishedAt: status === 'published' ? existing?.publishedAt ?? now : null,
-    createdAt: existing?.createdAt ?? now,
-    updatedAt: now,
-    createdBy: existing ? existing.createdBy : actor,
-    updatedBy: actor ?? existing?.updatedBy,
+    return {
+      id: existing?.id ?? input.id ?? `post-${Date.now().toString(36)}`,
+      slug,
+      title: input.title.trim().slice(0, 180),
+      excerpt: (input.excerpt ?? existing?.excerpt ?? '').trim().slice(0, 320),
+      category: (input.category ?? existing?.category ?? 'Cẩm nang').trim().slice(0, 60) || 'Cẩm nang',
+      coverImageUrl: sanitizeUrl(input.coverImageUrl ?? existing?.coverImageUrl ?? ''),
+      bodyMarkdown: input.bodyMarkdown.trim().slice(0, 50000),
+      status,
+      locationCode: (input.locationCode ?? existing?.locationCode ?? '').trim().toUpperCase(),
+      attachedSpaceIds: Array.isArray(input.attachedSpaceIds)
+        ? Array.from(new Set(input.attachedSpaceIds.filter(Boolean)))
+        : existing?.attachedSpaceIds ?? [],
+      seoTitle: (input.seoTitle ?? existing?.seoTitle ?? '').trim().slice(0, 120),
+      seoDescription: (input.seoDescription ?? existing?.seoDescription ?? '').trim().slice(0, 300),
+      publishedAt: status === 'published' ? existing?.publishedAt ?? now : null,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      createdBy: existing ? existing.createdBy : actor,
+      updatedBy: actor ?? existing?.updatedBy,
+    };
   };
 
   const db = await getFirestoreDb();
   if (!db) {
-    const others = current.posts.filter((p) => p.id !== next.id);
-    current.posts = [next, ...others];
-    await writeFileStore(current);
-    return next;
+    return mutateFileStore((current) => {
+      const next = buildPost(current);
+      const others = current.posts.filter((p) => p.id !== next.id);
+      return { next: { ...current, posts: [next, ...others] }, result: next };
+    });
   }
 
+  const current = await readStateFromFirestore(db);
+  const next = buildPost(current);
   await seedFirestoreDefaultsIfFresh(db);
   await db.collection(FIRESTORE_COLLECTIONS.posts).doc(next.id).set(stripUndefined(next));
   return next;
@@ -1010,12 +1117,13 @@ export async function upsertCmsPost(
 export async function deleteCmsPost(id: string): Promise<boolean> {
   const db = await getFirestoreDb();
   if (!db) {
-    const current = await getCmsState();
-    const before = current.posts.length;
-    current.posts = current.posts.filter((p) => p.id !== id);
-    if (current.posts.length === before) return false;
-    await writeFileStore(current);
-    return true;
+    return mutateFileStore((current) => {
+      const filtered = current.posts.filter((p) => p.id !== id);
+      if (filtered.length === current.posts.length) {
+        return { next: current, result: false };
+      }
+      return { next: { ...current, posts: filtered }, result: true };
+    });
   }
 
   await seedFirestoreDefaultsIfFresh(db);

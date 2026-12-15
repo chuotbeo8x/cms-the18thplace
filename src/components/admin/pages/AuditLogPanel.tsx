@@ -8,7 +8,7 @@ import { AUDIT_RETENTION_DAYS, isAdminRole, SHARED_ACTOR_ID, type AuditEntry } f
 import { formatDateTime } from '@/lib/format';
 
 /** "Nhật ký hoạt động": ai đã đăng, gỡ, xoá bài, đổi giao diện, mời hay khoá người. Giữ 180 ngày. */
-export function AuditLogPanel() {
+export function AuditLogPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const t = useTranslations('admin.audit');
   const tUsers = useTranslations('admin.users');
   const errorMessage = useAdminErrorMessage();
@@ -28,7 +28,7 @@ export function AuditLogPanel() {
     return () => {
       active = false;
     };
-  }, [attempt]);
+  }, [attempt, refreshKey]);
 
   return (
     <FormSection title={t('title')} description={t('description', { days: AUDIT_RETENTION_DAYS })}>
