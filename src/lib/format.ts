@@ -26,6 +26,19 @@ export function formatCurrency(amount: number | null | undefined, currency = 'VN
 }
 
 /** Ngày YYYY-MM-DD hiện tại theo múi giờ (mặc định giờ Việt Nam). */
+/**
+ * Múi giờ dùng để tính "hôm nay" cho thanh tìm phòng: múi giờ của cơ sở được chọn sẵn,
+ * không có thì của cơ sở đầu tiên. LOM cũng tính ngày theo múi giờ của cơ sở.
+ */
+export function bookingTimezone(
+  locations: ReadonlyArray<{ code: string; timezone?: string | null }>,
+  locationCode?: string | null,
+): string {
+  const code = locationCode?.trim().toUpperCase();
+  const match = (code && locations.find((l) => l.code.toUpperCase() === code)) || locations[0];
+  return match?.timezone?.trim() || 'Asia/Ho_Chi_Minh';
+}
+
 export function todayIsoInTz(tz = 'Asia/Ho_Chi_Minh', now: Date = new Date()): string {
   try {
     return new Intl.DateTimeFormat('en-CA', {

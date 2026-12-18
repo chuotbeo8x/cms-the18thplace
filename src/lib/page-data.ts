@@ -1,4 +1,6 @@
 import { cache } from 'react';
+import { headers } from 'next/headers';
+import { extractVisitorIp } from './api-utils';
 import { mergeLomCatalogWithCms } from './catalog-merge';
 import {
   defaultCmsState,
@@ -16,8 +18,21 @@ import type { CmsState, MergedCatalogResult, ThemeTokens } from './types';
  * Gói bằng cache() để mỗi lượt chỉ đọc Firebase và gọi LOM một lần, đỡ tốn hạn mức miễn phí.
  */
 export const getCmsStateForRequest = cache(getCmsState);
-const fetchLomCatalogForRequest = cache((locationCode: string | null) =>
-  fetchLomCatalog({ locationCode }),
+/**
+ * Gửi kèm IP của khách để LOM tính giới hạn số lượt xem cho từng khách,
+ * thay vì cho cả máy chủ CMS (mọi khách dùng chung một hạn mức).
+ */
+async function visitorIpForRequest(): Promise<string | null> {
+  try {
+    return extractVisitorIp({ headers: await headers() });
+  } catch {
+    // Ngoài một lượt mở trang (ví dụ lúc build) thì không có header.
+    return null;
+  }
+}
+
+const fetchLomCatalogForRequest = cache(async (locationCode: string | null) =>
+  fetchLomCatalog({ locationCode }, { clientIp: await visitorIpForRequest() }),
 );
 
 export async function loadStorefrontData(options?: {
