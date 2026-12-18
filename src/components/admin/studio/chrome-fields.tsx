@@ -5,13 +5,14 @@ import { useTranslations } from 'next-intl';
 import { AlertTriangle, CheckCircle2 } from 'lucide-react';
 import { Field, Switch, TextArea, TextInput } from '@/components/admin/ui';
 import { sanitizeLinkHref } from '@/lib/chrome-config';
+import { studioGroupTitleClass, studioStackClass } from './studio-ui';
 
 /** Một nhóm ô trong cột phải, có tiêu đề nhỏ. */
 export function InspectorGroup({ title, children }: { title?: string; children: ReactNode }) {
   return (
-    <section className="studio-group">
-      {title ? <h3 className="studio-group-title">{title}</h3> : null}
-      <div className="studio-stack">{children}</div>
+    <section className="flex min-w-0 flex-col gap-3 [section+&]:border-t [section+&]:border-stone-200 [section+&]:pt-3">
+      {title ? <h3 className={studioGroupTitleClass}>{title}</h3> : null}
+      <div className={studioStackClass}>{children}</div>
     </section>
   );
 }
@@ -21,7 +22,7 @@ export function LinkCheck({ state, bad, good }: { state: 'ok' | 'bad' | 'none'; 
   if (state === 'none') return null;
   if (state === 'bad') {
     return (
-      <p className="studio-validation-msg is-warn">
+      <p className="flex items-start gap-1.5 text-xs text-amber-800 [&>svg]:mt-px [&>svg]:flex-none">
         <AlertTriangle size={16} aria-hidden="true" />
         <span>{bad}</span>
       </p>
@@ -29,7 +30,7 @@ export function LinkCheck({ state, bad, good }: { state: 'ok' | 'bad' | 'none'; 
   }
   if (!good) return null;
   return (
-    <p className="studio-validation-msg is-ok">
+    <p className="flex items-start gap-1.5 text-xs text-green-700 [&>svg]:mt-px [&>svg]:flex-none">
       <CheckCircle2 size={16} aria-hidden="true" />
       <span>{good}</span>
     </p>
@@ -90,7 +91,7 @@ export function HrefField({
   const t = useTranslations('admin.studio.chrome');
   const state = value.trim() ? (sanitizeLinkHref(value, '') ? 'ok' : 'bad') : 'none';
   return (
-    <div className="studio-stack">
+    <div className={studioStackClass}>
       <TextField label={label ?? t('linkHref')} hint={t('linkHrefHint')} value={value} onChange={onChange} />
       <LinkCheck state={state} bad={t('linkBad')} />
     </div>
@@ -113,7 +114,7 @@ export function LinkItemFields<T extends EditableLink>({
 }) {
   const t = useTranslations('admin.studio.chrome');
   return (
-    <div className="studio-stack">
+    <div className={studioStackClass}>
       <TextField
         label={t('linkLabel')}
         value={item.label}

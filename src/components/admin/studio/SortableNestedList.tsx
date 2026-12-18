@@ -14,8 +14,9 @@ import {
 } from '@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge';
 import { ArrowDown, ArrowUp, GripVertical, Plus, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Button, moveItem } from '@/components/admin/ui';
+import { Button, cx, focusRing, labelClass, moveItem } from '@/components/admin/ui';
 import { MAX_NESTED_ITEMS } from '@/lib/blocks/schema';
+import { StudioDropIndicator, studioCardClass, studioHintClass, studioStackClass } from './studio-ui';
 
 interface SortableNestedListProps<T extends { id: string }> {
   listKey: string;
@@ -102,25 +103,25 @@ function SortableItemCard<T extends { id: string }>({
   return (
     <div
       ref={cardRef}
-      className={`studio-nested-item${dragging ? ' is-dragging' : ''}`}
+      className={cx(studioCardClass, 'relative', dragging && 'opacity-50')}
     >
-      {edge === 'top' && <div className="studio-drop-indicator is-top" aria-hidden="true" />}
+      {edge === 'top' && <StudioDropIndicator edge="top" />}
 
-      <div className="studio-nested-item-head">
-        <div className="studio-nested-item-title">
+      <div className="flex items-center justify-between gap-1">
+        <div className="flex min-w-0 items-center gap-1">
           <button
             ref={handleRef}
             type="button"
-            className="studio-drag-handle"
+            className={cx('flex size-8 flex-none cursor-grab items-center justify-center rounded-md text-stone-400 hover:bg-stone-100 hover:text-stone-700 active:cursor-grabbing', focusRing)}
             aria-label={t('drag', { position })}
             title={t('drag', { position })}
           >
             <GripVertical size={16} aria-hidden="true" />
           </button>
-          <span className="studio-nested-idx">{t('item', { position })}</span>
+          <span className="truncate text-xs font-semibold text-stone-600">{t('item', { position })}</span>
         </div>
 
-        <div className="studio-nested-item-actions">
+        <div className="flex flex-none items-center">
           <Button
             size="sm"
             variant="ghost"
@@ -153,9 +154,9 @@ function SortableItemCard<T extends { id: string }>({
         </div>
       </div>
 
-      <div className="studio-nested-item-body">{children}</div>
+      <div className={studioStackClass}>{children}</div>
 
-      {edge === 'bottom' && <div className="studio-drop-indicator is-bottom" aria-hidden="true" />}
+      {edge === 'bottom' && <StudioDropIndicator edge="bottom" />}
     </div>
   );
 }
@@ -204,15 +205,15 @@ export function SortableNestedList<T extends { id: string }>({
   }
 
   return (
-    <div className="studio-nested-list">
-      <div className="studio-nested-list-head">
-        <span className="aui-field__label">
+    <div className={studioStackClass}>
+      <div>
+        <span className={labelClass}>
           {label ? `${label} · ` : ''}
           {t('count', { count: items.length, max })}
         </span>
       </div>
 
-      {items.length === 0 ? <p className="studio-nested-empty">{t('empty')}</p> : null}
+      {items.length === 0 ? <p className={studioHintClass}>{t('empty')}</p> : null}
 
       {items.map((item, idx) => (
         <SortableItemCard
@@ -231,7 +232,7 @@ export function SortableNestedList<T extends { id: string }>({
       <Button size="sm" icon={<Plus size={16} aria-hidden="true" />} disabled={full} onClick={onAdd}>
         {addLabel}
       </Button>
-      {full ? <p className="studio-nested-empty">{t('full', { max })}</p> : null}
+      {full ? <p className={studioHintClass}>{t('full', { max })}</p> : null}
     </div>
   );
 }

@@ -8,5 +8,5 @@ import type { EditorRef } from '@/lib/types';
 export function EditedBy({ by }: { by: EditorRef }) {
   const t = useTranslations('admin.users');
   const name = by.id === SHARED_ACTOR_ID ? t('sharedActor') : by.name;
-  return <p className="admin-edited-by">{t('editedBy', { name })}</p>;
+  return <p className="text-sm text-stone-500 tabular-nums">{t('editedBy', { name })}</p>;
 }

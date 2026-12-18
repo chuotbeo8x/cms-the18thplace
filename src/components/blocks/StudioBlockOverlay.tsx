@@ -6,6 +6,15 @@ import { useTranslations } from 'next-intl';
 import { STUDIO_HEADER_ID } from '@/components/admin/studio/protocol';
 import type { BlockType } from '@/lib/types';
 import type { StudioPreviewControls } from './types';
+import {
+  studioOverlayActionClass,
+  studioOverlayActionsClass,
+  studioOverlayBarClass,
+  studioOverlayClass,
+  studioOverlayHiddenClass,
+  studioOverlayLabelClass,
+  studioOverlayVariantClass,
+} from './studio-overlay';
 
 interface StudioBlockOverlayProps {
   instanceId: string;
@@ -64,32 +73,35 @@ export function StudioBlockOverlay({
   return (
     <div
       data-block-instance={instanceId}
-      className={`studio-preview-block${hasOverlayHeader ? ' has-overlay-header' : ''}${isSelected ? ' is-selected' : ''}${!enabled ? ' is-hidden-block' : ''}`}
+      className={studioOverlayClass({ selected: isSelected, hidden: !enabled })}
       onClickCapture={handleSurfaceClickCapture}
     >
-      <div className="studio-preview-chrome" data-studio-toolbar="true">
+      <div
+        className={studioOverlayBarClass({ visible: isSelected || !enabled, position: hasOverlayHeader ? 'bottom' : 'top' })}
+        data-studio-toolbar="true"
+      >
         <button
           type="button"
-          className="studio-preview-label"
+          className={studioOverlayLabelClass}
           onClick={(e) => {
             e.stopPropagation();
             controls.onSelectBlock?.(instanceId);
           }}
         >
-          <span className="studio-preview-label-title">{blockLabel}</span>
-          {variantLabel && <span className="studio-preview-label-variant">· {variantLabel}</span>}
+          <span>{blockLabel}</span>
+          {variantLabel && <span className={studioOverlayVariantClass}>· {variantLabel}</span>}
           {!enabled && (
-            <span className="studio-preview-hidden-pill">
+            <span className={studioOverlayHiddenClass}>
               <EyeOff size={11} aria-hidden="true" />
               <span>{tOutline('hidden')}</span>
             </span>
           )}
         </button>
 
-        <div className="studio-preview-actions">
+        <div className={studioOverlayActionsClass}>
           <button
             type="button"
-            className="studio-preview-action-btn"
+            className={studioOverlayActionClass()}
             title={tAction('moveUp')}
             aria-label={tAction('named', { action: tAction('moveUp'), name: blockLabel })}
             disabled={isFirst}
@@ -102,7 +114,7 @@ export function StudioBlockOverlay({
           </button>
           <button
             type="button"
-            className="studio-preview-action-btn"
+            className={studioOverlayActionClass()}
             title={tAction('moveDown')}
             aria-label={tAction('named', { action: tAction('moveDown'), name: blockLabel })}
             disabled={isLast}
@@ -116,7 +128,7 @@ export function StudioBlockOverlay({
           {allowDuplicate && (
             <button
               type="button"
-              className="studio-preview-action-btn"
+              className={studioOverlayActionClass()}
               title={tAction('duplicate')}
               aria-label={tAction('named', { action: tAction('duplicate'), name: blockLabel })}
               onClick={(e) => {
@@ -129,7 +141,7 @@ export function StudioBlockOverlay({
           )}
           <button
             type="button"
-            className="studio-preview-action-btn is-danger"
+            className={studioOverlayActionClass(true)}
             title={tAction('remove')}
             aria-label={tAction('named', { action: tAction('remove'), name: blockLabel })}
             onClick={(e) => {
@@ -142,7 +154,7 @@ export function StudioBlockOverlay({
         </div>
       </div>
 
-      <div className="studio-preview-body">{children}</div>
+      <div data-overlay-body>{children}</div>
     </div>
   );
 }

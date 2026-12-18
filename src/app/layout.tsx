@@ -11,13 +11,13 @@ import "@/styles/site.css";
 
 // Giao diện gốc chỉ dùng 2 phông: Be Vietnam Pro cho nội dung và Lora cho tiêu đề có chân.
 const lora = Lora({
-  variable: "--font-serif",
+  variable: "--font-lora",
   subsets: ["latin", "vietnamese"],
   display: "swap",
 });
 
 const beVietnamPro = Be_Vietnam_Pro({
-  variable: "--font-sans",
+  variable: "--font-be-vietnam-pro",
   weight: ["400", "500", "600", "700"],
   subsets: ["latin", "vietnamese"],
   display: "swap",

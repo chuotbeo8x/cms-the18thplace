@@ -13,6 +13,8 @@ import {
   Menu,
   Select,
   TextInput,
+  controlClass,
+  cx,
   useAdminErrorMessage,
 } from '@/components/admin/ui';
 import { AdminApiError } from '@/lib/admin-api';
@@ -25,6 +27,7 @@ import {
   THEME_PACKAGE_FILE_EXTENSION,
 } from '@/lib/theme-versions';
 import type { BuiltinThemePackage, SiteConfig, ThemePackage, ThemeVersion } from '@/lib/types';
+import { BrandDot, studioCardClass, studioHintClass, studioStackClass } from './studio-ui';
 
 export type CreateVersionSource = 'base' | 'version' | 'package' | 'file';
 
@@ -63,11 +66,11 @@ export function ThemeVersionsPanel(props: ThemeVersionsPanelProps) {
   const [creating, setCreating] = useState(false);
 
   return (
-    <div className="studio-stack" aria-label={t('aria')}>
-      <p className="studio-section-hint">{t('intro')}</p>
+    <div className={studioStackClass} aria-label={t('aria')}>
+      <p className={studioHintClass}>{t('intro')}</p>
 
-      <div className="studio-versions-head">
-        <span className="studio-card-meta tabular-nums">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-stone-500 tabular-nums">
           {t('count', { count: versions.length, max: MAX_THEME_VERSIONS })}
         </span>
         <Button
@@ -86,7 +89,7 @@ export function ThemeVersionsPanel(props: ThemeVersionsPanelProps) {
         <CreateVersionForm {...props} onDone={() => setCreating(false)} />
       ) : null}
 
-      <ul className="studio-versions-list">
+      <ul className="flex flex-col gap-2">
         {versions.map((version) => (
           <li key={version.id}>
             <VersionCard {...props} version={version} isActive={version.id === activeId} />
@@ -124,14 +127,10 @@ function VersionCard({
   }
 
   return (
-    <article className={`studio-card studio-version${isEditing ? ' is-editing' : ''}`}>
-      <div className="studio-card-head">
-        <span
-          className="studio-color-dot"
-          style={{ background: version.design.theme.brandColor }}
-          aria-hidden="true"
-        />
-        <h3 className="studio-card-title">{version.name}</h3>
+    <article className={cx(studioCardClass, isEditing && 'border-emerald-700 ring-1 ring-emerald-700')}>
+      <div className="flex min-w-0 items-center gap-2">
+        <BrandDot color={version.design.theme.brandColor} />
+        <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{version.name}</h3>
         <Menu
           label={t('more', { name: version.name })}
           iconOnly
@@ -173,12 +172,12 @@ function VersionCard({
         />
       </div>
 
-      <div className="studio-version-badges">
+      <div className="flex flex-wrap gap-1">
         {isActive ? <Badge tone="success">{t('active')}</Badge> : null}
         {isEditing ? <Badge tone="primary">{t('editing')}</Badge> : null}
       </div>
 
-      <p className="studio-card-meta tabular-nums">
+      <p className="text-xs text-stone-500 tabular-nums">
         {Number.isFinite(updatedAt)
           ? t('updated', { date: format.dateTime(new Date(updatedAt), { dateStyle: 'short', timeStyle: 'short' }) })
           : null}
@@ -188,7 +187,7 @@ function VersionCard({
 
       {renaming ? (
         <form
-          className="studio-version-rename"
+          className={studioStackClass}
           onSubmit={(e) => {
             e.preventDefault();
             void submitRename();
@@ -206,7 +205,7 @@ function VersionCard({
               />
             )}
           </Field>
-          <div className="studio-card-actions">
+          <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="ghost" type="button" onClick={() => setRenaming(false)}>
               {tCommon('actions.cancel')}
             </Button>
@@ -216,7 +215,7 @@ function VersionCard({
           </div>
         </form>
       ) : (
-        <div className="studio-card-actions">
+        <div className="flex flex-wrap gap-2">
           {!isEditing ? (
             <Button
               size="sm"
@@ -335,8 +334,8 @@ function CreateVersionForm({
   }
 
   return (
-    <section className="studio-card studio-version-create" aria-label={t('create.title')}>
-      <h3 className="studio-card-title">{t('create.title')}</h3>
+    <section className={studioCardClass} aria-label={t('create.title')}>
+      <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{t('create.title')}</h3>
       <ChoiceGroup
         label={t('create.source')}
         layout="stack"
@@ -383,7 +382,7 @@ function CreateVersionForm({
               ref={fileRef}
               id={ids.id}
               aria-describedby={ids.describedBy}
-              className="aui-input studio-file-input"
+              className={cx(controlClass, 'py-1.5 text-sm file:mr-3 file:rounded-md file:border-0 file:bg-stone-100 file:px-2.5 file:py-1 file:text-sm file:font-medium')}
               type="file"
               accept={`${THEME_PACKAGE_FILE_EXTENSION},.json,application/json`}
               onChange={(e) => void handleFile(e)}
@@ -393,7 +392,7 @@ function CreateVersionForm({
       ) : null}
 
       {summary ? (
-        <div className="studio-version-summary" role="status">
+        <div className="flex flex-col gap-1 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900" role="status">
           <p>
             {t('create.summary', {
               name: summary.package.name,
@@ -419,7 +418,7 @@ function CreateVersionForm({
         )}
       </Field>
 
-      <div className="studio-card-actions">
+      <div className="flex flex-wrap gap-2">
         <Button size="sm" variant="ghost" onClick={onDone}>
           {tCommon('actions.cancel')}
         </Button>

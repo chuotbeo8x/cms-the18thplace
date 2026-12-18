@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { RotateCcw } from 'lucide-react';
-import { Button, ChoiceGroup, Field, ImageInput, Select, Switch } from '@/components/admin/ui';
+import { Button, ChoiceGroup, Field, ImageInput, Select, Switch, rangeClass } from '@/components/admin/ui';
 import {
   HEADER_LAYOUT_IDS,
   HEADER_SURFACE_MODES,
@@ -137,7 +137,7 @@ export function HeaderInspectorPanel({ headerConfig, onChangeHeaderConfig, onRes
                     <input
                       id={ids.id}
                       aria-describedby={ids.describedBy}
-                      className="aui-range"
+                      className={rangeClass}
                       type="range"
                       min={LOGO_HEIGHT.min}
                       max={LOGO_HEIGHT.max}

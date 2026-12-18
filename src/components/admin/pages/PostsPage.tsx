@@ -22,6 +22,13 @@ import {
   Select,
   TextArea,
   TextInput,
+  cx,
+  formActionsClass,
+  formClass,
+  formHeadClass,
+  formTitleClass,
+  hintClass,
+  labelClass,
   useAdminErrorMessage,
   useToast,
 } from '@/components/admin/ui';
@@ -238,9 +245,9 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
 
   return (
     <Panel>
-      <form className="admin-form" onSubmit={handleSubmit} noValidate>
-        <div className="admin-form__head">
-          <h2 className="admin-form__title">{form.id ? t('editTitle') : t('newTitle')}</h2>
+      <form className={formClass} onSubmit={handleSubmit} noValidate>
+        <div className={formHeadClass}>
+          <h2 className={formTitleClass}>{form.id ? t('editTitle') : t('newTitle')}</h2>
           {post && post.status === 'published' ? (
             <ButtonLink
               href={`/bai-viet/${encodeURIComponent(post.slug)}`}
@@ -356,14 +363,14 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
             ) : null}
           </FormGrid>
           {spaces.length > 0 ? (
-            <fieldset className="admin-checklist" disabled={readOnly}>
-              <legend className="aui-field__label">{t('fields.rooms')}</legend>
-              <p className="aui-field__hint">{t('fields.roomsHint')}</p>
-              <div className="admin-checklist__items">
+            <fieldset className="m-0 min-w-0 border-0 p-0" disabled={readOnly}>
+              <legend className={cx(labelClass, 'mb-1.5 p-0')}>{t('fields.rooms')}</legend>
+              <p className={hintClass}>{t('fields.roomsHint')}</p>
+              <div className="mt-2 flex flex-wrap gap-2">
                 {spaces.map((space) => {
                   const checked = form.attachedSpaceIds.includes(space.id);
                   return (
-                    <label key={space.id} className="admin-checklist__item">
+                    <label key={space.id} className="inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border border-stone-300 bg-white px-3 text-sm has-checked:border-emerald-700 has-checked:bg-emerald-50 [&>input]:size-4 [&>input]:accent-emerald-700">
                       <input
                         type="checkbox"
                         disabled={readOnly}
@@ -425,7 +432,7 @@ function PostEditor({ post, spaces, locations, onSaved, onDeleted }: PostEditorP
           </Field>
         </FormSection>
 
-        <div className="admin-form__actions">
+        <div className={formActionsClass}>
           <Button type="submit" variant="primary" loading={saving} disabled={readOnly || (!dirty && Boolean(form.id))}>
             {canPublish ? tCommon('actions.save') : t('writer.saveDraft')}
           </Button>

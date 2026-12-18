@@ -26,7 +26,7 @@ import {
   X,
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { Badge, Button, Menu } from '@/components/admin/ui';
+import { Badge, Button, Menu, cx, focusRing } from '@/components/admin/ui';
 import {
   BLOCK_CATEGORIES,
   BLOCK_PALETTE_LIST,
@@ -45,6 +45,16 @@ import type {
 import { STUDIO_FOOTER_ID, STUDIO_HEADER_ID } from './protocol';
 import { SnapshotHistoryPanel } from './SnapshotHistoryPanel';
 import { ThemeDesignPanel } from './ThemeDesignPanel';
+import {
+  StudioColumn,
+  StudioDropIndicator,
+  StudioTabs,
+  studioGroupTitleClass,
+  studioHintClass,
+  studioRowClass,
+  studioStackClass,
+  type StudioTab,
+} from './studio-ui';
 
 export type LeftStudioTab = 'versions' | 'blocks' | 'theme' | 'history';
 
@@ -139,15 +149,19 @@ function PaletteBlockTile({
     <button
       ref={ref}
       type="button"
-      className={`studio-palette-tile${dragging ? ' is-dragging' : ''}${disabled ? ' is-disabled' : ''}`}
+      className={cx(
+        'flex min-w-0 flex-col items-start gap-1 rounded-lg border border-stone-200 bg-white p-2.5 text-left transition hover:border-emerald-700 hover:bg-emerald-50/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-stone-200 disabled:hover:bg-white',
+        focusRing,
+        dragging && 'opacity-50',
+      )}
       disabled={disabled}
       onClick={onClickInsert}
     >
-      <span className="studio-palette-tile-head">
-        <span className="studio-palette-tile-title">{names.name(entry.type)}</span>
+      <span className="flex min-w-0 items-center gap-1.5 w-full">
+        <span className="truncate text-sm font-medium text-stone-900">{names.name(entry.type)}</span>
         {entry.isLomBound ? <Badge tone="primary">{tInspector('lomBadge')}</Badge> : null}
       </span>
-      <span className="studio-palette-tile-desc">{disabled ? t('tileUsed') : names.description(entry.type)}</span>
+      <span className="line-clamp-2 text-xs text-stone-500">{disabled ? t('tileUsed') : names.description(entry.type)}</span>
     </button>
   );
 }
@@ -234,29 +248,34 @@ function OutlineBlockRow({
     <div
       ref={rowRef}
       role="listitem"
-      className={`studio-outline-row${isSelected ? ' is-selected' : ''}${!block.enabled ? ' is-disabled' : ''}${dragging ? ' is-dragging' : ''}`}
+      className={studioRowClass(isSelected, cx('pr-1', !block.enabled && 'bg-stone-50', dragging && 'opacity-50'))}
     >
-      {closestEdge === 'top' && <div className="studio-drop-indicator is-top" aria-hidden="true" />}
+      {closestEdge === 'top' && <StudioDropIndicator edge="top" />}
 
       <button
         ref={handleRef}
         type="button"
-        className="studio-drag-handle"
+        className={cx('flex h-12 w-7 flex-none cursor-grab items-center justify-center rounded-l-lg text-stone-400 hover:text-stone-700 active:cursor-grabbing', focusRing)}
         aria-label={t('drag', { name })}
         title={t('drag', { name })}
       >
         <GripVertical size={16} aria-hidden="true" />
       </button>
 
-      <button type="button" className="studio-outline-info" aria-pressed={isSelected} onClick={onSelect}>
-        <span className="studio-outline-name-row">
-          <span className="studio-outline-name">{name}</span>
+      <button
+        type="button"
+        className={cx('flex min-w-0 flex-1 flex-col gap-0.5 rounded-md py-2 text-left', focusRing, !block.enabled && 'opacity-60')}
+        aria-pressed={isSelected}
+        onClick={onSelect}
+      >
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-sm font-medium text-stone-900">{name}</span>
           {!block.enabled ? <Badge>{t('hidden')}</Badge> : null}
         </span>
-        <span className="studio-outline-snippet">{blockSnippet(block, names.variant(block.type, block.variant))}</span>
+        <span className="block truncate text-xs text-stone-500">{blockSnippet(block, names.variant(block.type, block.variant))}</span>
       </button>
 
-      <div className="studio-outline-actions">
+      <div className="flex flex-none items-center">
         <Button
           size="sm"
           variant="ghost"
@@ -300,7 +319,7 @@ function OutlineBlockRow({
         />
       </div>
 
-      {closestEdge === 'bottom' && <div className="studio-drop-indicator is-bottom" aria-hidden="true" />}
+      {closestEdge === 'bottom' && <StudioDropIndicator edge="bottom" />}
     </div>
   );
 }
@@ -324,7 +343,10 @@ function EmptyOutlineDropZone() {
   }, []);
 
   return (
-    <div ref={ref} className={`studio-empty-dropzone${over ? ' is-drag-over' : ''}`}>
+    <div ref={ref} className={cx(
+        'rounded-lg border-2 border-dashed p-6 text-center text-sm',
+        over ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-stone-300 text-stone-500',
+      )}>
       {over ? t('emptyDrop') : t('empty')}
     </div>
   );
@@ -406,7 +428,7 @@ export function BlockOutlinePanel({
     onInsertBlock(type, insertIndex);
   }
 
-  const tabs: { key: LeftStudioTab; label: string }[] = [
+  const tabs: StudioTab<LeftStudioTab>[] = [
     { key: 'versions', label: t('tabVersions') },
     { key: 'blocks', label: t('tabBlocks') },
     { key: 'theme', label: t('tabTheme') },
@@ -414,29 +436,17 @@ export function BlockOutlinePanel({
   ];
 
   return (
-    <aside className="studio-col studio-col-left" aria-label={t('aria')}>
-      <div className="studio-subtabs" role="tablist">
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            role="tab"
-            aria-selected={activeTab === tab.key}
-            className={`studio-subtab${activeTab === tab.key ? ' is-active' : ''}`}
-            onClick={() => onChangeTab(tab.key)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <div className="studio-col-scroll">
+    <StudioColumn
+      side="left"
+      ariaLabel={t('aria')}
+      tabs={<StudioTabs tabs={tabs} active={activeTab} onChange={onChangeTab} />}
+    >
         {activeTab === 'versions' && versionsPanel}
 
         {activeTab === 'blocks' && (
-          <div className="studio-stack">
-            <div className="studio-outline-head">
-              <span className="studio-outline-count tabular-nums">
+          <div className={studioStackClass}>
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-sm text-stone-600 tabular-nums">
                 {t('count', { count: blocks.length, max: MAX_BLOCKS_PER_PAGE })}
               </span>
               <Button
@@ -452,16 +462,22 @@ export function BlockOutlinePanel({
             </div>
 
             {paletteOpen && (
-              <div className="studio-palette-drawer">
-                <p className="studio-palette-hint">{t('libraryHint')}</p>
+              <div className="flex flex-col gap-3 rounded-lg bg-stone-50 p-3 ring-1 ring-stone-200">
+                <p className={studioHintClass}>{t('libraryHint')}</p>
 
-                <div className="studio-palette-cats">
+                <div className="flex flex-wrap gap-1.5">
                   {(['all', ...BLOCK_CATEGORIES] as const).map((cat) => (
                     <button
                       key={cat}
                       type="button"
                       aria-pressed={paletteCategory === cat}
-                      className={`studio-cat-pill${paletteCategory === cat ? ' is-active' : ''}`}
+                      className={cx(
+                        'rounded-full px-2.5 py-1 text-xs font-medium ring-1 transition',
+                        focusRing,
+                        paletteCategory === cat
+                          ? 'bg-emerald-800 text-white ring-emerald-800'
+                          : 'bg-white text-stone-700 ring-stone-300 hover:ring-stone-400',
+                      )}
                       onClick={() => setPaletteCategory(cat)}
                     >
                       {cat === 'all' ? t('all') : names.category(cat)}
@@ -469,13 +485,13 @@ export function BlockOutlinePanel({
                   ))}
                 </div>
 
-                <div className="studio-palette-groups">
+                <div className="flex flex-col gap-4">
                   {(paletteCategory === 'all' ? BLOCK_CATEGORIES : [paletteCategory]).map((cat) => {
                     const entries = BLOCK_PALETTE_LIST.filter((e) => e.category === cat);
                     return (
-                      <div key={cat} className="studio-palette-group">
-                        <p className="studio-palette-group-label">{names.category(cat)}</p>
-                        <div className="studio-palette-grid">
+                      <div key={cat} className="flex flex-col gap-2">
+                        <p className={studioGroupTitleClass}>{names.category(cat)}</p>
+                        <div className="grid gap-2">
                           {entries.map((entry) => {
                             const blockedBySingleton = !entry.allowMultiple && existingTypes.has(entry.type);
                             return (
@@ -504,7 +520,7 @@ export function BlockOutlinePanel({
               onSelect={() => onSelectBlock(STUDIO_HEADER_ID)}
             />
 
-            <div className="studio-outline-list" role="list" aria-label={t('listAria')}>
+            <div className="flex flex-col gap-1.5" role="list" aria-label={t('listAria')}>
               {blocks.map((block, idx) => (
                 <OutlineBlockRow
                   key={block.instanceId}
@@ -544,8 +560,7 @@ export function BlockOutlinePanel({
             onRestoreSnapshot={onRestoreSnapshot}
           />
         )}
-      </div>
-    </aside>
+    </StudioColumn>
   );
 }
 
@@ -569,16 +584,16 @@ function ChromeCard({
     <button
       type="button"
       aria-pressed={selected}
-      className={`studio-chrome-outline-card${selected ? ' is-selected' : ''}`}
+      className={studioRowClass(selected, cx('w-full gap-2 border-dashed p-2 text-left', focusRing))}
       onClick={onSelect}
     >
-      <span className="studio-chrome-outline-icon">{icon}</span>
-      <span className="studio-outline-info-text">
-        <span className="studio-outline-name-row">
-          <span className="studio-outline-name">{title}</span>
+      <span className="flex size-8 flex-none items-center justify-center rounded-md bg-stone-100 text-stone-600">{icon}</span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-center gap-1.5">
+          <span className="truncate text-sm font-medium text-stone-900">{title}</span>
           <Badge>{pinned}</Badge>
         </span>
-        <span className="studio-outline-snippet">{detail}</span>
+        <span className="block truncate text-xs text-stone-500">{detail}</span>
       </span>
     </button>
   );

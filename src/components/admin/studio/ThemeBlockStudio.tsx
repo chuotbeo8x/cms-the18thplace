@@ -25,6 +25,7 @@ import {
   Menu,
   Select,
   TextInput,
+  cx,
   useAdminErrorMessage,
   useToast,
 } from '@/components/admin/ui';
@@ -73,6 +74,7 @@ import {
   STUDIO_FOOTER_ID,
   STUDIO_HEADER_ID,
 } from './protocol';
+import { StudioSegmented } from './studio-ui';
 import { useUnsavedChanges } from '../workspace/AdminWorkspace';
 
 export interface StudioWorkspacePatch {
@@ -107,6 +109,9 @@ interface HistoryState {
 }
 
 type ViewportMode = 'desktop' | 'tablet' | 'mobile';
+
+/** Phần đệm quanh khung xem trước (12px mỗi bên). */
+const STAGE_PADDING_PX = 24;
 
 const MAX_UNDO_STEPS = 40;
 
@@ -973,18 +978,26 @@ export function ThemeBlockStudio({
 
   // True-viewport scale computation
   const targetWidth = VIEWPORT_WIDTH_PX[viewport];
-  const availableWidth = Math.max(280, stageBox.width - 28);
-  const availableHeight = Math.max(520, stageBox.height - 28);
+  // Khung xem trước lấp đầy vùng giữa, trừ phần đệm 12px mỗi bên của vùng đó.
+  const availableWidth = Math.max(240, stageBox.width - STAGE_PADDING_PX);
+  const availableHeight = Math.max(240, stageBox.height - STAGE_PADDING_PX);
   const scale = availableWidth < targetWidth ? Math.max(0.25, availableWidth / targetWidth) : 1;
   const zoomPercent = Math.round(scale * 100);
   const outerWidth = Math.round(targetWidth * scale);
   const innerHeight = Math.round(availableHeight / scale);
 
   return (
-    <div className={`studio-shell${isFullscreen ? ' is-fullscreen' : ''}`}>
-      <div className="studio-toolbar" role="toolbar" aria-label={t('toolbar.aria')}>
-        <div className="studio-toolbar-left">
-          <div className="studio-segmented" role="group" aria-label={t('toolbar.viewport')}>
+    <div
+      className={cx(
+        'flex min-w-0 flex-col bg-stone-100',
+        isFullscreen ? 'fixed inset-0 z-50 max-lg:overflow-y-auto' : 'lg:min-h-0 lg:flex-1',
+      )}
+    >
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-2"
+        role="toolbar" aria-label={t('toolbar.aria')}>
+        <div className="flex flex-wrap items-center gap-2">
+          <StudioSegmented label={t('toolbar.viewport')}>
             {VIEWPORTS.map(({ mode, icon: Icon }) => (
               <Button
                 key={mode}
@@ -998,8 +1011,8 @@ export function ThemeBlockStudio({
                 {t(`toolbar.${mode}`, { width: VIEWPORT_WIDTH_PX[mode] })}
               </Button>
             ))}
-          </div>
-          <div className="studio-segmented" role="group">
+          </StudioSegmented>
+          <StudioSegmented>
             <Button
               size="sm"
               variant="ghost"
@@ -1020,7 +1033,7 @@ export function ThemeBlockStudio({
             >
               {t('toolbar.redo')}
             </Button>
-          </div>
+          </StudioSegmented>
           <Button
             size="sm"
             variant="ghost"
@@ -1033,10 +1046,10 @@ export function ThemeBlockStudio({
           </Button>
         </div>
 
-        <div className="studio-toolbar-right">
+        <div className="flex flex-wrap items-center gap-2">
           {versions.length > 1 && (
             <Select
-              className="studio-version-picker"
+              className="w-auto max-w-56 min-h-8 py-1 sm:text-sm"
               aria-label={t('versions.picker')}
               options={versionOptions}
               value={editingVersionId}
@@ -1044,7 +1057,7 @@ export function ThemeBlockStudio({
               onChange={(e) => handleEditVersion(e.target.value)}
             />
           )}
-          <div className="studio-toolbar-status" aria-live="polite">
+          <div className="flex items-center" aria-live="polite">
             {isDirty ? (
               <Badge tone="warning">{t('toolbar.unsaved')}</Badge>
             ) : !isEditingActive ? (
@@ -1133,12 +1146,14 @@ export function ThemeBlockStudio({
       </div>
 
       {publishBarOpen && (
-        <div className="studio-publish-bar" role="region" aria-label={t('toolbar.publishTitle')}>
-          <div className="studio-publish-text">
+        <div
+          className="flex flex-wrap items-end gap-3 border-b border-emerald-200 bg-emerald-50 px-3 py-3"
+          role="region" aria-label={t('toolbar.publishTitle')}>
+          <div className="min-w-48 flex-1 text-sm text-stone-700">
             <strong>{t('toolbar.publishTitle')}</strong>
             <p>{t('toolbar.publishText')}</p>
           </div>
-          <Field label={t('toolbar.publishName')} optional className="studio-publish-name">
+          <Field label={t('toolbar.publishName')} optional className="w-full sm:w-64">
             {(ids) => (
               <TextInput
                 id={ids.id}
@@ -1149,7 +1164,7 @@ export function ThemeBlockStudio({
               />
             )}
           </Field>
-          <div className="studio-publish-actions">
+          <div className="flex gap-2">
             <Button size="sm" variant="ghost" disabled={busy} onClick={() => setPublishBarOpen(false)}>
               {tCommon('actions.cancel')}
             </Button>
@@ -1204,7 +1219,7 @@ export function ThemeBlockStudio({
       />
 
       {/* 3-COLUMN WORKSPACE */}
-      <div className="studio-workspace">
+      <div className="grid min-w-0 lg:min-h-0 lg:flex-1 lg:grid-cols-[minmax(15rem,18rem)_minmax(0,1fr)_minmax(17rem,21rem)] lg:grid-rows-[minmax(0,1fr)] xl:grid-cols-[minmax(16rem,20rem)_minmax(0,1fr)_minmax(19rem,24rem)]">
         {/* LEFT COLUMN */}
         <BlockOutlinePanel
           activeTab={leftTab}
@@ -1245,21 +1260,24 @@ export function ThemeBlockStudio({
         />
 
         {/* CENTER COLUMN: TRUE-VIEWPORT SCALED LIVE PREVIEW IFRAME */}
-        <section className="studio-col studio-col-center" aria-label={t('preview.aria')}>
-          <div className="studio-preview-bar">
-            <span className="studio-preview-url">{previewRouteLabel}</span>
-            <span className="studio-preview-zoom-pill tabular-nums">
+        <section className="flex min-w-0 flex-col lg:min-h-0" aria-label={t('preview.aria')}>
+          <div className="flex items-center justify-between gap-2 border-b border-stone-200 bg-white px-3 py-1.5 text-xs text-stone-500">
+            <span className="truncate font-mono">{previewRouteLabel}</span>
+            <span className="flex-none rounded-full bg-stone-100 px-2 py-0.5 tabular-nums">
               {t('preview.zoom', { width: targetWidth, percent: zoomPercent })}
             </span>
           </div>
 
-          <div ref={stageRef} className="studio-preview-stage">
+          <div
+            ref={stageRef}
+            className="flex h-[70svh] min-w-0 justify-center overflow-hidden p-3 lg:h-auto lg:min-h-0 lg:flex-1"
+          >
             <div
-              className={`studio-viewport-frame is-${viewport}`}
+              className="flex-none overflow-hidden rounded-lg bg-white shadow-sm ring-1 ring-stone-300"
               style={{ width: `${outerWidth}px`, height: `${availableHeight}px` }}
             >
               <div
-                className="studio-viewport-scaled"
+                className="origin-top-left"
                 style={{
                   width: `${targetWidth}px`,
                   height: `${innerHeight}px`,
@@ -1270,7 +1288,7 @@ export function ThemeBlockStudio({
                   ref={iframeRef}
                   src="/admin/preview"
                   title={t('preview.frame')}
-                  className="studio-preview-iframe"
+                  className="block size-full border-0 bg-white"
                   onLoad={() => {
                     setPreviewReady(true);
                     syncPreviewNow();

@@ -104,8 +104,7 @@
     "cannot_lock_self": "Bạn không tự khoá được tài khoản của mình."
   },
   "kit": {
-    "lightTitle": "Thành phần admin: nền sáng",
-    "darkTitle": "Thành phần admin: nền tối",
+    "title": "Thành phần admin",
     "intro": "Trang này chỉ có ở bản thử, để kiểm tra bằng mắt mọi nút, ô nhập và thông báo.",
     "primaryAction": "Thêm mới",
     "buttons": "Nút và nhãn",
@@ -198,16 +197,46 @@
     "title": "Giao diện",
     "design": {
       "colorsTitle": "Màu sắc",
-      "colorsText": "Màu nền và màu chữ đã được chọn sẵn cho dễ đọc.",
+      "colorsText": "Chọn trong bảng màu có sẵn. Chữ và nền đã được phối sẵn cho dễ đọc.",
       "brandColor": "Màu thương hiệu",
       "brandColorHint": "Dùng cho nút, đường link và chỗ cần nổi bật.",
-      "ownAccent": "Dùng màu nhấn riêng",
-      "ownAccentHint": "Tắt thì màu nhấn giống màu thương hiệu.",
       "accentColor": "Màu nhấn",
-      "colorInvalid": "Mã màu cần có dạng #RRGGBB, ví dụ #24453A.",
+      "accentColorHint": "Dùng cho chi tiết nhỏ. Để trống thì giống màu thương hiệu.",
+      "accentSame": "Giống màu thương hiệu",
+      "neutralColor": "Tông nền",
+      "neutralColorHint": "Màu nền, chữ và viền đi theo tông này.",
+      "hue": {
+        "red": "Đỏ",
+        "orange": "Cam",
+        "amber": "Hổ phách",
+        "yellow": "Vàng",
+        "lime": "Xanh chanh",
+        "green": "Xanh lá",
+        "emerald": "Ngọc lục bảo",
+        "teal": "Xanh mòng két",
+        "cyan": "Xanh lơ",
+        "sky": "Xanh da trời",
+        "blue": "Xanh dương",
+        "indigo": "Chàm",
+        "violet": "Tím violet",
+        "purple": "Tím",
+        "fuchsia": "Hồng tím",
+        "pink": "Hồng",
+        "rose": "Hồng đậm"
+      },
+      "neutral": {
+        "stone": "Đá ấm",
+        "neutral": "Trung tính",
+        "zinc": "Kẽm",
+        "gray": "Xám",
+        "slate": "Xám xanh",
+        "taupe": "Nâu xám",
+        "olive": "Ô liu",
+        "mist": "Sương",
+        "mauve": "Tím xám"
+      },
       "sampleButton": "Đặt phòng",
       "sampleLink": "Xem chi tiết",
-      "brandAdjusted": "Màu nút được chỉnh đậm nhạt một chút để chữ trên nút dễ đọc.",
       "styleTitle": "Kiểu dáng",
       "colorMode": {
         "label": "Nền trang",
@@ -238,40 +267,7 @@
         "normal": "Vừa",
         "airy": "Thoáng"
       },
-      "reset": "Về giao diện gốc",
-      "advanced": {
-        "title": "Màu nâng cao",
-        "text": "Tự chọn màu nền, chữ và viền.",
-        "custom": "Tự chọn màu nền và chữ",
-        "customHint": "Tắt thì quay về màu gốc.",
-        "modeHint": "Khi đổi giữa nền sáng và nền tối, các màu ở đây quay về màu gốc."
-      },
-      "neutral": {
-        "bg": "Nền trang",
-        "surface": "Nền thẻ",
-        "surfaceAlt": "Nền phụ",
-        "surfaceAltHint": "Dùng cho các dải nền nhạt và chân trang.",
-        "ink": "Chữ chính",
-        "muted": "Chữ phụ",
-        "border": "Viền"
-      },
-      "contrast": {
-        "title": "Một số chữ đang khó đọc",
-        "text": "Chữ và nền cần khác nhau đủ rõ, ít nhất 4,5:1, để ai cũng đọc được.",
-        "pair": "{foreground} trên {background}: {ratio}:1",
-        "fix": "Chỉnh cho dễ đọc",
-        "foreground": {
-          "ink": "Chữ chính",
-          "muted": "Chữ phụ",
-          "primary": "Màu thương hiệu",
-          "accent": "Màu nhấn"
-        },
-        "background": {
-          "bg": "nền trang",
-          "surface": "nền thẻ",
-          "surfaceAlt": "nền phụ"
-        }
-      }
+      "reset": "Về giao diện gốc"
     }
   },
   "rooms": {

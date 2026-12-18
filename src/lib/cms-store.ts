@@ -238,7 +238,7 @@ export function defaultCmsState(): CmsState {
     contactPhone: '024 3825 1818',
     contactAddress: '18 Hàng Bạc, Hoàn Kiếm, Hà Nội',
     footerNote: 'Hệ thống CMS giới thiệu & đặt phòng trực tiếp kết nối Firebase + cổng LOM Public Booking.',
-    theme: { ...DEFAULT_THEME_SETTINGS, colors: {} },
+    theme: { ...DEFAULT_THEME_SETTINGS },
     sections: DEFAULT_HOMEPAGE_SECTIONS,
     updatedAt: now,
   };

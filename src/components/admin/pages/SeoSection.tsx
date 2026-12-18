@@ -10,6 +10,8 @@ import {
   ImageInput,
   TextArea,
   TextInput,
+  cardClass,
+  cx,
 } from '@/components/admin/ui';
 import type { PublicSiteStatus } from '@/lib/admin-state';
 import {
@@ -161,21 +163,21 @@ export function SeoSection({
         </Callout>
       ) : null}
 
-      <div className="admin-seo-preview">
-        <figure className="admin-seo-preview__card">
-          <figcaption className="admin-seo-preview__label">{t('preview.google')}</figcaption>
-          <p className="admin-seo-preview__host">{host}</p>
-          <p className="admin-seo-preview__title">{resolved.title}</p>
-          <p className="admin-seo-preview__text">{resolved.description}</p>
+      <div className="mt-4 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(16rem,100%),1fr))]">
+        <figure className={cx(cardClass, 'm-0 min-w-0 p-4')}>
+          <figcaption className="mb-3 text-xs font-semibold tracking-wide text-stone-500 uppercase">{t('preview.google')}</figcaption>
+          <p className="text-xs break-all text-stone-500">{host}</p>
+          <p className="my-1 line-clamp-2 font-semibold text-emerald-800">{resolved.title}</p>
+          <p className="line-clamp-3 text-sm text-stone-900">{resolved.description}</p>
         </figure>
-        <figure className="admin-seo-preview__card admin-seo-preview__card--social">
-          <figcaption className="admin-seo-preview__label">{t('preview.social')}</figcaption>
+        <figure className={cx(cardClass, 'm-0 min-w-0 p-4')}>
+          <figcaption className="mb-3 text-xs font-semibold tracking-wide text-stone-500 uppercase">{t('preview.social')}</figcaption>
           {resolved.imageUrl ? (
-            <img className="admin-seo-preview__image" src={resolved.imageUrl} alt="" />
+            <img className="mb-3 block aspect-[1.91/1] w-full rounded-lg bg-stone-100 object-cover" src={resolved.imageUrl} alt="" />
           ) : null}
-          <p className="admin-seo-preview__host">{host}</p>
-          <p className="admin-seo-preview__title">{resolved.title}</p>
-          <p className="admin-seo-preview__text">{resolved.description}</p>
+          <p className="text-xs break-all text-stone-500">{host}</p>
+          <p className="my-1 line-clamp-2 font-semibold text-stone-900">{resolved.title}</p>
+          <p className="line-clamp-3 text-sm text-stone-900">{resolved.description}</p>
         </figure>
       </div>
     </FormSection>

@@ -8,6 +8,12 @@ import { isHeroFullBleedOverlay, type StudioPreviewControls } from '@/components
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import {
+  studioOverlayBarClass,
+  studioOverlayClass,
+  studioOverlayLabelClass,
+  studioOverlayVariantClass,
+} from '@/components/blocks/studio-overlay';
 import { buildDefaultHomeBlocks } from '@/lib/blocks/schema';
 import {
   resolveEffectiveFooterConfig,
@@ -60,23 +66,26 @@ function StudioChromeOverlay({
   return (
     <div
       data-block-instance={instanceId}
-      className={`studio-preview-block studio-preview-chrome-target${isOverlaySlot ? ' is-overlay-header-slot' : ''}${isSelected ? ' is-selected' : ''}`}
+      className={studioOverlayClass({ selected: isSelected, overlayHeaderSlot: isOverlaySlot })}
       onClickCapture={handleClickCapture}
     >
-      <div className="studio-preview-chrome" data-studio-toolbar="true">
+      <div
+        className={studioOverlayBarClass({ visible: isSelected, position: isOverlaySlot ? 'below' : 'top' })}
+        data-studio-toolbar="true"
+      >
         <button
           type="button"
-          className="studio-preview-label"
+          className={studioOverlayLabelClass}
           onClick={(e) => {
             e.stopPropagation();
             onSelect();
           }}
         >
-          <span className="studio-preview-label-title">{label}</span>
-          {variantLabel && <span className="studio-preview-label-variant">· {variantLabel}</span>}
+          <span>{label}</span>
+          {variantLabel && <span className={studioOverlayVariantClass}>· {variantLabel}</span>}
         </button>
       </div>
-      <div className="studio-preview-body">{children}</div>
+      <div data-overlay-body>{children}</div>
     </div>
   );
 }
@@ -217,7 +226,7 @@ export function StudioPreviewClient({
   }
 
   return (
-    <div className="studio-preview-canvas" onClickCapture={handleCanvasClickCapture}>
+    <div className="min-h-dvh" onClickCapture={handleCanvasClickCapture}>
       <ThemeShell
         theme={effectiveTheme}
         sourceMode={catalog.sourceMode}

@@ -19,6 +19,11 @@ import {
   Switch,
   TextArea,
   TextInput,
+  footnoteClass,
+  formActionsClass,
+  formClass,
+  formHeadClass,
+  formTitleClass,
   useAdminErrorMessage,
   useToast,
 } from '@/components/admin/ui';
@@ -107,7 +112,7 @@ export function RoomsPage() {
       <PageHeader
         title={t('title')}
         description={
-          <span className="admin-lock-line">
+          <span className="inline-flex items-center gap-2">
             <Lock size={16} aria-hidden="true" />
             {t('lockNotice')}
           </span>
@@ -142,7 +147,7 @@ export function RoomsPage() {
             <RoomEditor key={selected.id} space={selected} onPinSelection={() => setSelectedId(selected.id)} />
           ) : null}
           {data && data.catalog.archivedProfiles.length > 0 ? (
-            <p className="admin-footnote">{t('archivedNote', { count: data.catalog.archivedProfiles.length })}</p>
+            <p className={footnoteClass}>{t('archivedNote', { count: data.catalog.archivedProfiles.length })}</p>
           ) : null}
         </ListDetail>
       </QueryState>
@@ -202,9 +207,9 @@ function RoomEditor({ space, onPinSelection }: { space: MergedSpace; onPinSelect
 
   return (
     <Panel>
-      <form className="admin-form" onSubmit={handleSubmit}>
-        <div className="admin-form__head">
-          <h2 className="admin-form__title">{space.displayName}</h2>
+      <form className={formClass} onSubmit={handleSubmit}>
+        <div className={formHeadClass}>
+          <h2 className={formTitleClass}>{space.displayName}</h2>
           <ButtonLink
             href={`/phong/${encodeURIComponent(space.slug)}`}
             target="_blank"
@@ -218,7 +223,7 @@ function RoomEditor({ space, onPinSelection }: { space: MergedSpace; onPinSelect
         </div>
         {space.editorial?.updatedBy ? <EditedBy by={space.editorial.updatedBy} /> : null}
 
-        <dl className="admin-facts">
+        <dl className="m-0 grid gap-3 rounded-lg bg-stone-100 p-4 [grid-template-columns:repeat(auto-fit,minmax(10rem,1fr))] [&_dd]:font-semibold [&_dd]:tabular-nums [&_dt]:text-xs [&_dt]:text-stone-500">
           <div>
             <dt>{t('facts.code')}</dt>
             <dd>{space.code}</dd>
@@ -368,7 +373,7 @@ function RoomEditor({ space, onPinSelection }: { space: MergedSpace; onPinSelect
           </Field>
         </FormSection>
 
-        <div className="admin-form__actions">
+        <div className={formActionsClass}>
           <Button type="submit" variant="primary" loading={saving} disabled={!dirty}>
             {tCommon('actions.save')}
           </Button>

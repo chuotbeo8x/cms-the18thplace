@@ -104,8 +104,7 @@
     "cannot_lock_self": "You cannot lock your own account."
   },
   "kit": {
-    "lightTitle": "Admin components: light",
-    "darkTitle": "Admin components: dark",
+    "title": "Admin components",
     "intro": "This page only exists on test builds, to check every button, field and message by eye.",
     "primaryAction": "Add new",
     "buttons": "Buttons and badges",
@@ -198,16 +197,46 @@
     "title": "Theme",
     "design": {
       "colorsTitle": "Colours",
-      "colorsText": "Background and text colours are already chosen to be easy to read.",
+      "colorsText": "Pick from the built-in palette. Text and background colours are matched for easy reading.",
       "brandColor": "Brand colour",
-      "brandColorHint": "Used for buttons, links and highlights.",
-      "ownAccent": "Use a separate accent colour",
-      "ownAccentHint": "When off, the accent matches the brand colour.",
+      "brandColorHint": "Used for buttons, links and anything that should stand out.",
       "accentColor": "Accent colour",
-      "colorInvalid": "Use a colour code like #24453A.",
+      "accentColorHint": "Used for small details. Leave it empty to match the brand colour.",
+      "accentSame": "Same as brand colour",
+      "neutralColor": "Background tone",
+      "neutralColorHint": "Backgrounds, text and borders follow this tone.",
+      "hue": {
+        "red": "Red",
+        "orange": "Orange",
+        "amber": "Amber",
+        "yellow": "Yellow",
+        "lime": "Lime",
+        "green": "Green",
+        "emerald": "Emerald",
+        "teal": "Teal",
+        "cyan": "Cyan",
+        "sky": "Sky",
+        "blue": "Blue",
+        "indigo": "Indigo",
+        "violet": "Violet",
+        "purple": "Purple",
+        "fuchsia": "Fuchsia",
+        "pink": "Pink",
+        "rose": "Rose"
+      },
+      "neutral": {
+        "stone": "Stone",
+        "neutral": "Neutral",
+        "zinc": "Zinc",
+        "gray": "Gray",
+        "slate": "Slate",
+        "taupe": "Taupe",
+        "olive": "Olive",
+        "mist": "Mist",
+        "mauve": "Mauve"
+      },
       "sampleButton": "Book now",
       "sampleLink": "See details",
-      "brandAdjusted": "The button colour is adjusted slightly so its text stays easy to read.",
       "styleTitle": "Style",
       "colorMode": {
         "label": "Page background",
@@ -238,40 +267,7 @@
         "normal": "Normal",
         "airy": "Airy"
       },
-      "reset": "Reset to the base look",
-      "advanced": {
-        "title": "Advanced colours",
-        "text": "Pick your own background, text and border colours.",
-        "custom": "Use my own background and text colours",
-        "customHint": "Turn off to go back to the base colours.",
-        "modeHint": "Switching between light and dark puts these colours back to the base ones."
-      },
-      "neutral": {
-        "bg": "Page background",
-        "surface": "Card background",
-        "surfaceAlt": "Soft background",
-        "surfaceAltHint": "Used for soft bands and the footer.",
-        "ink": "Main text",
-        "muted": "Secondary text",
-        "border": "Borders"
-      },
-      "contrast": {
-        "title": "Some text is hard to read",
-        "text": "Text and background need enough difference, at least 4.5:1, so everyone can read them.",
-        "pair": "{foreground} on {background}: {ratio}:1",
-        "fix": "Make it readable",
-        "foreground": {
-          "ink": "Main text",
-          "muted": "Secondary text",
-          "primary": "Brand colour",
-          "accent": "Accent colour"
-        },
-        "background": {
-          "bg": "the page background",
-          "surface": "the card background",
-          "surfaceAlt": "the soft background"
-        }
-      }
+      "reset": "Reset to the base look"
     }
   },
   "rooms": {

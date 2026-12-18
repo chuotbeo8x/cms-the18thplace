@@ -15,6 +15,7 @@ import {
   Switch,
   TextArea,
   TextInput,
+  rangeClass,
   type SelectOption,
 } from '@/components/admin/ui';
 import { BLOCK_REGISTRY, FEATURE_ICON_IDS } from '@/lib/blocks/registry';
@@ -22,6 +23,7 @@ import { sanitizeMapEmbedUrl, sanitizeVideoEmbedUrl } from '@/lib/blocks/schema'
 import type { BlockPadding, BlockStyleTokens, BlockTone, BlockWidth, MergedLocation, PageBlock } from '@/lib/types';
 import { BLOCK_FIELDS, type BlockFieldSpec, type BlockItemFieldSpec } from './block-fields';
 import { LinkCheck } from './chrome-fields';
+import { StudioColumn, studioStackClass } from './studio-ui';
 import { InspectorShell } from './InspectorShell';
 import { SortableNestedList } from './SortableNestedList';
 
@@ -94,14 +96,12 @@ export function BlockInspectorPanel({
 
   if (!block) {
     return (
-      <aside className="studio-col studio-col-right" aria-label={t('aria')}>
-        <div className="studio-col-scroll">
-          <div className="studio-empty-panel">
-            <SlidersHorizontal size={24} aria-hidden="true" />
-            <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
-          </div>
+      <StudioColumn side="right" ariaLabel={t('aria')}>
+        <div className="flex flex-col items-center gap-2 pt-6 text-stone-400">
+          <SlidersHorizontal size={24} aria-hidden="true" />
+          <EmptyState title={t('emptyTitle')} description={t('emptyText')} />
         </div>
-      </aside>
+      </StudioColumn>
     );
   }
 
@@ -147,7 +147,7 @@ export function BlockInspectorPanel({
     // Cặp ô và danh sách không có nhãn riêng: nhãn nằm ở từng ô bên trong.
     if (spec.kind === 'pair') {
       return (
-        <div key={spec.key} className="studio-field-pair">
+        <div key={spec.key} className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(7rem,1fr))]">
           {spec.fields.map((inner) => renderField(inner))}
         </div>
       );
@@ -252,7 +252,7 @@ export function BlockInspectorPanel({
               <input
                 id={ids.id}
                 aria-describedby={ids.describedBy}
-                className="aui-range"
+                className={rangeClass}
                 type="range"
                 min={spec.min}
                 max={spec.max}
@@ -467,7 +467,7 @@ export function BlockInspectorPanel({
         onReorder={setItems}
         onDelete={(index) => setItems(items.filter((_, i) => i !== index))}
         renderFields={(item, index) => (
-          <div className="studio-stack">{spec.items.map((field) => renderItemField(field, item, index))}</div>
+          <div className={studioStackClass}>{spec.items.map((field) => renderItemField(field, item, index))}</div>
         )}
       />
     );
@@ -524,7 +524,7 @@ export function BlockInspectorPanel({
       {tab === 'content' ? (
         <>
           {meta.isLomBound ? (
-            <p className="studio-lom-lock-note">
+            <p className="flex items-start gap-2 rounded-lg bg-stone-100 p-3 text-xs text-stone-600 [&>svg]:mt-px [&>svg]:flex-none">
               <Lock size={16} aria-hidden="true" />
               <span>{t('lomNote')}</span>
             </p>
@@ -579,7 +579,7 @@ export function BlockInspectorPanel({
             )}
           </Field>
 
-          <div className="studio-inspector-reset">
+          <div className="border-t border-stone-200 pt-3">
             <Button
               size="sm"
               icon={<RotateCcw size={16} aria-hidden="true" />}

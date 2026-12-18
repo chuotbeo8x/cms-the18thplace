@@ -6,14 +6,14 @@
   "createdAt": "2026-12-11T00:00:00.000Z",
   "design": {
     "theme": {
-      "brandColor": "#24453A",
+      "brandColor": "emerald",
       "accentColor": null,
+      "neutralColor": "stone",
       "colorMode": "light",
       "headingFont": "serif",
       "textSize": "normal",
       "corners": "soft",
-      "density": "normal",
-      "colors": {}
+      "density": "normal"
     },
     "blocks": [
       {

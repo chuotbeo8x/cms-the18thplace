@@ -5,7 +5,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState, type MouseEvent, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { BedDouble, ChartColumn, ExternalLink, FileText, Info, LogOut, Menu, Palette, Settings, X } from 'lucide-react';
-import { Button, ButtonLink, EmptyState, cx, useAdminErrorMessage, useOptionalToast } from '@/components/admin/ui';
+import { Button, ButtonLink, EmptyState, cx, focusRing, useAdminErrorMessage, useOptionalToast } from '@/components/admin/ui';
 import { adminSend } from '@/lib/admin-api';
 import { canOpenSection, firstAllowedSection } from '@/lib/admin-roles';
 import { ADMIN_ROUTES, sectionFromPath, type AdminSection } from '@/lib/admin-state';
@@ -70,15 +70,23 @@ export function AdminShell({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className={cx('aui-root', 'admin-app', compact && 'is-compact', menuOpen && 'is-menu-open')}>
-      <a className="admin-app__skip" href="#admin-main">
+    <div
+      className={cx(
+        'min-h-dvh bg-stone-50 font-sans text-base text-stone-900 lg:grid lg:grid-rows-[3.5rem_minmax(0,1fr)]',
+        compact ? 'lg:h-dvh lg:grid-cols-[4.5rem_minmax(0,1fr)]' : 'lg:grid-cols-[14.5rem_minmax(0,1fr)]',
+      )}
+    >
+      <a
+        className="absolute -top-24 left-4 z-50 rounded-lg bg-white px-4 py-2 text-stone-900 shadow-md focus:top-2"
+        href="#admin-main"
+      >
         {t('shell.skipToContent')}
       </a>
-      <header className="admin-app__topbar">
+      <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-stone-200 bg-white px-4 lg:col-span-2">
         <Button
           variant="ghost"
           iconOnly
-          className="admin-app__menu-toggle"
+          className="lg:hidden"
           icon={menuOpen ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}
           aria-expanded={menuOpen}
           aria-controls="admin-nav"
@@ -86,15 +94,15 @@ export function AdminShell({ children }: { children: ReactNode }) {
         >
           {menuOpen ? t('shell.closeMenu') : t('shell.openMenu')}
         </Button>
-        <div className="admin-app__brand">
-          {siteName ? <span className="admin-app__site-name">{siteName}</span> : null}
-          <span className="admin-app__site-role">
+        <div className="flex min-w-0 flex-1 flex-col leading-tight">
+          {siteName ? <span className="truncate text-sm font-semibold">{siteName}</span> : null}
+          <span className="hidden truncate text-xs text-stone-500 lg:block">
             {viewer.shared
               ? t('shell.role')
               : t('shell.signedInAs', { name: viewer.name, role: t(`users.roles.${viewer.role}`) })}
           </span>
         </div>
-        <div className="admin-app__top-actions">
+        <div className="flex items-center gap-2">
           <ButtonLink
             href="/"
             target="_blank"
@@ -103,7 +111,7 @@ export function AdminShell({ children }: { children: ReactNode }) {
             size="sm"
             icon={<ExternalLink size={16} aria-hidden="true" />}
           >
-            <span className="admin-app__action-label">{t('shell.viewSite')}</span>
+            <span className="max-sm:sr-only">{t('shell.viewSite')}</span>
           </ButtonLink>
           <Button
             variant="ghost"
@@ -112,13 +120,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
             icon={<LogOut size={16} aria-hidden="true" />}
             onClick={() => void handleLogout()}
           >
-            <span className="admin-app__action-label">{tCommon('actions.logout')}</span>
+            <span className="max-sm:sr-only">{tCommon('actions.logout')}</span>
           </Button>
         </div>
       </header>
 
-      <nav id="admin-nav" className="admin-app__nav" aria-label={t('shell.navLabel')}>
-        <ul>
+      <nav
+        id="admin-nav"
+        className={cx(
+          'border-stone-200 bg-white max-lg:fixed max-lg:inset-x-0 max-lg:top-14 max-lg:bottom-0 max-lg:z-30 max-lg:overflow-y-auto lg:sticky lg:top-14 lg:block lg:h-[calc(100dvh-3.5rem)] lg:overflow-y-auto lg:border-r',
+          menuOpen ? 'block' : 'hidden',
+        )}
+        aria-label={t('shell.navLabel')}
+      >
+        <ul className="flex flex-col gap-1 p-3">
           {navItems.map(({ section, icon: Icon }) => {
             const href = ADMIN_ROUTES[section];
             const isActive = active === section;
@@ -126,13 +141,20 @@ export function AdminShell({ children }: { children: ReactNode }) {
               <li key={section}>
                 <Link
                   href={href}
-                  className={cx('aui-nav__link', isActive && 'is-active')}
+                  className={cx(
+                    'flex h-10 items-center gap-3 rounded-lg px-3 text-sm no-underline transition-colors',
+                    focusRing,
+                    compact && 'lg:justify-center lg:px-0',
+                    isActive
+                      ? 'bg-emerald-50 font-semibold text-emerald-800'
+                      : 'font-medium text-stone-600 hover:bg-stone-100 hover:text-stone-900',
+                  )}
                   aria-current={isActive ? 'page' : undefined}
                   title={compact ? t(`nav.${section}`) : undefined}
                   onClick={(event) => void guardNavigation(event, href)}
                 >
-                  <Icon size={20} aria-hidden="true" />
-                  <span className="aui-nav__label">{t(`nav.${section}`)}</span>
+                  <Icon size={20} aria-hidden="true" className="flex-none" />
+                  <span className={cx(compact && 'lg:sr-only')}>{t(`nav.${section}`)}</span>
                 </Link>
               </li>
             );
@@ -140,7 +162,14 @@ export function AdminShell({ children }: { children: ReactNode }) {
         </ul>
       </nav>
 
-      <main id="admin-main" className="admin-app__main" tabIndex={-1}>
+      <main
+        id="admin-main"
+        className={cx(
+          'min-w-0 outline-none',
+          compact ? 'flex flex-col lg:min-h-0 lg:overflow-hidden' : 'flex flex-col gap-6 px-4 pt-6 pb-12 lg:px-8 [&>*]:max-w-6xl',
+        )}
+        tabIndex={-1}
+      >
         {allowed ? (
           children
         ) : isAdminHome ? null : (

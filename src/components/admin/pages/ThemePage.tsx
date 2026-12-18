@@ -25,8 +25,8 @@ export function ThemePage() {
       skeletonLines={10}
     >
       {data ? (
-        <div className="admin-studio-host">
-          <h1 className="aui-sr-only">{t('title')}</h1>
+        <div className="flex min-w-0 flex-1 flex-col lg:min-h-0">
+          <h1 className="sr-only">{t('title')}</h1>
           <ThemeBlockStudio
             catalog={data.catalog}
             publishedSiteConfig={data.siteConfig}
