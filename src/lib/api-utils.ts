@@ -77,7 +77,8 @@ export function isValidIpAddress(raw: unknown): raw is string {
   return hasCompression ? totalHextets < 8 : totalHextets === 8;
 }
 
-export function extractVisitorIp(req: Request): string | null {
+/** Đọc IP khách từ một yêu cầu, hoặc từ bộ header của lượt mở trang (`headers()` của Next). */
+export function extractVisitorIp(req: { headers: Pick<Headers, 'get'> }): string | null {
   const candidates: Array<string | undefined | null> = [];
 
   if (process.env.TRUST_CLOUDFLARE_IP?.trim() === 'true') {

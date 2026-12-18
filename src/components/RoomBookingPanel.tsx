@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { CalendarDays, CheckCircle2, Tag, Users } from 'lucide-react';
 import { trackEvent } from '@/lib/analytics-client';
+import { bookingRetryPlan } from '@/lib/booking-retry';
 import {
   addDaysIso,
   formatCurrency,
@@ -362,10 +363,9 @@ export function RoomBookingPanel({
       if (!res.ok) {
         setSubmitError(json.message || 'Không thể gửi yêu cầu đặt phòng.');
         trackEvent({ e: 'book_error' });
-        if (res.status >= 400 && res.status < 500) {
-          idempotencyRef.current = null;
-          resetTurnstileWidget();
-        }
+        const plan = bookingRetryPlan(res.status, typeof json.error === 'string' ? json.error : null);
+        if (plan.newIdempotencyKey) idempotencyRef.current = null;
+        if (plan.resetTurnstile) resetTurnstileWidget();
       } else {
         setConfirmation((json as { booking: LomBookingConfirmation }).booking);
         trackEvent({ e: 'booked' });
