@@ -22,7 +22,7 @@ import {
   ThemeVersionError,
   updateThemeVersion,
 } from '@/lib/cms-store';
-import { findContrastIssues, resolveTheme } from '@/lib/themes';
+import { THEME_HUES, THEME_NEUTRALS, isThemeHue } from '@/lib/themes';
 import {
   buildThemePackage,
   collectDesignImages,
@@ -35,7 +35,7 @@ import {
   THEME_PACKAGE_KIND,
   themePackageFileName,
 } from '@/lib/theme-versions';
-import type { ThemeDesign } from '@/lib/types';
+import type { ThemeDesign, ThemeHue } from '@/lib/types';
 import { BUILTIN_THEME_PACKAGES } from '@/theme-packages';
 
 let tempDir: string;
@@ -65,20 +65,20 @@ function adminRequest(url: string, method: string, body?: unknown) {
   });
 }
 
-function withBrand(design: ThemeDesign, brandColor: string): ThemeDesign {
+function withBrand(design: ThemeDesign, brandColor: ThemeHue): ThemeDesign {
   return { ...design, theme: { ...design.theme, brandColor } };
 }
 
 describe('Gói giao diện', () => {
   it('xuất rồi nhập lại giữ nguyên giao diện', async () => {
     const site = (await getCmsState()).siteConfig;
-    const design = withBrand(designFromSite(site), '#7A2E1F');
+    const design = withBrand(designFromSite(site), 'rose');
     const pkg = buildThemePackage({ name: 'Bản Tết', design }, { description: 'Thử' });
     const parsed = parseThemePackageText(JSON.stringify(pkg), site);
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.package.name).toBe('Bản Tết');
-    expect(parsed.package.design.theme.brandColor).toBe('#7A2E1F');
+    expect(parsed.package.design.theme.brandColor).toBe('rose');
     expect(parsed.package.design.blocks).toHaveLength(design.blocks.length);
     expect(JSON.stringify(pkg).length).toBeLessThan(200_000);
   });
@@ -125,7 +125,7 @@ describe('Gói giao diện', () => {
     expect(parsed.ok).toBe(true);
     if (!parsed.ok) return;
     expect(parsed.package.name).toBe('Gói lạ');
-    expect(parsed.package.design.theme.brandColor).toMatch(/^#[0-9A-F]{6}$/i);
+    expect(isThemeHue(parsed.package.design.theme.brandColor)).toBe(true);
     expect(parsed.package.design.blocks.every((b) => b.type !== ('khong_co' as never))).toBe(true);
   });
 
@@ -144,11 +144,13 @@ describe('Gói giao diện', () => {
     expect(themePackageFileName('Bản Tết Đà Lạt')).toBe('ban-tet-da-lat.theme.json');
   });
 
-  it('các gói có sẵn trong repo đọc được và chữ dễ đọc', () => {
+  it('các gói có sẵn trong repo đọc được và chỉ dùng dải màu Tailwind', () => {
     expect(BUILTIN_THEME_PACKAGES.map((p) => p.id)).toEqual(['goc', 'nang-am']);
     for (const { package: pkg } of BUILTIN_THEME_PACKAGES) {
       expect(pkg.design.blocks.length).toBeGreaterThan(0);
-      expect(findContrastIssues(resolveTheme(pkg.design.theme))).toEqual([]);
+      expect(THEME_HUES).toContain(pkg.design.theme.brandColor);
+      expect(pkg.design.theme.accentColor === null || THEME_HUES.includes(pkg.design.theme.accentColor)).toBe(true);
+      expect(THEME_NEUTRALS).toContain(pkg.design.theme.neutralColor);
     }
   });
 });
@@ -167,11 +169,11 @@ describe('Nhiều giao diện trong một web', () => {
     const liveColor = (await getCmsState()).siteConfig.theme.brandColor;
 
     const { version: copy } = await createThemeVersion({ name: 'Bản Tết', design: original.design });
-    await updateThemeVersion(copy.id, { design: withBrand(copy.design, '#9B1C1C') });
+    await updateThemeVersion(copy.id, { design: withBrand(copy.design, 'red') });
 
     expect((await getCmsState()).siteConfig.theme.brandColor).toBe(liveColor);
     const preview = await getThemeVersionPreviewSite(copy.id);
-    expect(preview?.theme.brandColor).toBe('#9B1C1C');
+    expect(preview?.theme.brandColor).toBe('red');
     expect(preview?.contactPhone).toBe((await getCmsState()).siteConfig.contactPhone);
   });
 
@@ -195,7 +197,7 @@ describe('Nhiều giao diện trong một web', () => {
 
     const result = await activateThemeVersion(tet.id);
     expect(result.data.activeId).toBe(tet.id);
-    expect(result.state.siteConfig.theme.brandColor).toBe('#9B1C1C');
+    expect(result.state.siteConfig.theme.brandColor).toBe('red');
     expect(result.state.siteConfig.contactPhone).toBe(phone);
     expect(result.snapshot).toMatchObject({ kind: 'switch', versionId: tet.id, versionName: 'Bản Tết' });
 
@@ -208,9 +210,9 @@ describe('Nhiều giao diện trong một web', () => {
     expect(restored?.mode).toBe('publish');
     const after = await getThemeVersionsData();
     expect(after.activeId).toBe(firstId);
-    expect((await getCmsState()).siteConfig.theme.brandColor).not.toBe('#9B1C1C');
+    expect((await getCmsState()).siteConfig.theme.brandColor).not.toBe('red');
     // Giao diện Tết vẫn còn, giữ màu đã chỉnh.
-    expect(after.versions.find((v) => v.id === tet.id)?.design.theme.brandColor).toBe('#9B1C1C');
+    expect(after.versions.find((v) => v.id === tet.id)?.design.theme.brandColor).toBe('red');
   });
 
   it('đăng bản nháp chỉ đổi giao diện, không ghi đè thông tin chung đã sửa sau đó', async () => {

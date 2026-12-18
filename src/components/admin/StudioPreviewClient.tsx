@@ -8,6 +8,9 @@ import { isHeroFullBleedOverlay, type StudioPreviewControls } from '@/components
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
 import { ThemeShell } from '@/components/ThemeShell';
+import { StudioEmptyNote } from '@/components/SiteSection';
+import { containerClass } from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import {
   studioOverlayBarClass,
   studioOverlayClass,
@@ -246,10 +249,8 @@ export function StudioPreviewClient({
 
         <main>
           {effectiveBlocks.length === 0 ? (
-            <div className="container" style={{ paddingBlock: '4rem' }}>
-              <div className="blk-empty-studio-note">
-                {t.rich('empty', { strong: (chunks) => <strong>{chunks}</strong> })}
-              </div>
+            <div className={cx(containerClass(), 'py-16')}>
+              <StudioEmptyNote>{t.rich('empty', { strong: (chunks) => <strong>{chunks}</strong> })}</StudioEmptyNote>
             </div>
           ) : (
             <PageBlockRenderer

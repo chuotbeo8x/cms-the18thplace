@@ -25,7 +25,7 @@ export async function QuickContact() {
   return (
     <NextIntlClientProvider messages={{ storefront: { quickContact: messages.storefront.quickContact } }}>
       <div
-        className="quick-contact-root"
+        className="font-sans text-base-900 dark:text-base-50"
         data-color-mode={theme.colorMode}
         style={themeToCssVariables(theme) as CSSProperties}
       >

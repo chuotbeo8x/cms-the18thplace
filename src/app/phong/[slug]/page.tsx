@@ -7,6 +7,19 @@ import { RoomBookingPanel } from '@/components/RoomBookingPanel';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import {
+  cardTitleClass,
+  chipClass,
+  containerClass,
+  coverImageClass,
+  linkClass,
+  metaClass,
+  panelClass,
+  proseClass,
+  sectionLeadClass,
+  sectionTitleClass,
+} from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import { ThemeShell } from '@/components/ThemeShell';
 import { sanitizeVideoEmbedUrl } from '@/lib/blocks/schema';
 import {
@@ -19,6 +32,9 @@ import { buildPageMetadata } from '@/lib/page-metadata';
 import { buildRoomJsonLd, clipText } from '@/lib/seo';
 import { getPublicSiteInfo } from '@/lib/site-url';
 import type { MergedSpace } from '@/lib/types';
+
+
+const GALLERY_TILE = 'overflow-hidden rounded-xl border border-base-200 dark:border-base-800';
 
 export const dynamic = 'force-dynamic';
 
@@ -109,36 +125,39 @@ export default async function RoomDetailPage({
         })}
       />
 
-      <main className="container">
-        <div className="room-detail-layout">
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
+      <main className={containerClass()}>
+        <div className="grid grid-cols-1 gap-8 pt-8 pb-14 lg:grid-cols-[minmax(0,1.35fr)_minmax(22rem,0.95fr)] lg:items-start">
+          <div className="flex min-w-0 flex-col gap-6">
             <div>
-              <div className="card-meta" style={{ marginBottom: '0.5rem' }}>
-                <Link href={`/phong`}>Phòng nghỉ</Link>
-                <span>/</span>
+              <div className={cx(metaClass, 'mb-2 flex flex-wrap items-center gap-1.5 text-xs')}>
+                <Link href="/phong" className={linkClass}>
+                  Phòng nghỉ
+                </Link>
+                <span aria-hidden="true">/</span>
                 <Link
+                  className={linkClass}
                   href={`/co-so/${encodeURIComponent(space.locationCode.toLowerCase())}`}
                 >
                   {space.locationName} ({space.locationCode})
                 </Link>
-                <span>/</span>
+                <span aria-hidden="true">/</span>
                 <span>{space.code}</span>
               </div>
-              <h1 className="section-title">{space.displayName}</h1>
+              <h1 className={sectionTitleClass}>{space.displayName}</h1>
               {space.editorial?.subtitle && (
-                <p className="section-subtitle">{space.editorial.subtitle}</p>
+                <p className={sectionLeadClass}>{space.editorial.subtitle}</p>
               )}
             </div>
 
-            <div className={`room-gallery ${extraImages.length > 0 ? 'has-multiple' : ''}`}>
-              <div className="room-gallery-main">
-                <img src={space.primaryImageUrl} alt={space.displayName} />
+            <div className={cx('grid grid-cols-1 gap-3', extraImages.length > 0 && 'sm:grid-cols-[2fr_1fr]')}>
+              <div className={cx(GALLERY_TILE, 'aspect-16/10')}>
+                <img src={space.primaryImageUrl} alt={space.displayName} className={coverImageClass} />
               </div>
               {extraImages.length > 0 && (
-                <div className="room-gallery-thumbs">
+                <div className="grid gap-3">
                   {extraImages.map((imgUrl, idx) => (
-                    <div key={`${imgUrl}-${idx}`} className="room-gallery-thumb">
-                      <img src={imgUrl} alt={`${space.displayName} — ảnh ${idx + 2}`} />
+                    <div key={`${imgUrl}-${idx}`} className={cx(GALLERY_TILE, 'aspect-3/2')}>
+                      <img src={imgUrl} alt={`${space.displayName} — ảnh ${idx + 2}`} className={coverImageClass} />
                     </div>
                   ))}
                 </div>
@@ -146,34 +165,34 @@ export default async function RoomDetailPage({
             </div>
 
             {moreImages.length > 0 && (
-              <div className="room-gallery-more">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-3">
                 {moreImages.map((imgUrl, idx) => (
-                  <div key={`${imgUrl}-more-${idx}`} className="room-gallery-more-item">
-                    <img src={imgUrl} alt={`${space.displayName} — ảnh ${idx + 4}`} />
+                  <div key={`${imgUrl}-more-${idx}`} className={cx(GALLERY_TILE, 'aspect-3/2')}>
+                    <img src={imgUrl} alt={`${space.displayName} — ảnh ${idx + 4}`} className={coverImageClass} />
                   </div>
                 ))}
               </div>
             )}
 
-            <div className="search-panel" style={{ padding: '1.25rem' }}>
-              <h2 className="card-title" style={{ marginBottom: '0.9rem' }}>
+            <div className={cx(panelClass, 'p-5')}>
+              <h2 className={cx(cardTitleClass, 'mb-3.5')}>
                 Thông số & Chính sách giá
               </h2>
-              <div className="readonly-spec-grid tabular-nums" style={{ marginBottom: 0, background: 'var(--theme-bg)', borderColor: 'var(--theme-border)' }}>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))] gap-3 rounded-lg border border-base-200 bg-base-50 p-3.5 text-sm tabular-nums dark:border-base-800 dark:bg-base-950">
                 <div>
-                  <div className="price-sub">Loại không gian</div>
+                  <div className={cx(metaClass, 'text-xs')}>Loại không gian</div>
                   <strong>{translateSpaceType(space.type)} · {space.floorZone || space.code}</strong>
                 </div>
                 <div>
-                  <div className="price-sub">Sức chứa tối đa</div>
+                  <div className={cx(metaClass, 'text-xs')}>Sức chứa tối đa</div>
                   <strong>{space.capacity} khách</strong>
                 </div>
                 <div>
-                  <div className="price-sub">Số khách tiêu chuẩn</div>
+                  <div className={cx(metaClass, 'text-xs')}>Số khách tiêu chuẩn</div>
                   <strong>{space.includedGuests} khách</strong>
                 </div>
                 <div>
-                  <div className="price-sub">Phụ thu khách thêm</div>
+                  <div className={cx(metaClass, 'text-xs')}>Phụ thu khách thêm</div>
                   <strong>
                     {space.extraGuestFee > 0
                       ? `${formatCurrency(space.extraGuestFee, space.currency)}/khách/đêm`
@@ -181,44 +200,45 @@ export default async function RoomDetailPage({
                   </strong>
                 </div>
                 <div>
-                  <div className="price-sub">Giá ngày thường</div>
+                  <div className={cx(metaClass, 'text-xs')}>Giá ngày thường</div>
                   <strong>{formatCurrency(space.nightlyRate, space.currency)}/đêm</strong>
                 </div>
                 <div>
-                  <div className="price-sub">Giá cuối tuần ({formatWeekendDays(space.weekendDays)})</div>
+                  <div className={cx(metaClass, 'text-xs')}>Giá cuối tuần ({formatWeekendDays(space.weekendDays)})</div>
                   <strong>{formatCurrency(space.weekendRate, space.currency)}/đêm</strong>
                 </div>
                 <div>
-                  <div className="price-sub">Phí vệ sinh</div>
+                  <div className={cx(metaClass, 'text-xs')}>Phí vệ sinh</div>
                   <strong>
                     {space.cleaningFee > 0 ? formatCurrency(space.cleaningFee, space.currency) : 'Miễn phí'}
                   </strong>
                 </div>
                 <div>
-                  <div className="price-sub">Giờ nhận / trả</div>
+                  <div className={cx(metaClass, 'text-xs')}>Giờ nhận / trả</div>
                   <strong>{space.defaultCheckInTime} / {space.defaultCheckOutTime}</strong>
                 </div>
               </div>
             </div>
 
             <div>
-              <h2 className="card-title" style={{ marginBottom: '0.65rem' }}>
+              <h2 className={cx(cardTitleClass, 'mb-2.5')}>
                 Giới thiệu chi tiết
               </h2>
               {space.editorial?.editorialMarkdown ? (
                 <SafeMarkdown markdown={space.editorial.editorialMarkdown} />
               ) : (
-                <p className="prose">{space.description}</p>
+                <p className={proseClass}>{space.description}</p>
               )}
             </div>
 
             {safeVideoUrl && (
               <div>
-                <h2 className="card-title" style={{ marginBottom: '0.65rem' }}>
+                <h2 className={cx(cardTitleClass, 'mb-2.5')}>
                   Video giới thiệu không gian
                 </h2>
-                <div className="room-video-wrap">
+                <div className={cx(GALLERY_TILE, 'relative aspect-video bg-base-100 dark:bg-base-900')}>
                   <iframe
+                    className="absolute inset-0 size-full border-0"
                     src={safeVideoUrl}
                     title={`Video giới thiệu ${space.displayName}`}
                     loading="lazy"
@@ -231,12 +251,12 @@ export default async function RoomDetailPage({
 
             {(space.editorial?.highlights?.length || space.amenities.length > 0) && (
               <div>
-                <h2 className="card-title" style={{ marginBottom: '0.65rem' }}>
+                <h2 className={cx(cardTitleClass, 'mb-2.5')}>
                   Tiện nghi & Điểm nổi bật
                 </h2>
-                <div className="chip-list">
+                <div className="flex flex-wrap gap-2">
                   {[...(space.editorial?.highlights ?? []), ...space.amenities].map((item, idx) => (
-                    <span key={`${item}-${idx}`} className="chip">
+                    <span key={`${item}-${idx}`} className={chipClass}>
                       {item}
                     </span>
                   ))}

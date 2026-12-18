@@ -1,8 +1,12 @@
 import type React from 'react';
 import { useTranslations } from 'next-intl';
 import { EditorialMotion } from '@/components/EditorialMotion';
+import { pageShellClass } from '@/components/site-ui';
 import { themeToCssVariables } from '@/lib/themes';
 import type { ThemeTokens } from '@/lib/types';
+
+const bannerClass =
+  'border-b border-base-200 bg-base-100 px-4 py-2 text-center text-sm text-base-800 dark:border-base-800 dark:bg-base-900 dark:text-base-100';
 
 interface ThemeShellProps {
   theme: ThemeTokens;
@@ -23,18 +27,18 @@ export function ThemeShell({
   return (
     <div
       id="top"
-      className="theme-shell"
+      className={pageShellClass}
       data-color-mode={theme.colorMode}
       style={vars}
     >
       <EditorialMotion />
       {sourceMode === 'demo_snapshot' && !lomUnavailable && (
-        <div className="demo-banner" role="status">
+        <div className={bannerClass} role="status">
           {t('demoNotice')}
         </div>
       )}
       {lomUnavailable && (
-        <div className="demo-banner" role="alert">
+        <div className={bannerClass} role="alert">
           {t('lomOffline')}
         </div>
       )}

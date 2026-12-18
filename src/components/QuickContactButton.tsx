@@ -14,6 +14,22 @@ import {
   type ResolvedQuickContact,
 } from '@/lib/quick-contact';
 import { useQuickContactTopic } from '@/lib/quick-contact-topic';
+import { cx } from '@/lib/cx';
+import { focusRingClass, surfaceClass } from './site-ui';
+
+const PANEL_WIDTH = 'w-[min(20rem,calc(100vw-2.5rem))]';
+
+/** Nút tròn: trên điện thoại chỉ có biểu tượng, chữ để cho trình đọc màn hình. */
+const TRIGGER_CLASS = cx(
+  'inline-flex min-h-13 cursor-pointer items-center justify-center gap-2 rounded-full bg-brand-800 font-semibold text-brand-50 shadow-lg transition-transform hover:-translate-y-px motion-reduce:transition-none max-sm:w-13 sm:pr-5 sm:pl-4 dark:bg-brand-300 dark:text-brand-950',
+  focusRingClass,
+);
+const TRIGGER_LABEL_CLASS = 'max-sm:sr-only';
+
+const LINK_CLASS = cx(
+  'flex min-h-11 items-center gap-3 rounded-lg border border-base-200 px-3 py-2 text-base-900 transition-colors hover:border-brand-700 hover:bg-base-100 dark:border-base-700 dark:text-base-50 dark:hover:border-brand-300 dark:hover:bg-base-800 [&_svg]:shrink-0 [&_svg]:text-brand-800 dark:[&_svg]:text-brand-300',
+  focusRingClass,
+);
 
 const CHANNEL_ICONS: Record<ContactChannel, LucideIcon> = {
   zalo: MessageCircle,
@@ -109,16 +125,19 @@ export function QuickContactButton({
   const heading = contact.greeting || t('heading');
 
   return (
-    <div className="quick-contact" ref={rootRef}>
+    <div
+      className="fixed right-[calc(1rem+env(safe-area-inset-right))] bottom-[calc(5rem+env(safe-area-inset-bottom))] z-[90] flex flex-col items-end gap-3 sm:right-[calc(1.25rem+env(safe-area-inset-right))] sm:bottom-[calc(1.25rem+env(safe-area-inset-bottom))]"
+      ref={rootRef}
+    >
       {open && !single ? (
-        <div id={panelId} className="quick-contact__panel" role="dialog" aria-label={heading}>
-          <p className="quick-contact__heading">{heading}</p>
+        <div id={panelId} className={cx(surfaceClass, PANEL_WIDTH, 'rounded-2xl p-4 shadow-lg')} role="dialog" aria-label={heading}>
+          <p className="mb-3 font-semibold">{heading}</p>
           {offHours ? (
-            <p className="quick-contact__off-hours">
+            <p className="mb-3 rounded-lg bg-base-100 px-3 py-2.5 text-sm leading-snug text-base-600 dark:bg-base-800 dark:text-base-400">
               {t('offHours', { from: `${contact.replyFrom}:00`, to: `${contact.replyTo}:00` })}
             </p>
           ) : null}
-          <ul className="quick-contact__list">
+          <ul className="flex flex-col gap-2">
             {contact.links.map((link) => (
               <li key={link.channel}>
                 <ChannelLink link={link} message={message} label={t(`channels.${link.channel}`)} onClick={handleLinkClick} />
@@ -134,24 +153,28 @@ export function QuickContactButton({
           message={message}
           label={t(`channels.${single.channel}`)}
           onClick={handleLinkClick}
-          className="quick-contact__trigger"
+          className={TRIGGER_CLASS}
           triggerLabel={t('open')}
         />
       ) : (
         <button
           ref={triggerRef}
           type="button"
-          className="quick-contact__trigger"
+          className={TRIGGER_CLASS}
           aria-expanded={open}
           aria-controls={open ? panelId : undefined}
           onClick={toggle}
         >
           {open ? <X size={22} aria-hidden="true" /> : <MessageCircle size={22} aria-hidden="true" />}
-          <span className="quick-contact__trigger-label">{open ? t('close') : t('open')}</span>
+          <span className={TRIGGER_LABEL_CLASS}>{open ? t('close') : t('open')}</span>
         </button>
       )}
 
-      <p className="quick-contact__status" role="status" aria-live="polite">
+      <p
+        className={cx(PANEL_WIDTH, 'text-sm empty:hidden', 'rounded-lg bg-base-900 px-3 py-2 text-base-50 dark:bg-base-50 dark:text-base-950')}
+        role="status"
+        aria-live="polite"
+      >
         {copied ? t('copied') : ''}
       </p>
     </div>
@@ -163,7 +186,7 @@ function ChannelLink({
   message,
   label,
   onClick,
-  className = 'quick-contact__link',
+  className = LINK_CLASS,
   triggerLabel,
 }: {
   link: QuickContactLink;
@@ -188,11 +211,11 @@ function ChannelLink({
     >
       <Icon size={triggerLabel ? 22 : 20} aria-hidden="true" />
       {triggerLabel ? (
-        <span className="quick-contact__trigger-label">{triggerLabel}</span>
+        <span className={TRIGGER_LABEL_CLASS}>{triggerLabel}</span>
       ) : (
-        <span className="quick-contact__link-text">
+        <span className="flex flex-col font-medium">
           <span>{label}</span>
-          {link.number ? <span className="quick-contact__link-number">{link.number}</span> : null}
+          {link.number ? <span className="text-sm font-normal text-base-600 dark:text-base-400">{link.number}</span> : null}
         </span>
       )}
     </a>

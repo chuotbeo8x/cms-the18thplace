@@ -1,3 +1,6 @@
+import { SectionHeading, StudioEmptyNote } from '@/components/SiteSection';
+import { blockFrame, cardClass, coverImageClass, imageTagClass, mutedClass } from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import { sanitizeUrl } from '@/lib/format';
 import { arrProp, strProp, type BlockRenderProps } from './types';
 
@@ -8,8 +11,9 @@ interface GalleryItem {
   tag?: string;
 }
 
-export function GalleryBlock({ block, isStudioPreview }: BlockRenderProps) {
+export function GalleryBlock({ block, theme, isStudioPreview }: BlockRenderProps) {
   const { props, variant } = block;
+  const frame = blockFrame(block, theme);
   const title = strProp(props, 'title');
   const subtitle = strProp(props, 'subtitle');
   const items = arrProp<GalleryItem>(props, 'items')
@@ -24,12 +28,10 @@ export function GalleryBlock({ block, isStudioPreview }: BlockRenderProps) {
   if (items.length === 0) {
     if (!isStudioPreview) return null;
     return (
-      <section className="section-block">
-        <div className="container">
-          {title && <h2 className="editorial-section-heading">{title}</h2>}
-          <div className="blk-empty-studio-note" style={{ marginTop: '0.75rem' }}>
-            Album ảnh đang trống — thêm ảnh ở bảng Thuộc tính bên phải.
-          </div>
+      <section className={frame.section}>
+        <div className={frame.container}>
+          <SectionHeading title={title} />
+          <StudioEmptyNote>Album ảnh đang trống — thêm ảnh ở bảng Thuộc tính bên phải.</StudioEmptyNote>
         </div>
       </section>
     );
@@ -37,34 +39,41 @@ export function GalleryBlock({ block, isStudioPreview }: BlockRenderProps) {
 
   const gridClass =
     variant === 'grid_3'
-      ? 'blk-gallery-grid3'
+      ? 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3'
       : variant === 'masonry_strip'
-        ? 'blk-gallery-masonry'
-        : 'blk-gallery-bento';
+        ? 'gap-5 sm:columns-2 lg:columns-3'
+        : 'grid gap-5 md:grid-cols-3';
 
   return (
-    <section className="section-block">
-      <div className="container">
-        {(title || subtitle) && (
-          <div className="section-header">
-            <div>
-              {title && <h2 className="editorial-section-heading">{title}</h2>}
-              {subtitle && <p className="section-subtitle">{subtitle}</p>}
-            </div>
-          </div>
-        )}
+    <section className={frame.section}>
+      <div className={frame.container}>
+        <SectionHeading title={title} subtitle={subtitle} />
 
         <div className={gridClass}>
           {items.map((item, idx) => (
             <figure
               key={item.id}
-              className={`blk-gallery-card${variant === 'bento' && idx === 0 ? ' is-bento-lead' : ''}`}
+              className={cx(
+                cardClass,
+                'group flex flex-col rounded-xl',
+                variant === 'masonry_strip' && 'mb-5 break-inside-avoid',
+                variant === 'bento' && idx === 0 && 'md:col-span-2 md:row-span-2',
+              )}
             >
-              <div className="blk-gallery-photo">
-                <img src={item.imageUrl} alt={item.caption || title || `Ảnh ${idx + 1}`} />
-                {item.tag && <span className="blk-gallery-tag">{item.tag}</span>}
+              <div
+                className={cx(
+                  'relative aspect-4/3 overflow-hidden bg-base-100 dark:bg-base-800',
+                  variant === 'bento' && idx === 0 && 'md:aspect-auto md:min-h-100 md:flex-1',
+                )}
+              >
+                <img
+                  src={item.imageUrl}
+                  alt={item.caption || title || `Ảnh ${idx + 1}`}
+                  className={cx(coverImageClass, 'transition-transform duration-300 group-hover:scale-103')}
+                />
+                {item.tag && <span className={cx(imageTagClass, 'absolute top-3 left-3')}>{item.tag}</span>}
               </div>
-              {item.caption && <figcaption className="blk-gallery-caption">{item.caption}</figcaption>}
+              {item.caption && <figcaption className={cx('px-4 py-3 text-sm', mutedClass)}>{item.caption}</figcaption>}
             </figure>
           ))}
         </div>

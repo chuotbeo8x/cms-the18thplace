@@ -4,44 +4,30 @@ import { useEffect } from 'react';
 
 export function EditorialMotion() {
   useEffect(() => {
-    const shell = document.querySelector<HTMLElement>('.theme-shell');
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-    if (shell) {
-      if (prefersReduced) {
-        shell.classList.add('is-loaded');
-      } else {
-        requestAnimationFrame(() => {
-          shell.classList.add('is-loaded');
-        });
-      }
-    }
-
-    const revealItems = Array.from(document.querySelectorAll<HTMLElement>('.reveal-on-scroll'));
+    const prefersReduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+    const revealItems = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    const showAll = () => {
+      for (const el of revealItems) el.dataset.inview = '';
+    };
     let observer: IntersectionObserver | null = null;
 
     if (!prefersReduced && 'IntersectionObserver' in window && revealItems.length > 0) {
+      // Chỉ ẩn trước những phần sẽ hiện dần khi chắc chắn có thể cho chúng hiện lại.
+      document.documentElement.dataset.motion = 'ready';
       observer = new IntersectionObserver(
         (entries) => {
           for (const entry of entries) {
             if (entry.isIntersecting) {
-              entry.target.classList.add('is-inview');
+              (entry.target as HTMLElement).dataset.inview = '';
               observer?.unobserve(entry.target);
             }
           }
         },
         { threshold: 0.12, rootMargin: '0px 0px -32px 0px' },
       );
-      for (const el of revealItems) {
-        observer.observe(el);
-      }
+      for (const el of revealItems) observer.observe(el);
     } else {
-      for (const el of revealItems) {
-        el.classList.add('is-inview');
-      }
+      showAll();
     }
 
     const storyFrame = document.getElementById('storyParallaxFrame');
@@ -74,6 +60,7 @@ export function EditorialMotion() {
 
     return () => {
       observer?.disconnect();
+      delete document.documentElement.dataset.motion;
       window.removeEventListener('scroll', onScroll);
     };
   }, []);

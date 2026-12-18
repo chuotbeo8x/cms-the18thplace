@@ -8,12 +8,13 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Thêm chữ mới | Thêm key vào **mọi** ngôn ngữ cùng lúc (vi và en). Chữ dùng ở nhiều nơi (Lưu, Huỷ, Đăng xuất) để trong `common.json`; chữ riêng admin để trong `admin.json`. Key đặt theo ý nghĩa, ví dụ `login.submit` | `src/locales/` |
 | Kiểm tra file ngôn ngữ | `npm run check-i18n` (CI cũng chạy). Thiếu, thừa key hoặc chữ rỗng là lỗi | `scripts/check-i18n.mjs` |
 | Thêm nhóm chữ mới (namespace) | Tạo file json ở mọi ngôn ngữ rồi thêm tên vào `MESSAGE_NAMESPACES` | `src/i18n/config.ts` |
-| Kiểu dáng web công khai | Chỉ sửa trong `site.css`. File này nạp ở layout gốc nên mọi trang đều có | `src/styles/site.css` |
-| Kiểu dáng trang quản trị | Chỉ sửa trong `admin.css`; lấy màu, cỡ chữ, khoảng cách từ biến `--admin-*`, không viết cứng mã màu | `src/styles/admin.css`, `src/styles/admin-tokens.css` |
-| Kiểu dáng Theme Studio | Chỉ sửa trong `studio.css`, cũng chỉ dùng biến `--admin-*` (không mã màu viết cứng) | `src/styles/studio.css` |
-| Tính màu và biến CSS cho web công khai | `resolveTheme(siteConfig.theme)` rồi `themeToCssVariables()`; không tự đặt màu trong component, chỉ dùng `var(--theme-*)` | `src/lib/themes.ts` |
-| Màu: kiểm tra mã màu, tương phản, chỉnh màu cho dễ đọc | `isHexColor`, `computeContrastRatio`, `makeReadableFill` (màu nút), `makeReadableText` (màu chữ) | `src/lib/color.ts` |
-| Kiểm tra và sửa chữ khó đọc trong giao diện | `findContrastIssues(resolveTheme(theme))` để báo; `fixThemeContrast(theme)` cho nút "Chỉnh cho dễ đọc" | `src/lib/themes.ts` |
+| Kiểu dáng (mọi nơi) | Chỉ dùng class chuẩn của Tailwind ngay trong JSX (`bg-stone-50`, `p-4`, `rounded-lg`...). Không viết CSS riêng, không mã màu hex, không `style` trừ giá trị người dùng tự nhập (chiều cao logo, khoảng trống). Gộp class bằng `cx()` | `src/lib/cx.ts` |
+| File CSS | `site.css` (web công khai), `admin.css` (chỉ trong `/admin`), `theme.css` (font, chế độ tối, bảng màu `brand-*`, `accent-*`, `base-*`). Không thêm file CSS khác | `src/styles/` |
+| Màu theo giao diện ở web công khai | Dùng bảng màu `brand-*` (màu chính), `accent-*` (màu nhấn), `base-*` (màu nền, chữ) như mọi bảng màu Tailwind, ví dụ `bg-brand-700`, `text-base-600`. Không dùng thẳng `emerald-*`, `stone-*` ở web công khai | `src/styles/theme.css` |
+| Giao diện đổi màu, bo góc, cỡ chữ | `resolveTheme(siteConfig.theme)` rồi `themeToCssVariables()`: trỏ `brand-*`, `accent-*`, `base-*` sang một bảng màu Tailwind, đổi `--radius-*`, `--text-*`, `--font-heading`. Màu chỉ chọn trong `THEME_HUES`, `THEME_NEUTRALS` | `src/lib/themes.ts` |
+| Vùng tối (khối nền tối, đầu trang tối, chân trang tối) | `data-color-mode="dark"` cùng `style={BRAND_TONE_VARIABLES}` và `bg-base-900 text-base-50` | `src/lib/themes.ts` |
+| Class dùng chung cho web công khai | Khung, khoảng cách khối, tiêu đề, nút, ô nhập, thẻ, thông báo: lấy từ `site-ui.ts` (`containerClass`, `sectionPadClass`, `buttonClass`, `fieldInputClass`, `cardClass`, `noticeClass`...). Không tự viết lại chuỗi class ở từng khối | `src/components/site-ui.ts` |
+| Thành phần dùng chung cho web công khai | `SectionHeading`, `SmartLink` (link trong, ngoài, `#`, `tel:`), `StatusPage` (trang lỗi, không tìm thấy), `PreviewBanner` (dải xem bản nháp), `ArticleCard` | `src/components/SiteSection.tsx`, `src/components/ArticleCard.tsx` |
 | Chọn một trong vài lựa chọn ngắn (admin) | `ChoiceGroup` | `src/components/admin/ui/Field.tsx` |
 | Lựa chọn nâng cao ít khi cần (admin) | `Disclosure`, đóng sẵn | `src/components/admin/ui/Disclosure.tsx` |
 | Cảnh báo ngay trong biểu mẫu, kèm nút sửa (admin) | `Callout tone="warning"`; không dùng thông báo nhanh cho việc cần sửa | `src/components/admin/ui/Panel.tsx` |
@@ -65,17 +66,9 @@ Mỗi vấn đề chỉ có một cách giải. Trước khi viết code mới, 
 | Đọc, ghi số liệu theo ngày | `recordAnalytics`, `readAnalyticsDays`, `getAnalyticsReport` | `src/lib/analytics-store.ts` |
 | Xem thử mọi thành phần | Trang `/admin/ui-kit`, chỉ có khi chạy trên máy hoặc bản xem trước. Thêm thành phần mới thì thêm vào trang này | `src/components/admin/kit/UiKitShowcase.tsx` |
 
-## Biến thiết kế của trang quản trị
+## Màu và cỡ của trang quản trị
 
-| Nhóm | Biến |
-|---|---|
-| Màu | `--admin-color-bg`, `-surface`, `-surface-muted`, `-text`, `-text-muted`, `-border`, `-primary`, `-primary-hover`, `-on-primary`, `-success`, `-warning`, `-danger`, `-focus` (sáng và tối, tối bật bằng `data-admin-color-mode="dark"`) |
-| Chữ | `--admin-font-size-xs/sm/md/lg/xl` = 12/14/16/20/24, `--admin-font-weight-*`, `--admin-line-height` |
-| Khoảng cách | `--admin-space-1/2/3/4/6/8/12` = 4/8/12/16/24/32/48 |
-| Bo góc | `--admin-radius-control` 8, `--admin-radius-card` 12, `--admin-radius-full` |
-| Khác | `--admin-touch-target` 44px, `--admin-focus-ring`, `--admin-shadow-card`, `--admin-duration`, `--admin-easing` |
-
-Màu chữ và trạng thái đều đạt tương phản ít nhất 4.5:1 trên nền, ở cả sáng và tối.
+Trang quản trị dùng thẳng thang Tailwind: nền và chữ `stone-*`, màu chính `emerald-800` (di chuột `emerald-900`), lỗi `red-*`, cảnh báo `amber-*`, thành công `emerald-*`. Bo góc ô nhập và nút `rounded-lg`, thẻ `rounded-xl`. Vòng focus `focus-visible:ring-3 focus-visible:ring-emerald-600/40`. Nút và ô nhập đã có sẵn trong `src/components/admin/ui`, không tự viết lại.
 
 ## Thuật ngữ
 

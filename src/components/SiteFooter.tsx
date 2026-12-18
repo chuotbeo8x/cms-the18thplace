@@ -7,8 +7,12 @@ import {
   resolveEffectiveFooterConfig,
   type SiteFooterConfig,
 } from '@/lib/chrome-config';
+import { cx } from '@/lib/cx';
 import { sanitizeUrl } from '@/lib/format';
-import type { MergedLocation, SiteConfig } from '@/lib/types';
+import { BRAND_TONE_VARIABLES } from '@/lib/themes';
+import type { FooterTone, MergedLocation, SiteConfig } from '@/lib/types';
+import { SmartLink } from './SiteSection';
+import { buttonClass, containerClass, dividerClass, linkClass, metaClass, revealClass } from './site-ui';
 
 interface SiteFooterProps {
   siteConfig: SiteConfig;
@@ -30,52 +34,23 @@ const SOCIAL_META: ReadonlyArray<{
   { key: 'zalo', label: 'Zalo OA', short: 'Zalo' },
 ];
 
-function FooterNavAnchor({
-  href,
-  isExternal,
-  isHash,
-  isTel,
-  openInNewTab,
-  className,
-  style,
-  children,
-}: {
-  href: string;
-  isExternal: boolean;
-  isHash: boolean;
-  isTel: boolean;
-  openInNewTab?: boolean;
-  className: string;
-  style?: React.CSSProperties;
-  children: React.ReactNode;
-}) {
-  if (!href) return null;
-  if (isExternal || openInNewTab) {
-    return (
-      <a
-        href={href}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-        style={style}
-      >
-        {children}
-      </a>
-    );
-  }
-  if (isHash || isTel) {
-    return (
-      <a href={href} className={className} style={style}>
-        {children}
-      </a>
-    );
-  }
-  return (
-    <Link href={href} className={className} style={style}>
-      {children}
-    </Link>
-  );
-}
+/** Nền chân trang. accent_dark dùng chế độ tối với màu thương hiệu làm nền. */
+const FOOTER_SURFACE: Record<FooterTone, string> = {
+  surface: 'border-t border-base-200 bg-white text-base-900 dark:border-base-800 dark:bg-base-950 dark:text-base-50',
+  surface_alt: 'border-t border-base-200 bg-base-100 text-base-900 dark:border-base-800 dark:bg-base-900 dark:text-base-50',
+  accent_dark: 'bg-base-900 text-base-50',
+};
+
+const wordmarkClass = 'font-heading text-3xl leading-tight tracking-tight';
+const logoClass = 'mb-2 max-h-11 w-auto object-contain';
+const colHeadingClass = 'mb-3 text-xs font-bold tracking-wider uppercase';
+const colLinksClass = 'flex flex-col items-start gap-2 text-sm text-base-600 dark:text-base-400';
+const colLinkClass = cx(linkClass, 'hover:text-base-900 dark:hover:text-base-50');
+const socialPillClass =
+  'inline-flex min-h-8 items-center justify-center rounded-full border border-base-300 bg-base-900/5 px-3 text-xs font-semibold transition-colors hover:border-brand-700 hover:bg-brand-700/10 dark:border-base-700 dark:bg-base-50/5 dark:hover:border-base-50 dark:hover:bg-base-50/15';
+const adminLinkClass = cx(linkClass, 'inline-flex items-center gap-1.5 text-sm font-semibold text-brand-800 dark:text-brand-300');
+const copyrightClass = 'text-xs text-base-600 dark:text-base-400';
+const backToTopClass = buttonClass('primary', 'sm', 'whitespace-nowrap');
 
 export function SiteFooter({
   siteConfig,
@@ -85,66 +60,66 @@ export function SiteFooter({
   studioWrapper,
 }: SiteFooterProps) {
   const cfg = footerConfig ?? resolveEffectiveFooterConfig(siteConfig);
+  const isAccentDark = cfg.tone === 'accent_dark';
 
   const safeLogoUrl = sanitizeUrl(cfg.logoUrl);
   const copyrightLine = formatFooterCopyright(cfg.copyrightText, siteConfig.brandName);
   const ctaResolved = resolveChromeHref(cfg.ctaBanner.buttonHref, activePath);
+  const phoneHref = siteConfig.contactPhone ? `tel:${siteConfig.contactPhone.replace(/\s+/g, '')}` : '';
 
   const activeSocials = SOCIAL_META.map((item) => ({
     ...item,
     url: sanitizeUrl(cfg.socials[item.key]),
   })).filter((s) => Boolean(s.url));
 
-  const brandBlock = (
-    <div className="footer-brand-col">
-      {safeLogoUrl ? (
-        <img
-          src={safeLogoUrl}
-          alt={siteConfig.brandName}
-          className="footer-logo-img"
-        />
-      ) : (
-        <div className="editorial-footer-wordmark">{siteConfig.brandName}</div>
-      )}
-      {siteConfig.tagline && (
-        <div className="editorial-footer-compact-tagline">{siteConfig.tagline}</div>
-      )}
-      {cfg.description && <div className="editorial-footer-meta">{cfg.description}</div>}
+  const logoOrWordmark = safeLogoUrl ? (
+    <img src={safeLogoUrl} alt={siteConfig.brandName} className={logoClass} />
+  ) : (
+    <div className={wordmarkClass}>{siteConfig.brandName}</div>
+  );
 
-      {activeSocials.length > 0 && (
-        <div className="footer-socials-row" aria-label="Mạng xã hội">
-          {activeSocials.map((soc) => (
-            <a
-              key={soc.key}
-              href={soc.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="footer-social-pill"
-              aria-label={`${soc.label} của ${siteConfig.brandName}`}
-              title={soc.label}
-            >
-              <span>{soc.short}</span>
-            </a>
-          ))}
-        </div>
-      )}
+  const socialsRow = (compact: boolean) =>
+    activeSocials.length > 0 && (
+      <div className={cx('flex flex-wrap gap-2', !compact && 'mt-4')} aria-label="Mạng xã hội">
+        {activeSocials.map((soc) => (
+          <a
+            key={soc.key}
+            href={soc.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={socialPillClass}
+            aria-label={compact ? soc.label : `${soc.label} của ${siteConfig.brandName}`}
+            title={soc.label}
+          >
+            {soc.short}
+          </a>
+        ))}
+      </div>
+    );
+
+  const brandBlock = (
+    <div className="min-w-0 sm:col-span-2 lg:col-span-1">
+      {logoOrWordmark}
+      {siteConfig.tagline && <div className={cx(metaClass, 'mt-1 text-xs')}>{siteConfig.tagline}</div>}
+      {cfg.description && <div className={cx(metaClass, 'mt-4 max-w-prose text-xs')}>{cfg.description}</div>}
+      {socialsRow(false)}
     </div>
   );
 
   const contactBlock = cfg.showContactBlock && (
-    <div className="footer-contact-col">
-      <div className="footer-col-heading">Liên hệ &amp; Lễ tân</div>
-      <div className="editorial-footer-contact">
+    <div className="min-w-0">
+      <div className={colHeadingClass}>Liên hệ &amp; Lễ tân</div>
+      <div className={cx(metaClass, 'space-y-2')}>
         {siteConfig.contactAddress && (
-          <div className="editorial-footer-address-row">
-            <MapPin size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: '3px' }} />
+          <div className="flex items-start gap-2">
+            <MapPin size={14} aria-hidden="true" className="mt-1 shrink-0" />
             <span>{siteConfig.contactAddress}</span>
           </div>
         )}
         {siteConfig.contactEmail && (
-          <div className="editorial-footer-address-row" style={{ marginTop: '0.45rem' }}>
-            <Mail size={14} aria-hidden="true" style={{ flexShrink: 0, marginTop: '3px' }} />
-            <a href={`mailto:${siteConfig.contactEmail}`} className="link-underline">
+          <div className="flex items-start gap-2">
+            <Mail size={14} aria-hidden="true" className="mt-1 shrink-0" />
+            <a href={`mailto:${siteConfig.contactEmail}`} className={linkClass}>
               {siteConfig.contactEmail}
             </a>
           </div>
@@ -152,31 +127,24 @@ export function SiteFooter({
       </div>
 
       {siteConfig.contactPhone && (
-        <div className="editorial-footer-phone tabular-nums">
-          <a
-            href={`tel:${siteConfig.contactPhone.replace(/\s+/g, '')}`}
-            className="editorial-footer-phone-num link-underline"
-          >
-            <Phone
-              size={13}
-              aria-hidden="true"
-              style={{ display: 'inline', marginRight: '6px', verticalAlign: '-2px' }}
-            />
+        <div className="mt-5 tabular-nums">
+          <a href={phoneHref} className={cx(linkClass, 'inline-flex items-center gap-1.5 font-semibold')}>
+            <Phone size={13} aria-hidden="true" />
             {siteConfig.contactPhone}
           </a>
         </div>
       )}
 
       {cfg.supportHours && (
-        <div className="footer-support-hours">
-          <Clock size={13} aria-hidden="true" style={{ flexShrink: 0, marginTop: '2px' }} />
+        <div className={cx(metaClass, 'mt-2 flex items-start gap-1.5 text-xs')}>
+          <Clock size={13} aria-hidden="true" className="mt-0.5 shrink-0" />
           <span>{cfg.supportHours}</span>
         </div>
       )}
 
       {cfg.showAdminLink && (
-        <div style={{ marginTop: '0.85rem' }}>
-          <Link href="/admin" className="footer-admin-link link-underline">
+        <div className="mt-3">
+          <Link href="/admin" className={adminLinkClass}>
             <Settings size={13} aria-hidden="true" />
             <span>Quản trị →</span>
           </Link>
@@ -185,267 +153,190 @@ export function SiteFooter({
     </div>
   );
 
-  const linkColumnsNodes = (
+  const linkColumns = (
     <>
       {cfg.columns.map((col) => (
-        <div key={col.id} className="footer-link-col">
-          <div className="footer-col-heading">{col.heading}</div>
-          <nav className="footer-col-links" aria-label={col.heading}>
-            {col.links.map((lnk) => {
-              const resolved = resolveChromeHref(lnk.href, activePath);
-              if (!resolved.href) return null;
-              return (
-                <FooterNavAnchor
-                  key={lnk.id}
-                  {...resolved}
-                  openInNewTab={lnk.openInNewTab}
-                  className="link-underline"
-                >
-                  {lnk.label}
-                </FooterNavAnchor>
-              );
-            })}
+        <div key={col.id} className="min-w-0">
+          <div className={colHeadingClass}>{col.heading}</div>
+          <nav className={colLinksClass} aria-label={col.heading}>
+            {col.links.map((lnk) => (
+              <SmartLink
+                key={lnk.id}
+                link={resolveChromeHref(lnk.href, activePath)}
+                openInNewTab={lnk.openInNewTab}
+                className={colLinkClass}
+              >
+                {lnk.label}
+              </SmartLink>
+            ))}
           </nav>
         </div>
       ))}
 
       {cfg.autoIncludeLocationsColumn && (
-        <div className="footer-link-col">
-          <div className="footer-col-heading">Cơ sở</div>
-          <nav className="footer-col-links" aria-label="Danh sách cơ sở">
+        <div className="min-w-0">
+          <div className={colHeadingClass}>Cơ sở</div>
+          <nav className={colLinksClass} aria-label="Danh sách cơ sở">
             {locations.map((loc) => (
               <Link
                 key={loc.id}
                 href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
-                className="link-underline"
+                className={colLinkClass}
               >
                 {loc.name} ({loc.code}) — {loc.mergedSpaces.length} phòng
               </Link>
             ))}
-            {locations.length === 0 && (
-              <span className="footer-muted-note">Hiện chưa có cơ sở đang mở bán trực tuyến.</span>
-            )}
+            {locations.length === 0 && <span className="text-sm">Hiện chưa có cơ sở đang mở bán trực tuyến.</span>}
           </nav>
         </div>
       )}
     </>
   );
 
-  const footerClasses = [
-    'site-footer',
-    'editorial-footer',
-    `is-footer-${cfg.layout}`,
-    `is-footer-tone-${cfg.tone}`,
-    cfg.layout === 'minimal_compact' ? 'is-compact' : '',
-  ]
-    .filter(Boolean)
-    .join(' ');
+  const multiGrid = (
+    <div className="grid grid-cols-1 gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-flow-col lg:auto-cols-fr lg:grid-cols-[minmax(14rem,1.35fr)]">
+      {brandBlock}
+      {linkColumns}
+      {contactBlock}
+    </div>
+  );
 
-  let footerEl: React.ReactNode;
+  const backToTop = (label: string, withIcon: boolean) =>
+    cfg.showBackToTop && (
+      <a href="#top" className={backToTopClass}>
+        {withIcon && <ArrowUp size={13} aria-hidden="true" />}
+        <span>{label}</span>
+      </a>
+    );
+
+  const bottomBar = (
+    <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+      <span className={copyrightClass}>{copyrightLine}</span>
+      {backToTop('Trở về đầu trang', true)}
+    </div>
+  );
+
+  const rule = <hr className={cx('mt-8 border-t', dividerClass)} />;
+
+  let body: React.ReactNode;
 
   if (cfg.layout === 'minimal_compact') {
     const flatLinks = cfg.columns.flatMap((c) => c.links).slice(0, 6);
-    footerEl = (
-      <footer className={footerClasses}>
-        <div className="container editorial-footer-compact-inner">
-          <div className="editorial-footer-compact-top">
-            <div>
-              {safeLogoUrl ? (
-                <img
-                  src={safeLogoUrl}
-                  alt={siteConfig.brandName}
-                  className="footer-logo-img"
-                />
-              ) : (
-                <div className="editorial-footer-wordmark">{siteConfig.brandName}</div>
-              )}
-              {siteConfig.tagline && (
-                <div className="editorial-footer-compact-tagline">{siteConfig.tagline}</div>
-              )}
-            </div>
+    body = (
+      <div className={cx(containerClass(), 'py-7')}>
+        <div className="flex flex-wrap items-center justify-between gap-5">
+          <div>
+            {logoOrWordmark}
+            {siteConfig.tagline && <div className={cx(metaClass, 'mt-1 text-xs')}>{siteConfig.tagline}</div>}
+          </div>
 
-            <nav className="editorial-footer-compact-nav" aria-label="Liên kết chân trang">
-              {flatLinks.map((lnk) => {
-                const resolved = resolveChromeHref(lnk.href, activePath);
-                if (!resolved.href) return null;
-                return (
-                  <FooterNavAnchor
-                    key={lnk.id}
-                    {...resolved}
-                    openInNewTab={lnk.openInNewTab}
-                    className="link-underline"
-                  >
-                    {lnk.label}
-                  </FooterNavAnchor>
-                );
-              })}
-              {cfg.autoIncludeLocationsColumn &&
-                locations.map((loc) => (
-                  <Link
-                    key={loc.id}
-                    href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
-                    className="link-underline"
-                  >
-                    {loc.code}
-                  </Link>
-                ))}
-              {cfg.showAdminLink && (
-                <Link href="/admin" className="footer-admin-link link-underline">
-                  Quản trị
+          <nav className="flex flex-wrap items-center gap-x-5 gap-y-3 text-sm" aria-label="Liên kết chân trang">
+            {flatLinks.map((lnk) => (
+              <SmartLink
+                key={lnk.id}
+                link={resolveChromeHref(lnk.href, activePath)}
+                openInNewTab={lnk.openInNewTab}
+                className={linkClass}
+              >
+                {lnk.label}
+              </SmartLink>
+            ))}
+            {cfg.autoIncludeLocationsColumn &&
+              locations.map((loc) => (
+                <Link key={loc.id} href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`} className={linkClass}>
+                  {loc.code}
                 </Link>
-              )}
-            </nav>
+              ))}
+            {cfg.showAdminLink && (
+              <Link href="/admin" className={adminLinkClass}>
+                Quản trị
+              </Link>
+            )}
+          </nav>
 
-            <div className="editorial-footer-compact-contact tabular-nums">
-              {cfg.showContactBlock && siteConfig.contactPhone && (
-                <a
-                  href={`tel:${siteConfig.contactPhone.replace(/\s+/g, '')}`}
-                  className="link-underline"
-                >
-                  <Phone
-                    size={13}
-                    aria-hidden="true"
-                    style={{ display: 'inline', marginRight: '5px', verticalAlign: '-2px' }}
-                  />
-                  {siteConfig.contactPhone}
-                </a>
-              )}
-              {cfg.showContactBlock && siteConfig.contactEmail && (
-                <span>{siteConfig.contactEmail}</span>
-              )}
-              {activeSocials.length > 0 && (
-                <div className="footer-socials-row is-compact" aria-label="Mạng xã hội">
-                  {activeSocials.map((soc) => (
-                    <a
-                      key={soc.key}
-                      href={soc.url}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="footer-social-pill"
-                      aria-label={soc.label}
-                    >
-                      {soc.short}
-                    </a>
-                  ))}
-                </div>
-              )}
-            </div>
-          </div>
-
-          <hr className="editorial-footer-rule" />
-
-          <div className="editorial-footer-compact-bottom">
-            <span>{copyrightLine}</span>
-            {cfg.showBackToTop && (
-              <a href="#top" className="editorial-btn-back-top">
-                Đầu trang ↑
+          <div className={cx(metaClass, 'flex flex-wrap items-center gap-x-4 gap-y-3 tabular-nums')}>
+            {cfg.showContactBlock && siteConfig.contactPhone && (
+              <a href={phoneHref} className={cx(linkClass, 'inline-flex items-center gap-1.5')}>
+                <Phone size={13} aria-hidden="true" />
+                {siteConfig.contactPhone}
               </a>
             )}
+            {cfg.showContactBlock && siteConfig.contactEmail && <span>{siteConfig.contactEmail}</span>}
+            {socialsRow(true)}
           </div>
         </div>
-      </footer>
+
+        <hr className={cx('mt-6 border-t', dividerClass)} />
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+          <span className={copyrightClass}>{copyrightLine}</span>
+          {backToTop('Đầu trang ↑', false)}
+        </div>
+      </div>
     );
-  } else if (cfg.layout === 'cta_split') {
-    footerEl = (
-      <footer className={footerClasses}>
-        <div className="container editorial-footer-inner">
-          {cfg.ctaBanner.enabled && (cfg.ctaBanner.title || cfg.ctaBanner.buttonLabel) && (
-            <div className="footer-cta-split-band">
-              <div className="footer-cta-split-copy">
-                {cfg.ctaBanner.title && (
-                  <h2 className="footer-cta-split-title">{cfg.ctaBanner.title}</h2>
-                )}
-                {cfg.ctaBanner.subtitle && (
-                  <p className="footer-cta-split-sub">{cfg.ctaBanner.subtitle}</p>
-                )}
-              </div>
-              {cfg.ctaBanner.buttonLabel && ctaResolved.href && (
-                <FooterNavAnchor {...ctaResolved} className="footer-cta-split-btn">
-                  <span>{cfg.ctaBanner.buttonLabel}</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </FooterNavAnchor>
+  } else if (cfg.layout === 'cta_split' || cfg.layout === 'multi_column') {
+    const showCta =
+      cfg.layout === 'cta_split' && cfg.ctaBanner.enabled && (cfg.ctaBanner.title || cfg.ctaBanner.buttonLabel);
+    body = (
+      <div className={cx(containerClass(), 'pt-12 pb-14')}>
+        {showCta && (
+          <div
+            className={cx(
+              'mb-10 flex flex-wrap items-center justify-between gap-6 rounded-2xl px-7 py-6',
+              isAccentDark ? 'border border-base-50/25 bg-base-50/5' : 'bg-brand-800 text-brand-50',
+            )}
+          >
+            <div className="max-w-2xl">
+              {cfg.ctaBanner.title && (
+                <h2 className="font-heading text-2xl leading-snug sm:text-3xl">{cfg.ctaBanner.title}</h2>
               )}
+              {cfg.ctaBanner.subtitle && <p className="mt-1.5 text-sm opacity-90">{cfg.ctaBanner.subtitle}</p>}
             </div>
-          )}
-
-          <div className="footer-multi-grid">
-            {brandBlock}
-            {linkColumnsNodes}
-            {contactBlock}
-          </div>
-
-          <hr className="editorial-footer-rule" />
-
-          <div className="footer-bottom-bar">
-            <span className="footer-copyright-line">{copyrightLine}</span>
-            {cfg.showBackToTop && (
-              <a href="#top" className="editorial-btn-back-top">
-                <ArrowUp size={13} aria-hidden="true" style={{ marginRight: '4px' }} />
-                <span>Trở về đầu trang</span>
-              </a>
+            {cfg.ctaBanner.buttonLabel && (
+              <SmartLink link={ctaResolved} className={buttonClass('inverse', 'md', 'whitespace-nowrap')}>
+                <span>{cfg.ctaBanner.buttonLabel}</span>
+                <ArrowRight size={15} aria-hidden="true" />
+              </SmartLink>
             )}
           </div>
-        </div>
-      </footer>
-    );
-  } else if (cfg.layout === 'multi_column') {
-    footerEl = (
-      <footer className={footerClasses}>
-        <div className="container editorial-footer-inner">
-          <div className="footer-multi-grid">
-            {brandBlock}
-            {linkColumnsNodes}
-            {contactBlock}
-          </div>
-
-          <hr className="editorial-footer-rule" />
-
-          <div className="footer-bottom-bar">
-            <span className="footer-copyright-line">{copyrightLine}</span>
-            {cfg.showBackToTop && (
-              <a href="#top" className="editorial-btn-back-top">
-                <ArrowUp size={13} aria-hidden="true" style={{ marginRight: '4px' }} />
-                <span>Trở về đầu trang</span>
-              </a>
-            )}
-          </div>
-        </div>
-      </footer>
+        )}
+        {multiGrid}
+        {rule}
+        {bottomBar}
+      </div>
     );
   } else {
-    // Default: editorial_giant
-    footerEl = (
-      <footer className={footerClasses}>
-        <div className="container editorial-footer-inner">
-          <div className="footer-multi-grid">
-            {brandBlock}
-            {linkColumnsNodes}
-            {contactBlock}
-          </div>
-
-          <hr className="editorial-footer-rule" />
-
-          <div className="editorial-footer-bottom reveal-on-scroll">
-            {cfg.showGiantWordmark ? (
-              <div className="editorial-giant-wordmark-wrap">
-                <div className="editorial-giant-wordmark">{siteConfig.brandName}</div>
-                <div className="footer-copyright-line" style={{ marginTop: '0.5rem' }}>
-                  {copyrightLine}
-                </div>
+    // Mặc định: editorial_giant
+    body = (
+      <div className={cx(containerClass(), 'pt-12 pb-14')}>
+        {multiGrid}
+        {rule}
+        <div data-reveal className={cx(revealClass, 'mt-6 flex items-end justify-between gap-6')}>
+          {cfg.showGiantWordmark ? (
+            <div className="min-w-0 overflow-hidden">
+              <div className="font-heading text-5xl leading-none tracking-tighter whitespace-nowrap text-brand-800 sm:text-7xl lg:text-9xl dark:text-base-50">
+                {siteConfig.brandName}
               </div>
-            ) : (
-              <span className="footer-copyright-line">{copyrightLine}</span>
-            )}
-            {cfg.showBackToTop && (
-              <a href="#top" className="editorial-btn-back-top">
-                Trở về đầu trang
-              </a>
-            )}
-          </div>
+              <div className={cx(copyrightClass, 'mt-2')}>{copyrightLine}</div>
+            </div>
+          ) : (
+            <span className={copyrightClass}>{copyrightLine}</span>
+          )}
+          {backToTop('Trở về đầu trang', false)}
         </div>
-      </footer>
+      </div>
     );
   }
+
+  const footerEl = (
+    <footer
+      className={FOOTER_SURFACE[cfg.tone]}
+      data-color-mode={isAccentDark ? 'dark' : undefined}
+      style={isAccentDark ? (BRAND_TONE_VARIABLES as React.CSSProperties) : undefined}
+    >
+      {body}
+    </footer>
+  );
 
   return studioWrapper ? <>{studioWrapper(footerEl)}</> : footerEl;
 }

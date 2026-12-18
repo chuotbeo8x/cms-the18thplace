@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { Check, Copy, Clock } from 'lucide-react';
+import { cx } from '@/lib/cx';
 
 interface PromoCountdownClientProps {
   endAt: string;
@@ -85,34 +86,39 @@ export function PromoCountdownClient({
     }
   }
 
+  const isBanner = variant === 'banner_moss';
+  const unitClass = cx(
+    'flex flex-col gap-0.5 rounded-xl px-2 py-3.5 text-center',
+    isBanner ? 'border border-current/25 bg-white/10' : 'border border-base-200 bg-white dark:border-base-800 dark:bg-base-950',
+  );
   const timeLeft = targetMs && nowMs !== null ? computeTimeLeft(targetMs, nowMs) : null;
 
   return (
-    <div className={`blk-countdown-controls is-${variant}`}>
+    <div className="flex flex-col gap-4">
       {targetMs && (
-        <div className="blk-countdown-timer tabular-nums" aria-live="off">
+        <div className="tabular-nums" aria-live="off">
           {timeLeft?.expired ? (
-            <div className="blk-countdown-expired">
+            <div className="inline-flex items-center gap-2 text-sm font-semibold">
               <Clock size={15} aria-hidden="true" />
               <span>Chương trình ưu đãi đã kết thúc</span>
             </div>
           ) : (
-            <div className="blk-countdown-units">
-              <div className="blk-countdown-unit">
-                <strong>{timeLeft ? pad2(timeLeft.days) : '--'}</strong>
-                <span>Ngày</span>
+            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+              <div className={unitClass}>
+                <strong className="text-2xl leading-tight">{timeLeft ? pad2(timeLeft.days) : '--'}</strong>
+                <span className="text-xs opacity-85">Ngày</span>
               </div>
-              <div className="blk-countdown-unit">
-                <strong>{timeLeft ? pad2(timeLeft.hours) : '--'}</strong>
-                <span>Giờ</span>
+              <div className={unitClass}>
+                <strong className="text-2xl leading-tight">{timeLeft ? pad2(timeLeft.hours) : '--'}</strong>
+                <span className="text-xs opacity-85">Giờ</span>
               </div>
-              <div className="blk-countdown-unit">
-                <strong>{timeLeft ? pad2(timeLeft.minutes) : '--'}</strong>
-                <span>Phút</span>
+              <div className={unitClass}>
+                <strong className="text-2xl leading-tight">{timeLeft ? pad2(timeLeft.minutes) : '--'}</strong>
+                <span className="text-xs opacity-85">Phút</span>
               </div>
-              <div className="blk-countdown-unit">
-                <strong>{timeLeft ? pad2(timeLeft.seconds) : '--'}</strong>
-                <span>Giây</span>
+              <div className={unitClass}>
+                <strong className="text-2xl leading-tight">{timeLeft ? pad2(timeLeft.seconds) : '--'}</strong>
+                <span className="text-xs opacity-85">Giây</span>
               </div>
             </div>
           )}
@@ -120,13 +126,13 @@ export function PromoCountdownClient({
       )}
 
       {voucherCode && (
-        <div className="blk-voucher-box">
-          <span className="blk-voucher-label">Mã ưu đãi LOM</span>
-          <div className="blk-voucher-row">
-            <code className="blk-voucher-code">{voucherCode}</code>
+        <div className={cx('flex flex-col gap-1.5 rounded-xl border border-dashed px-4 py-3.5', isBanner ? 'border-current/40 bg-white/10' : 'border-brand-700 bg-white dark:border-brand-300 dark:bg-base-950')}>
+          <span className="text-xs tracking-wider uppercase opacity-80">Mã ưu đãi LOM</span>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <code className="text-lg font-bold tracking-widest">{voucherCode}</code>
             <button
               type="button"
-              className="blk-voucher-copy-btn"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-current px-3 text-sm font-semibold"
               onClick={() => void handleCopy()}
               aria-label={`Sao chép mã ưu đãi ${voucherCode}`}
             >

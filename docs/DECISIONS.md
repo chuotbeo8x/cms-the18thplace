@@ -2,6 +2,16 @@
 
 Mới nhất ở trên cùng.
 
+## 18/12/2026: Bỏ token cũ, chuyển hết sang Tailwind
+- **Bỏ toàn bộ biến `--admin-*`, `--theme-*`, `studio.css`, `admin-tokens.css` và `src/lib/color.ts`.** Trang quản trị, Studio, web công khai đều dùng class chuẩn của Tailwind v4.
+  - Lý do: bạn yêu cầu dùng token chuẩn của Tailwind; một cách viết kiểu dáng cho cả dự án, không phải học bộ biến riêng.
+- **Giao diện chỉ đổi qua vài biến trỏ vào thang Tailwind**: `brand-*`, `accent-*`, `base-*` (trỏ sang một bảng màu Tailwind), `--radius-*`, `--text-*`, `--font-heading`.
+- **Chọn màu bằng ô màu của bảng Tailwind**, bỏ ô nhập mã hex, bỏ màu nâng cao, bỏ nút "Chỉnh cho dễ đọc" (bảng màu Tailwind đã đủ tương phản theo từng sắc độ).
+  - Đã loại: giữ ô mã hex rồi tự tính thang màu (lại thành token riêng).
+- **Bỏ chế độ tối của trang quản trị.** Web công khai vẫn có chế độ tối qua `data-color-mode="dark"`.
+- **Giao diện đã lưu có màu dạng hex thì màu về mặc định** (emerald, stone). Không chuyển dữ liệu cũ.
+- Thay cho quyết định "chưa dùng Tailwind" ở gói 1 và "CSS thuần" ở gói 2.
+
 ## 11/12/2026: Màu nâng cao và màu nền khối (gói 5)
 - Màu nền, chữ, viền riêng nằm trong phần "Màu nâng cao", đóng sẵn và tắt sẵn. Bật lên thì bắt đầu từ màu gốc.
 - Khi có cặp chữ và nền dưới 4,5:1, bảng Giao diện báo ngay và có nút "Chỉnh cho dễ đọc". Nút này đổi ít nhất có thể: chỉnh màu chữ trước, chưa đủ thì bỏ nền thẻ và nền phụ riêng, cuối cùng mới về màu gốc.

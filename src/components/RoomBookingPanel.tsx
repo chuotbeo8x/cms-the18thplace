@@ -19,6 +19,29 @@ import type {
   MergedSpace,
 } from '@/lib/types';
 
+import { cx } from '@/lib/cx';
+import {
+  brandTextClass,
+  buttonClass,
+  fieldGroupClass,
+  fieldInputClass,
+  fieldLabelClass,
+  metaClass,
+  noticeClass,
+  panelClass,
+} from './site-ui';
+
+const PANEL_CLASS = cx(panelClass, 'flex flex-col gap-4 lg:sticky lg:top-24');
+const QUOTE_BOX_CLASS =
+  'flex flex-col gap-2 rounded-lg border border-base-200 bg-base-50 p-4 text-sm tabular-nums dark:border-base-800 dark:bg-base-950';
+const QUOTE_ROW_CLASS = 'flex justify-between gap-3';
+const QUOTE_TOTAL_CLASS = cx(QUOTE_ROW_CLASS, brandTextClass, 'mt-1 border-t border-base-200 pt-2.5 text-lg font-bold dark:border-base-800');
+const DISCOUNT_CLASS = 'text-green-700 dark:text-green-400';
+const CALENDAR_CELL_CLASS = 'rounded-md border px-0.5 py-1.5 text-center text-xs leading-tight';
+const CALENDAR_FREE_CLASS = 'border-base-200 bg-base-50 dark:border-base-800 dark:bg-base-950';
+const CALENDAR_BUSY_CLASS =
+  'border-red-300 bg-red-50 text-red-800 line-through dark:border-red-800 dark:bg-red-950 dark:text-red-200';
+
 const TURNSTILE_SITE_KEY = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY?.trim() || '';
 
 interface TurnstileApi {
@@ -385,53 +408,53 @@ export function RoomBookingPanel({
 
   if (confirmation) {
     return (
-      <aside className="booking-panel" aria-label="Xác nhận yêu cầu đặt phòng">
-        <div className="alert-box alert-success" style={{ display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', fontWeight: 700, fontSize: '1rem' }}>
+      <aside className={PANEL_CLASS} aria-label="Xác nhận yêu cầu đặt phòng">
+        <div className={noticeClass('success', 'flex flex-col gap-2')}>
+          <div className="flex items-center gap-2 text-base font-bold">
             <CheckCircle2 size={20} aria-hidden="true" />
             <span>Đã ghi nhận đơn chờ xác nhận</span>
           </div>
           <div>
             Mã đặt phòng của bạn:{' '}
-            <strong style={{ fontSize: '1.15rem', letterSpacing: '0.06em' }}>#{confirmation.bookingCode}</strong>
+            <strong className="text-lg tracking-wider">#{confirmation.bookingCode}</strong>
           </div>
-          <div style={{ fontSize: '0.86rem' }}>
+          <div className="text-sm">
             Trạng thái hiện tại: <strong>Chờ lễ tân xác nhận</strong>. Nhân viên tại {confirmation.locationName} sẽ liên hệ qua số điện thoại bạn vừa đăng ký.
           </div>
         </div>
 
-        <div className="quote-box tabular-nums">
-          <div className="quote-row">
+        <div className={QUOTE_BOX_CLASS}>
+          <div className={QUOTE_ROW_CLASS}>
             <span>Ngày lưu trú</span>
             <strong>{formatIsoDateVi(confirmation.checkIn)} – {formatIsoDateVi(confirmation.checkOut)}</strong>
           </div>
-          <div className="quote-row">
+          <div className={QUOTE_ROW_CLASS}>
             <span>Số khách</span>
             <span>{confirmation.guestCount} khách</span>
           </div>
-          <div className="quote-row">
+          <div className={QUOTE_ROW_CLASS}>
             <span>Tiền phòng</span>
             <span>{formatCurrency(confirmation.pricing.roomSubtotal, confirmation.pricing.currency)}</span>
           </div>
           {confirmation.pricing.extraGuestFeeTotal > 0 && (
-            <div className="quote-row">
+            <div className={QUOTE_ROW_CLASS}>
               <span>Phụ thu khách thêm</span>
               <span>{formatCurrency(confirmation.pricing.extraGuestFeeTotal, confirmation.pricing.currency)}</span>
             </div>
           )}
           {confirmation.pricing.cleaningFee > 0 && (
-            <div className="quote-row">
+            <div className={QUOTE_ROW_CLASS}>
               <span>Phí vệ sinh</span>
               <span>{formatCurrency(confirmation.pricing.cleaningFee, confirmation.pricing.currency)}</span>
             </div>
           )}
           {confirmation.pricing.discountAmount > 0 && (
-            <div className="quote-row" style={{ color: 'var(--theme-success)' }}>
+            <div className={cx(QUOTE_ROW_CLASS, DISCOUNT_CLASS)}>
               <span>Ưu đãi{confirmation.voucherCode ? ` (${confirmation.voucherCode})` : ''}</span>
               <span>-{formatCurrency(confirmation.pricing.discountAmount, confirmation.pricing.currency)}</span>
             </div>
           )}
-          <div className="quote-row quote-total">
+          <div className={QUOTE_TOTAL_CLASS}>
             <span>Tổng tiền</span>
             <span>{formatCurrency(confirmation.pricing.totalAmount, confirmation.pricing.currency)}</span>
           </div>
@@ -439,7 +462,7 @@ export function RoomBookingPanel({
 
         <button
           type="button"
-          className="btn btn-secondary"
+          className={buttonClass('secondary')}
           onClick={() => {
             setConfirmation(null);
             setSubmitError(null);
@@ -455,34 +478,34 @@ export function RoomBookingPanel({
   }
 
   return (
-    <aside className="booking-panel" aria-label="Đặt phòng và xem bảng giá">
+    <aside className={PANEL_CLASS} aria-label="Đặt phòng và xem bảng giá">
       <div>
-        <div className="price-figure tabular-nums" style={{ fontSize: '1.35rem' }}>
+        <div className={cx(brandTextClass, 'text-2xl font-bold tabular-nums')}>
           {formatCurrency(space.nightlyRate, space.currency)}{' '}
-          <span className="price-sub" style={{ fontWeight: 400 }}>/ đêm ngày thường</span>
+          <span className={cx(metaClass, 'text-xs font-normal')}>/ đêm ngày thường</span>
         </div>
-        <div className="price-sub tabular-nums">
+        <div className={cx(metaClass, 'text-xs tabular-nums')}>
           Cuối tuần: {formatCurrency(space.weekendRate, space.currency)} · Tối đa {space.capacity} khách
         </div>
       </div>
 
       {/* Lịch trống 28 ngày tới */}
       <div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.45rem' }}>
-          <span className="field-label" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.35rem' }}>
+        <div className="mb-2 flex items-center justify-between gap-2">
+          <span className={cx(fieldLabelClass, 'inline-flex items-center gap-1.5')}>
             <CalendarDays size={15} aria-hidden="true" />
             <span>Lịch phòng 28 ngày tới</span>
           </span>
-          <span className="price-sub">{calendarReady ? 'Trống / Đã đặt' : 'Đang tải lịch...'}</span>
+          <span className={cx(metaClass, 'text-xs')}>{calendarReady ? 'Trống / Đã đặt' : 'Đang tải lịch...'}</span>
         </div>
-        <div className="calendar-grid">
+        <div className="grid grid-cols-7 gap-1">
           {calendarWindow.dates.map((dateIso) => {
             const busy = busySet.has(dateIso);
             const [, m, d] = dateIso.split('-');
             return (
               <div
                 key={dateIso}
-                className={`calendar-cell ${busy ? 'is-busy' : 'is-free'}`}
+                className={cx(CALENDAR_CELL_CLASS, busy ? CALENDAR_BUSY_CLASS : CALENDAR_FREE_CLASS)}
                 title={`${formatIsoDateVi(dateIso)}: ${busy ? 'Đã có khách / Khóa lịch' : 'Còn trống'}`}
               >
                 {d}/{m}
@@ -492,31 +515,31 @@ export function RoomBookingPanel({
         </div>
       </div>
 
-      <form onSubmit={handleSubmitBooking} style={{ display: 'flex', flexDirection: 'column', gap: '0.85rem' }}>
-        <div className="admin-grid-2">
-          <div className="field-group">
-            <label className="field-label" htmlFor="bk-checkin">
+      <form onSubmit={handleSubmitBooking} className="flex flex-col gap-3.5">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={fieldGroupClass}>
+            <label className={fieldLabelClass} htmlFor="bk-checkin">
               Nhận phòng
             </label>
             <input
               id="bk-checkin"
               type="date"
               min={baseToday}
-              className="field-input"
+              className={fieldInputClass}
               value={checkIn}
               onChange={(e) => handleCheckInChange(e.target.value)}
               required
             />
           </div>
-          <div className="field-group">
-            <label className="field-label" htmlFor="bk-checkout">
+          <div className={fieldGroupClass}>
+            <label className={fieldLabelClass} htmlFor="bk-checkout">
               Trả phòng
             </label>
             <input
               id="bk-checkout"
               type="date"
               min={checkOutMin}
-              className="field-input"
+              className={fieldInputClass}
               value={checkOut}
               onChange={(e) => setCheckOut(e.target.value)}
               required
@@ -524,9 +547,9 @@ export function RoomBookingPanel({
           </div>
         </div>
 
-        <div className="admin-grid-2">
-          <div className="field-group">
-            <label className="field-label" htmlFor="bk-guests" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={fieldGroupClass}>
+            <label className={cx(fieldLabelClass, 'inline-flex items-center gap-1')} htmlFor="bk-guests">
               <Users size={14} aria-hidden="true" />
               <span>Số khách (1–{space.capacity})</span>
             </label>
@@ -535,23 +558,23 @@ export function RoomBookingPanel({
               type="number"
               min={1}
               max={space.capacity}
-              className="field-input"
+              className={fieldInputClass}
               value={guestCount}
               onChange={(e) => setGuestCount(Math.min(space.capacity, Math.max(1, Number(e.target.value) || 1)))}
               required
             />
           </div>
-          <div className="field-group">
-            <label className="field-label" htmlFor="bk-voucher" style={{ display: 'inline-flex', alignItems: 'center', gap: '0.3rem' }}>
+          <div className={fieldGroupClass}>
+            <label className={cx(fieldLabelClass, 'inline-flex items-center gap-1')} htmlFor="bk-voucher">
               <Tag size={14} aria-hidden="true" />
               <span>Mã voucher</span>
             </label>
-            <div style={{ display: 'flex', gap: '0.4rem' }}>
+            <div className="flex gap-1.5">
               <input
                 id="bk-voucher"
                 type="text"
                 placeholder="WELCOME10"
-                className="field-input"
+                className={fieldInputClass}
                 value={voucherCode}
                 onChange={(e) => {
                   const next = e.target.value;
@@ -563,8 +586,7 @@ export function RoomBookingPanel({
               />
               <button
                 type="button"
-                className="btn btn-secondary"
-                style={{ paddingInline: '0.75rem', whiteSpace: 'nowrap' }}
+                className={buttonClass('secondary', 'md', 'px-3 whitespace-nowrap')}
                 disabled={quoting}
                 onClick={applyVoucherClick}
               >
@@ -575,59 +597,59 @@ export function RoomBookingPanel({
         </div>
 
         {quoteError && (
-          <div className="alert-box alert-error" role="alert">
+          <div className={noticeClass('danger')} role="alert">
             {quoteError}
           </div>
         )}
 
         {quote && (
-          <div className="quote-box tabular-nums">
-            <div style={{ fontWeight: 700, fontSize: '0.88rem' }}>
+          <div className={QUOTE_BOX_CLASS}>
+            <div className="text-sm font-bold">
               Báo giá ({quote.nights} đêm)
             </div>
-            <div className="quote-row">
+            <div className={QUOTE_ROW_CLASS}>
               <span>Tiền phòng ({quote.nights} đêm)</span>
               <span>{formatCurrency(quote.roomSubtotal, quote.currency)}</span>
             </div>
             {quote.extraGuestFeeTotal > 0 && (
-              <div className="quote-row">
+              <div className={QUOTE_ROW_CLASS}>
                 <span>Phụ thu thêm {quote.extraGuests} khách</span>
                 <span>{formatCurrency(quote.extraGuestFeeTotal, quote.currency)}</span>
               </div>
             )}
             {quote.cleaningFee > 0 && (
-              <div className="quote-row">
+              <div className={QUOTE_ROW_CLASS}>
                 <span>Phí vệ sinh</span>
                 <span>{formatCurrency(quote.cleaningFee, quote.currency)}</span>
               </div>
             )}
             {quote.promotionDiscount > 0 && (
-              <div className="quote-row" style={{ color: 'var(--theme-success)' }}>
+              <div className={cx(QUOTE_ROW_CLASS, DISCOUNT_CLASS)}>
                 <span>Khuyến mãi tự động</span>
                 <span>-{formatCurrency(quote.promotionDiscount, quote.currency)}</span>
               </div>
             )}
             {quote.voucherDiscount > 0 && (
-              <div className="quote-row" style={{ color: 'var(--theme-success)' }}>
+              <div className={cx(QUOTE_ROW_CLASS, DISCOUNT_CLASS)}>
                 <span>Voucher {quote.voucherCode}</span>
                 <span>-{formatCurrency(quote.voucherDiscount, quote.currency)}</span>
               </div>
             )}
-            <div className="quote-row quote-total">
+            <div className={QUOTE_TOTAL_CLASS}>
               <span>Tổng cộng</span>
               <span>{formatCurrency(quote.totalAmount, quote.currency)}</span>
             </div>
           </div>
         )}
 
-        <div className="field-group">
-          <label className="field-label" htmlFor="bk-name">
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="bk-name">
             Họ tên khách đặt *
           </label>
           <input
             id="bk-name"
             type="text"
-            className="field-input"
+            className={fieldInputClass}
             placeholder="Nguyễn Văn A"
             value={customerName}
             onChange={(e) => setCustomerName(e.target.value)}
@@ -635,29 +657,29 @@ export function RoomBookingPanel({
           />
         </div>
 
-        <div className="admin-grid-2">
-          <div className="field-group">
-            <label className="field-label" htmlFor="bk-phone">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className={fieldGroupClass}>
+            <label className={fieldLabelClass} htmlFor="bk-phone">
               Số điện thoại *
             </label>
             <input
               id="bk-phone"
               type="tel"
-              className="field-input"
+              className={fieldInputClass}
               placeholder="0901234567"
               value={customerPhone}
               onChange={(e) => setCustomerPhone(e.target.value)}
               required
             />
           </div>
-          <div className="field-group">
-            <label className="field-label" htmlFor="bk-email">
+          <div className={fieldGroupClass}>
+            <label className={fieldLabelClass} htmlFor="bk-email">
               Email (tùy chọn)
             </label>
             <input
               id="bk-email"
               type="email"
-              className="field-input"
+              className={fieldInputClass}
               placeholder="khach@example.com"
               value={customerEmail}
               onChange={(e) => setCustomerEmail(e.target.value)}
@@ -665,14 +687,13 @@ export function RoomBookingPanel({
           </div>
         </div>
 
-        <div className="field-group">
-          <label className="field-label" htmlFor="bk-notes">
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="bk-notes">
             Ghi chú gửi lễ tân
           </label>
           <textarea
             id="bk-notes"
-            className="field-textarea"
-            style={{ minHeight: '72px' }}
+            className={cx(fieldInputClass, 'min-h-18')}
             placeholder="VD: Nhận phòng muộn 18h, cần thêm gối..."
             value={specialRequests}
             onChange={(e) => setSpecialRequests(e.target.value)}
@@ -680,18 +701,18 @@ export function RoomBookingPanel({
         </div>
 
         {TURNSTILE_SITE_KEY && (
-          <div className="field-group">
-            <span className="field-label">Xác minh bảo mật</span>
-            <div ref={turnstileContainerRef} className="turnstile-widget-slot" />
+          <div className={fieldGroupClass}>
+            <span className={fieldLabelClass}>Xác minh bảo mật</span>
+            <div ref={turnstileContainerRef} className="min-h-16" />
             {turnstileError && (
-              <div className="price-sub" style={{ color: 'var(--theme-destructive)' }}>
+              <div className="text-xs text-red-700 dark:text-red-400">
                 {turnstileError}
               </div>
             )}
           </div>
         )}
 
-        <div className="sr-only-honeypot" aria-hidden="true">
+        <div className="absolute -left-[10000px] size-px overflow-hidden" aria-hidden="true">
           <label htmlFor="bk-website-hp">Website</label>
           <input
             id="bk-website-hp"
@@ -704,12 +725,12 @@ export function RoomBookingPanel({
         </div>
 
         {submitError && (
-          <div className="alert-box alert-error" role="alert">
+          <div className={noticeClass('danger')} role="alert">
             {submitError}
           </div>
         )}
 
-        <button type="submit" className="btn btn-primary" disabled={submitting}>
+        <button type="submit" className={buttonClass('primary')} disabled={submitting}>
           {submitting ? 'Đang gửi yêu cầu giữ phòng...' : 'Gửi đơn đặt phòng (Chờ lễ tân xác nhận)'}
         </button>
       </form>

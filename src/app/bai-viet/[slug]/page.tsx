@@ -6,6 +6,20 @@ import { RoomCard } from '@/components/RoomCard';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import { postMetaClass } from '@/components/ArticleCard';
+import {
+  cardClass,
+  cardGridClass,
+  cardTitleClass,
+  containerClass,
+  coverImageClass,
+  dividerClass,
+  linkClass,
+  sectionLeadClass,
+  sectionPadClass,
+  sectionTitleClass,
+} from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import { ThemeShell } from '@/components/ThemeShell';
 import {
   resolveEffectiveFooterConfig,
@@ -69,55 +83,37 @@ export default async function ArticleDetailPage({
         activePath="/bai-viet"
       />
 
-      <main className="section-block">
-        <div className="container" style={{ maxWidth: '920px' }}>
-          <div className="card-meta" style={{ marginBottom: '0.75rem' }}>
-            <Link href={`/bai-viet`}>Tạp chí</Link>
-            <span>/</span>
+      <main className={sectionPadClass(theme.density, 'lg')}>
+        <div className={containerClass('narrow')}>
+          <div className={cx(postMetaClass, 'mb-3')}>
+            <Link href="/bai-viet" className={linkClass}>
+              Tạp chí
+            </Link>
+            <span aria-hidden="true">/</span>
             <span>{post.category}</span>
             {post.publishedAt && (
               <>
-                <span>•</span>
+                <span aria-hidden="true">•</span>
                 <span>{formatIsoDateVi(post.publishedAt.slice(0, 10))}</span>
               </>
             )}
           </div>
 
-          <h1 className="section-title" style={{ marginBottom: '0.75rem' }}>
-            {post.title}
-          </h1>
-          {post.excerpt && (
-            <p className="section-subtitle" style={{ marginBottom: '1.5rem' }}>
-              {post.excerpt}
-            </p>
-          )}
+          <h1 className={sectionTitleClass}>{post.title}</h1>
+          {post.excerpt && <p className={cx(sectionLeadClass, 'mb-6')}>{post.excerpt}</p>}
 
           {post.coverImageUrl && (
-            <div
-              style={{
-                borderRadius: 'var(--theme-radius-lg)',
-                overflow: 'hidden',
-                border: '1px solid var(--theme-border)',
-                marginBottom: '2rem',
-                aspectRatio: '16 / 9',
-              }}
-            >
-              <img
-                src={post.coverImageUrl}
-                alt={post.title}
-                style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-              />
+            <div className={cx(cardClass, 'mb-8 aspect-video')}>
+              <img src={post.coverImageUrl} alt={post.title} className={coverImageClass} />
             </div>
           )}
 
           <SafeMarkdown markdown={post.bodyMarkdown} />
 
           {attachedSpaces.length > 0 && (
-            <section style={{ marginTop: '3rem', paddingTop: '2rem', borderTop: '1px solid var(--theme-border)' }}>
-              <h2 className="section-title" style={{ fontSize: '1.45rem', marginBottom: '1.25rem' }}>
-                Phòng được nhắc đến trong bài
-              </h2>
-              <div className="cards-grid is-rooms">
+            <section className={cx('mt-12 border-t pt-8', dividerClass)}>
+              <h2 className={cx(cardTitleClass, 'mb-5 text-2xl')}>Phòng được nhắc đến trong bài</h2>
+              <div className={cardGridClass(2)}>
                 {attachedSpaces.map((space) => (
                   <RoomCard key={space.id} space={space} />
                 ))}

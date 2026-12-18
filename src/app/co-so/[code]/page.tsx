@@ -1,11 +1,11 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { notFound } from 'next/navigation';
 import { PageBlockRenderer } from '@/components/blocks/PageBlockRenderer';
 import { isHeroFullBleedOverlay } from '@/components/blocks/types';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import { PreviewBanner } from '@/components/SiteSection';
 import { ThemeShell } from '@/components/ThemeShell';
 import { can } from '@/lib/admin-roles';
 import { getSessionPrincipal } from '@/lib/auth';
@@ -98,19 +98,16 @@ export default async function LocationShowcasePage({
       lomUnavailable={scopedData.lomUnavailable}
     >
       {scopedData.isDraftPreview && (
-        <div className="draft-preview-banner" role="status">
-          <span>
-            <strong>Đang xem trước bản nháp cơ sở {locCode}</strong> (chỉ hiển thị cho Quản trị viên).
-          </span>
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <Link href="/admin/giao-dien" className="link-underline" style={{ fontWeight: 600 }}>
-              Quay về Studio
-            </Link>
-            <Link href={locationPath} className="link-underline">
-              Xem bản đang xuất bản
-            </Link>
-          </div>
-        </div>
+        <PreviewBanner
+          message={
+            <>
+              <strong>Đang xem trước bản nháp cơ sở {locCode}</strong> (chỉ hiển thị cho Quản trị viên).
+            </>
+          }
+          studioLabel="Quay về Studio"
+          liveLabel="Xem bản đang xuất bản"
+          liveHref={locationPath}
+        />
       )}
 
       {!useOverlayHeader && (

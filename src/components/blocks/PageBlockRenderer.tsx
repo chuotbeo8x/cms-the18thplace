@@ -1,5 +1,8 @@
 import type React from 'react';
+import { altSurfaceClass } from '@/components/site-ui';
 import { BLOCK_REGISTRY } from '@/lib/blocks/registry';
+import { cx } from '@/lib/cx';
+import { BRAND_TONE_VARIABLES } from '@/lib/themes';
 import type {
   BlockType,
   MergedCatalogResult,
@@ -98,16 +101,17 @@ export function PageBlockRenderer({
           index;
 
         const tone = block.style?.tone && block.style.tone !== 'inherit' ? block.style.tone : undefined;
-        const pad = block.style?.paddingY;
-        const width = block.style?.containerWidth;
 
         const renderedBlock = (
           <div
-            className="cms-block-wrapper"
+            className={cx(
+              'relative',
+              tone === 'surface_alt' && altSurfaceClass,
+              tone === 'accent_dark' && 'bg-base-900 text-base-50',
+            )}
             data-block-type={block.type}
-            data-tone={tone}
-            data-pad={pad}
-            data-width={width}
+            data-color-mode={tone === 'accent_dark' ? 'dark' : undefined}
+            style={tone === 'accent_dark' ? (BRAND_TONE_VARIABLES as React.CSSProperties) : undefined}
           >
             <Component
               block={block}

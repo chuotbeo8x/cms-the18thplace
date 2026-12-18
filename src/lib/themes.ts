@@ -211,8 +211,8 @@ const LARGE_TEXT: Record<string, string> = {
 /**
  * Biến CSS đặt lên khung web công khai. Toàn bộ là tên token chuẩn của Tailwind:
  * brand-*, accent-*, base-* là bí danh trỏ vào một dải màu Tailwind; bo góc, cỡ chữ
- * và phông tiêu đề chỉ đổi sang bậc khác có sẵn. Khoảng cách đi theo data-density
- * trên khung (xem src/components/site-ui.ts).
+ * và phông tiêu đề chỉ đổi sang bậc khác có sẵn. Khoảng cách theo mật độ do
+ * sectionPadClass trong src/components/site-ui.ts chọn.
  */
 export function themeToCssVariables(theme: ThemeTokens): Record<string, string> {
   return {
@@ -225,7 +225,10 @@ export function themeToCssVariables(theme: ThemeTokens): Record<string, string> 
   };
 }
 
-/** Thuộc tính đặt lên khung web để Tailwind biết chế độ tối và mật độ khoảng cách. */
-export function themeDataAttributes(theme: ThemeTokens): Record<string, string> {
-  return { 'data-color-mode': theme.colorMode, 'data-density': theme.density };
-}
+/**
+ * Dải nền đậm theo màu thương hiệu: dải xám base-* trỏ sang dải brand-* và khối chuyển
+ * sang chế độ tối, nên chữ, nút và thẻ bên trong tự đổi theo các lớp dark: sẵn có.
+ */
+export const BRAND_TONE_VARIABLES: Record<string, string> = Object.fromEntries(
+  COLOR_SHADES.map((shade) => [`--color-base-${shade}`, `var(--color-brand-${shade})`]),
+);
