@@ -1,17 +1,26 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { RoomCard } from '@/components/RoomCard';
+import { RoomCard, RoomChips, RoomMeta, RoomPriceFooter, roomSummary } from '@/components/RoomCard';
+import { SectionHeading } from '@/components/SiteSection';
+import {
+  blockFrame,
+  buttonClass,
+  cardClass,
+  cardGridClass,
+  coverImageClass,
+  imageTagClass,
+  mutedClass,
+  panelClass,
+  revealClass,
+  zoomOnHoverClass,
+} from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import { formatCurrency, translateSpaceType } from '@/lib/format';
 import { boolProp, numProp, strProp, type BlockRenderProps } from './types';
 
-export function RoomsBlock({
-  block,
-  catalog,
-  siteConfig,
-  locationScope,
-  isFirstOfType = true,
-}: BlockRenderProps) {
+export function RoomsBlock({ block, theme, catalog, siteConfig, locationScope, isFirstOfType = true }: BlockRenderProps) {
   const { props, variant } = block;
+  const frame = blockFrame(block, theme);
 
   const title = strProp(props, 'title', 'Hệ thống phòng & không gian lưu trú');
   const subtitle = strProp(props, 'subtitle');
@@ -22,7 +31,7 @@ export function RoomsBlock({
   const showCta = boolProp(props, 'showCta', true);
   const customCtaLabel = strProp(props, 'ctaLabel');
 
-  // LOM 1-way invariant: ONLY read real locations and spaces from catalog
+  // Chỉ đọc cơ sở và phòng thật từ danh mục LOM.
   const filteredLocations = filterCode
     ? catalog.locations.filter((loc) => loc.code.toUpperCase() === filterCode)
     : catalog.locations;
@@ -32,71 +41,64 @@ export function RoomsBlock({
     : catalog.spaces;
 
   const visibleSpaces = filteredSpaces.slice(0, maxItems);
-  const uniqueSpaceTypes = Array.from(
-    new Set(filteredSpaces.map((s) => translateSpaceType(s.type))),
-  );
+  const uniqueSpaceTypes = Array.from(new Set(filteredSpaces.map((s) => translateSpaceType(s.type))));
 
-  const ctaHref = filterCode
-    ? `/phong?location=${encodeURIComponent(filterCode)}`
-    : `/phong`;
+  const ctaHref = filterCode ? `/phong?location=${encodeURIComponent(filterCode)}` : `/phong`;
   const ctaText = customCtaLabel || `Xem tất cả phòng (${filteredSpaces.length})`;
 
-  const spotlightSpace = variant === 'featured_spotlight' ? visibleSpaces[0] ?? null : null;
+  const spotlightSpace = variant === 'featured_spotlight' ? (visibleSpaces[0] ?? null) : null;
   const gridSpaces = variant === 'featured_spotlight' ? visibleSpaces.slice(1) : visibleSpaces;
 
   return (
-    <section id={isFirstOfType ? 'phong-nghi' : undefined} className="editorial-rooms-section">
-      <div className="container">
-        <div className="section-header">
-          <div>
-            <h2 className="editorial-section-heading">{title}</h2>
-            {subtitle && <p className="section-subtitle">{subtitle}</p>}
-          </div>
-          {showCta && (
-            <Link href={ctaHref} className="btn btn-secondary">
-              {ctaText}
-            </Link>
-          )}
-        </div>
+    <section id={isFirstOfType ? 'phong-nghi' : undefined} className={frame.section}>
+      <div className={frame.container}>
+        <SectionHeading
+          title={title}
+          subtitle={subtitle}
+          action={
+            showCta ? (
+              <Link href={ctaHref} className={buttonClass('secondary')}>
+                {ctaText}
+              </Link>
+            ) : null
+          }
+        />
 
         {showProperties && filteredLocations.length > 0 && (
-          <div className="editorial-properties-grid">
-            {filteredLocations.map((loc, idx) => {
-              const rates = loc.mergedSpaces
-                .map((s) => s.nightlyRate)
-                .filter((r) => Number.isFinite(r) && r > 0);
+          <div className="grid gap-6 md:grid-cols-2 md:gap-9">
+            {filteredLocations.map((loc) => {
+              const rates = loc.mergedSpaces.map((s) => s.nightlyRate).filter((r) => Number.isFinite(r) && r > 0);
               const minRate = rates.length > 0 ? Math.min(...rates) : null;
               const currency = loc.mergedSpaces[0]?.currency ?? 'VND';
-              const locCover =
-                loc.coverImageUrl ||
-                loc.mergedSpaces[0]?.primaryImageUrl ||
-                siteConfig.heroImageUrl;
+              const locCover = loc.coverImageUrl || loc.mergedSpaces[0]?.primaryImageUrl || siteConfig.heroImageUrl;
 
               return (
                 <Link
                   key={loc.id}
                   href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
-                  className="editorial-property-card reveal-on-scroll"
-                  data-delay={idx % 2 === 1 ? '120' : '0'}
+                  className={cx('group block border-b border-base-200 pb-4 dark:border-base-800', revealClass)}
+                  data-reveal
                 >
-                  <div className="editorial-property-frame">
-                    <div className="editorial-property-photo-reveal">
-                      <img src={locCover} alt={loc.name} className="editorial-property-img" />
-                    </div>
-                    <div className="editorial-property-scrim" aria-hidden="true" />
-                    <div className="editorial-property-band">
-                      <div className="editorial-property-meta">
-                        <div className="editorial-property-title-row">
-                          <h3 className="editorial-property-title">{loc.name}</h3>
-                          <span className="editorial-property-chip">{loc.code}</span>
+                  <div className="relative h-80 w-full overflow-hidden rounded-2xl bg-stone-800 md:h-[27rem] dark:ring-1 dark:ring-base-800">
+                    <img src={locCover} alt={loc.name} className={cx(coverImageClass, zoomOnHoverClass)} />
+                    <div
+                      className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/10 via-black/20 to-black/70"
+                      aria-hidden="true"
+                    />
+                    <div className="absolute inset-x-0 bottom-0 flex min-h-28 flex-col justify-end gap-3 p-5 sm:flex-row sm:items-end sm:justify-between sm:px-7">
+                      <div className="max-w-md">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <h3 className="font-heading text-2xl leading-tight text-white sm:text-3xl">{loc.name}</h3>
+                          <span className="rounded bg-brand-800 px-2.5 py-1 text-xs leading-none text-brand-50">
+                            {loc.code}
+                          </span>
                         </div>
-                        <p className="editorial-property-desc">{loc.description || loc.address}</p>
+                        <p className="mt-2 line-clamp-2 text-sm text-white/85">{loc.description || loc.address}</p>
                       </div>
                       {minRate !== null && (
-                        <div className="editorial-property-price tabular-nums">
-                          <span className="editorial-price-from">Từ</span>{' '}
-                          {formatCurrency(minRate, currency)}
-                          <sup>/đêm</sup>
+                        <div className="flex-none text-sm font-medium whitespace-nowrap text-white tabular-nums sm:text-right">
+                          <span className="font-normal opacity-80">Từ</span> {formatCurrency(minRate, currency)}
+                          <sup className="ml-0.5 text-[0.68rem] opacity-90">/đêm</sup>
                         </div>
                       )}
                     </div>
@@ -108,7 +110,10 @@ export function RoomsBlock({
         )}
 
         {variant === 'properties_and_grid' && uniqueSpaceTypes.length > 0 && (
-          <div className="editorial-room-types-row" aria-label="Loại hình lưu trú đồng bộ từ LOM">
+          <div
+            className={cx('mt-5 flex flex-wrap items-center justify-between gap-x-5 gap-y-3 text-sm', mutedClass)}
+            aria-label="Loại hình lưu trú đồng bộ từ LOM"
+          >
             <span>{siteConfig.tagline || 'Boutique Homestay & Hotel'}</span>
             {uniqueSpaceTypes.map((label) => (
               <span key={label}>{label}</span>
@@ -118,78 +123,47 @@ export function RoomsBlock({
         )}
 
         {spotlightSpace && (
-          <article className="blk-room-spotlight">
+          <article className={cx(cardClass, 'group grid shadow-sm md:grid-cols-[1.15fr_1fr]')}>
             <Link
               href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}
-              className="blk-room-spotlight-media"
+              className="relative min-h-72 overflow-hidden bg-base-100 dark:bg-base-800"
             >
-              <img src={spotlightSpace.primaryImageUrl} alt={spotlightSpace.displayName} />
-              <span className="card-tag">
+              <img
+                src={spotlightSpace.primaryImageUrl}
+                alt={spotlightSpace.displayName}
+                className={cx('absolute inset-0', coverImageClass, zoomOnHoverClass)}
+              />
+              <span className={cx(imageTagClass, 'absolute top-3.5 left-3.5')}>
                 Tiêu điểm · {spotlightSpace.locationCode} · {spotlightSpace.code}
               </span>
             </Link>
-            <div className="blk-room-spotlight-body">
-              <div className="card-meta">
-                <span>{spotlightSpace.locationName}</span>
-                <span>•</span>
-                <span>{translateSpaceType(spotlightSpace.type)}</span>
-                <span>•</span>
-                <span className="tabular-nums">Tối đa {spotlightSpace.capacity} khách</span>
-              </div>
-              <h3 className="blk-room-spotlight-title">
-                <Link href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}>
-                  {spotlightSpace.displayName}
-                </Link>
+            <div className="flex flex-col gap-3.5 p-7 sm:px-8">
+              <RoomMeta space={spotlightSpace} />
+              <h3 className="font-heading text-2xl leading-tight text-base-900 sm:text-3xl dark:text-base-50">
+                <Link href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}>{spotlightSpace.displayName}</Link>
               </h3>
-              <p className="card-excerpt">
-                {spotlightSpace.editorial?.subtitle ||
-                  spotlightSpace.description ||
-                  'Không gian nghỉ dưỡng mở đặt trực tiếp theo bảng giá LOM.'}
-              </p>
-              <div className="chip-list">
-                {(spotlightSpace.editorial?.highlights?.length
-                  ? spotlightSpace.editorial.highlights
-                  : spotlightSpace.amenities
-                )
-                  .slice(0, 4)
-                  .map((item) => (
-                    <span key={item} className="chip">
-                      {item}
-                    </span>
-                  ))}
-              </div>
-              <div className="card-footer-price">
-                <div>
-                  <div className="price-figure tabular-nums">
-                    {formatCurrency(spotlightSpace.nightlyRate, spotlightSpace.currency)}{' '}
-                    <span className="price-sub" style={{ fontWeight: 400 }}>
-                      / đêm
-                    </span>
-                  </div>
-                  <div className="price-sub tabular-nums">
-                    Cuối tuần: {formatCurrency(spotlightSpace.weekendRate, spotlightSpace.currency)} · Chuẩn{' '}
-                    {spotlightSpace.includedGuests} khách
-                  </div>
-                </div>
-                <Link
-                  href={`/phong/${encodeURIComponent(spotlightSpace.slug)}`}
-                  className="btn btn-primary"
-                >
-                  <span>Xem &amp; Đặt phòng</span>
-                  <ArrowRight size={15} aria-hidden="true" />
-                </Link>
-              </div>
+              <p className={cx('text-sm', mutedClass)}>{roomSummary(spotlightSpace)}</p>
+              <RoomChips space={spotlightSpace} limit={4} />
+              <RoomPriceFooter
+                space={spotlightSpace}
+                ctaLabel={
+                  <>
+                    <span>Xem &amp; Đặt phòng</span>
+                    <ArrowRight size={15} aria-hidden="true" />
+                  </>
+                }
+              />
             </div>
           </article>
         )}
 
-        <div style={{ marginTop: showProperties || spotlightSpace ? '2.25rem' : '0.5rem' }}>
+        <div className={showProperties || spotlightSpace ? 'mt-9' : 'mt-2'}>
           {visibleSpaces.length === 0 ? (
-            <div className="search-panel">
+            <div className={panelClass}>
               Chưa có phòng nào đang mở bán trực tuyến trên LOM{filterCode ? ` tại cơ sở ${filterCode}` : ''}.
             </div>
           ) : gridSpaces.length > 0 ? (
-            <div className={`cards-grid blk-rooms-grid is-cols-${columns}`}>
+            <div className={cardGridClass(columns)}>
               {gridSpaces.map((space) => (
                 <RoomCard key={space.id} space={space} />
               ))}

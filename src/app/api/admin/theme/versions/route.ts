@@ -70,7 +70,7 @@ export async function POST(req: Request) {
     let id: string | undefined;
 
     if (source === 'base') {
-      design = { theme: { ...DEFAULT_THEME_SETTINGS, colors: {} }, blocks: buildDefaultHomeBlocks(site) };
+      design = { theme: { ...DEFAULT_THEME_SETTINGS }, blocks: buildDefaultHomeBlocks(site) };
       name ||= 'Giao diện mới';
     } else if (source === 'version') {
       const data = await getThemeVersionsData();

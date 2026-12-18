@@ -165,8 +165,27 @@ export type HeadingFont = 'serif' | 'sans';
 export type TextSize = 'normal' | 'large';
 export type CornerStyle = 'square' | 'soft' | 'round';
 export type SectionDensity = 'compact' | 'normal' | 'airy';
-/** Các màu nền/chữ có thể chỉnh tay ở phần nâng cao; màu chính và màu nhấn đi theo brandColor/accentColor. */
-export type ThemeNeutralColorKey = 'bg' | 'surface' | 'surfaceAlt' | 'ink' | 'muted' | 'border';
+/** Dải màu có sắc của Tailwind (màu thương hiệu, màu nhấn). */
+export type ThemeHue =
+  | 'red'
+  | 'orange'
+  | 'amber'
+  | 'yellow'
+  | 'lime'
+  | 'green'
+  | 'emerald'
+  | 'teal'
+  | 'cyan'
+  | 'sky'
+  | 'blue'
+  | 'indigo'
+  | 'violet'
+  | 'purple'
+  | 'fuchsia'
+  | 'pink'
+  | 'rose';
+/** Dải màu xám của Tailwind (nền, chữ, viền). */
+export type ThemeNeutral = 'stone' | 'neutral' | 'zinc' | 'gray' | 'slate' | 'taupe' | 'olive' | 'mist' | 'mauve';
 
 export type HeaderLayoutId =
   | 'editorial_3col'
@@ -315,37 +334,25 @@ export interface PageBlock {
   props: Record<string, unknown>;
 }
 
-/** Cài đặt giao diện người dùng chọn. Mọi màu hiển thị được tính từ đây (xem resolveTheme). */
+/** Cài đặt giao diện người dùng chọn. Mỗi lựa chọn trỏ vào một token chuẩn của Tailwind (xem src/lib/themes.ts). */
 export interface ThemeSettings {
-  brandColor: string;
+  brandColor: ThemeHue;
   /** null = dùng chính màu thương hiệu. */
-  accentColor: string | null;
+  accentColor: ThemeHue | null;
+  neutralColor: ThemeNeutral;
   colorMode: ColorMode;
   headingFont: HeadingFont;
   textSize: TextSize;
   corners: CornerStyle;
   density: SectionDensity;
-  /** Màu nền/chữ chỉnh tay (nâng cao). Chỉ áp dụng cho chế độ sáng/tối đang chọn. */
-  colors: Partial<Record<ThemeNeutralColorKey, string>>;
 }
 
-/** Bộ màu và kích thước đã tính xong, dùng để vẽ trang. */
+/** Giao diện đã làm sạch, dùng để vẽ trang. */
 export interface ThemeTokens {
   colorMode: ColorMode;
-  bg: string;
-  surface: string;
-  surfaceAlt: string;
-  ink: string;
-  muted: string;
-  primary: string;
-  primaryInk: string;
-  accent: string;
-  accentInk: string;
-  border: string;
-  ring: string;
-  destructive: string;
-  success: string;
-  warning: string;
+  brand: ThemeHue;
+  accent: ThemeHue;
+  neutral: ThemeNeutral;
   headingFont: HeadingFont;
   textSize: TextSize;
   corners: CornerStyle;

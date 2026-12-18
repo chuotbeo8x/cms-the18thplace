@@ -1,5 +1,7 @@
 import React from 'react';
+import { cx } from '@/lib/cx';
 import { parseSafeMarkdown, type InlineSegment } from '@/lib/markdown';
+import { proseClass } from './site-ui';
 
 function renderInline(segments: InlineSegment[]) {
   return segments.map((seg, idx) => {
@@ -22,12 +24,12 @@ function renderInline(segments: InlineSegment[]) {
   });
 }
 
-export function SafeMarkdown({ markdown }: { markdown: string }) {
+export function SafeMarkdown({ markdown, className }: { markdown: string; className?: string }) {
   const blocks = parseSafeMarkdown(markdown);
   if (blocks.length === 0) return null;
 
   return (
-    <div className="prose">
+    <div className={cx(proseClass, className)}>
       {blocks.map((block, idx) => {
         if (block.type === 'h2') return <h2 key={idx}>{renderInline(block.segments)}</h2>;
         if (block.type === 'h3') return <h3 key={idx}>{renderInline(block.segments)}</h3>;
@@ -54,12 +56,8 @@ export function SafeMarkdown({ markdown }: { markdown: string }) {
         }
         if (block.type === 'image') {
           return (
-            <figure key={idx} style={{ margin: '1.25rem 0' }}>
-              <img
-                src={block.src}
-                alt={block.alt || 'Hình ảnh minh họa'}
-                style={{ borderRadius: 'var(--theme-radius-md)', width: '100%', height: 'auto' }}
-              />
+            <figure key={idx}>
+              <img src={block.src} alt={block.alt || 'Hình ảnh minh họa'} />
             </figure>
           );
         }

@@ -128,7 +128,7 @@ describe('Cột phải của Studio', () => {
           />,
           locale,
         );
-        expect(html, type).toContain('studio-col-right');
+        expect(html, type).toContain('<aside');
         expect(html).not.toMatch(/admin\.(blocks|studio)\./);
       }
     }

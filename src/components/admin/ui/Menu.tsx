@@ -5,6 +5,9 @@ import { MoreHorizontal } from 'lucide-react';
 import { Button, type ButtonSize, type ButtonVariant } from './Button';
 import { cx } from './cx';
 
+const ITEM_CLASS =
+  'flex min-h-9 w-full items-center gap-2 rounded-md px-3 text-left text-sm text-stone-800 no-underline outline-none hover:bg-stone-100 focus-visible:bg-stone-100 aria-disabled:cursor-not-allowed aria-disabled:opacity-50';
+
 export interface MenuItem {
   key: string;
   label: string;
@@ -67,13 +70,13 @@ export function Menu({
 
   function close() {
     setOpen(false);
-    rootRef.current?.querySelector<HTMLElement>('.aui-menu__trigger')?.focus();
+    rootRef.current?.querySelector<HTMLElement>('[data-menu-trigger]')?.focus();
   }
 
   return (
     <div
       ref={rootRef}
-      className="aui-menu"
+      className="relative inline-flex"
       onKeyDown={(event) => {
         if (!open) return;
         if (event.key === 'Escape') {
@@ -89,7 +92,7 @@ export function Menu({
       }}
     >
       <Button
-        className="aui-menu__trigger"
+        data-menu-trigger=""
         size={size}
         variant={variant}
         icon={icon}
@@ -110,14 +113,17 @@ export function Menu({
           id={menuId}
           role="menu"
           aria-label={label}
-          className={cx('aui-menu__list', align === 'start' ? 'is-start' : 'is-end')}
+          className={cx(
+            'absolute top-full z-50 mt-1 flex w-max max-w-72 min-w-44 flex-col rounded-lg border border-stone-200 bg-white p-1 shadow-lg',
+            align === 'start' ? 'left-0' : 'right-0',
+          )}
         >
           {items.map((item) =>
             item.href && !item.disabled ? (
               <a
                 key={item.key}
                 role="menuitem"
-                className="aui-menu__item"
+                className={ITEM_CLASS}
                 tabIndex={-1}
                 href={item.href}
                 target="_blank"
@@ -135,7 +141,7 @@ export function Menu({
                 key={item.key}
                 type="button"
                 role="menuitem"
-                className={cx('aui-menu__item', item.danger && 'is-danger')}
+                className={cx(ITEM_CLASS, item.danger && 'text-red-700 hover:bg-red-50 focus-visible:bg-red-50')}
                 aria-disabled={item.disabled || undefined}
                 tabIndex={-1}
                 onClick={(event) => {

@@ -1,27 +1,26 @@
 import { Clock, ExternalLink, MapPin, Phone } from 'lucide-react';
+import { SectionHeading, StudioEmptyNote } from '@/components/SiteSection';
+import { blockFrame, buttonClass, linkClass, mutedClass, surfaceClass } from '@/components/site-ui';
 import { sanitizeMapEmbedUrl } from '@/lib/blocks/schema';
+import { cx } from '@/lib/cx';
 import { strProp, type BlockRenderProps } from './types';
 
-export function MapEmbedBlock({
-  block,
-  siteConfig,
-  locationScope,
-  isFirstOfType = true,
-  isStudioPreview,
-}: BlockRenderProps) {
+const metaItemClass = 'flex items-start gap-2.5 text-sm text-base-900 dark:text-base-100';
+const metaLabelClass = cx('text-xs tracking-wide uppercase', mutedClass);
+const noteClass = cx('rounded-md bg-base-100 px-3.5 py-3 text-sm dark:bg-base-800', mutedClass);
+
+export function MapEmbedBlock({ block, theme, siteConfig, locationScope, isFirstOfType = true, isStudioPreview }: BlockRenderProps) {
   const { props, variant } = block;
+  const frame = blockFrame(block, theme);
   const title = strProp(props, 'title', 'Vị trí & Hướng dẫn di chuyển');
   const subtitle = strProp(props, 'subtitle');
-  const address = strProp(
-    props,
-    'address',
-    locationScope?.address || siteConfig.contactAddress || '',
-  );
+  const address = strProp(props, 'address', locationScope?.address || siteConfig.contactAddress || '');
   const hours = strProp(props, 'hours');
   const phone = strProp(props, 'phone', locationScope?.contactPhone || siteConfig.contactPhone || '');
   const note = strProp(props, 'note');
   const safeEmbedUrl = sanitizeMapEmbedUrl(props.embedUrl, address);
   const sectionId = isFirstOfType && locationScope ? 'lien-he' : undefined;
+  const telHref = `tel:${phone.replace(/\s+/g, '')}`;
 
   const openMapsUrl = address
     ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}`
@@ -30,11 +29,11 @@ export function MapEmbedBlock({
   if (!safeEmbedUrl && !address) {
     if (!isStudioPreview) return null;
     return (
-      <section id={sectionId} className="section-block">
-        <div className="container">
-          <div className="blk-empty-studio-note">
+      <section id={sectionId} className={frame.section}>
+        <div className={frame.container}>
+          <StudioEmptyNote>
             Nhập địa chỉ hoặc URL Google Maps Embed hợp lệ ở bảng Thuộc tính để hiển thị bản đồ.
-          </div>
+          </StudioEmptyNote>
         </div>
       </section>
     );
@@ -44,107 +43,89 @@ export function MapEmbedBlock({
     <iframe
       src={safeEmbedUrl}
       title={title || 'Bản đồ vị trí'}
-      className="blk-map-iframe"
+      className="block size-full min-h-85 border-0"
       loading="lazy"
       referrerPolicy="no-referrer-when-downgrade"
       allowFullScreen
     />
   ) : null;
 
+  const mapsButton = (label: string) =>
+    openMapsUrl ? (
+      <a href={openMapsUrl} target="_blank" rel="noopener noreferrer" className={buttonClass('secondary')}>
+        <span>{label}</span>
+        <ExternalLink size={14} aria-hidden="true" />
+      </a>
+    ) : null;
+
   if (variant === 'full_width') {
     return (
-      <section id={sectionId} className="section-block">
-        <div className="container">
-          {(title || subtitle) && (
-            <div className="section-header">
-              <div>
-                {title && <h2 className="editorial-section-heading">{title}</h2>}
-                {subtitle && <p className="section-subtitle">{subtitle}</p>}
-              </div>
-              {openMapsUrl && (
-                <a
-                  href={openMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary"
-                >
-                  <span>Mở Google Maps</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              )}
-            </div>
-          )}
+      <section id={sectionId} className={frame.section}>
+        <div className={frame.container}>
+          <SectionHeading title={title} subtitle={subtitle} action={mapsButton('Mở Google Maps')} />
 
-          <div className="blk-map-full-wrap">
-            {iframeEl && <div className="blk-map-full-frame">{iframeEl}</div>}
-            <div className="blk-map-info-strip">
+          <div className={cx(surfaceClass, 'overflow-hidden rounded-2xl')}>
+            {iframeEl && <div className="h-100">{iframeEl}</div>}
+            <div className="flex flex-wrap gap-x-8 gap-y-4 border-t border-base-200 px-6 py-4 dark:border-base-800">
               {address && (
-                <div className="blk-map-meta-item">
+                <div className={metaItemClass}>
                   <MapPin size={15} aria-hidden="true" />
                   <span>{address}</span>
                 </div>
               )}
               {hours && (
-                <div className="blk-map-meta-item">
+                <div className={metaItemClass}>
                   <Clock size={15} aria-hidden="true" />
                   <span>{hours}</span>
                 </div>
               )}
               {phone && (
-                <a
-                  href={`tel:${phone.replace(/\s+/g, '')}`}
-                  className="blk-map-meta-item link-underline tabular-nums"
-                >
+                <a href={telHref} className={cx(metaItemClass, linkClass, 'tabular-nums')}>
                   <Phone size={15} aria-hidden="true" />
                   <span>{phone}</span>
                 </a>
               )}
             </div>
-            {note && <p className="blk-map-note" style={{ marginTop: '0.75rem' }}>{note}</p>}
           </div>
+          {note && <p className={cx(noteClass, 'mt-3')}>{note}</p>}
         </div>
       </section>
     );
   }
 
-  // Default: split_info
+  // Mặc định: thông tin bên trái, bản đồ bên phải
   return (
-    <section id={sectionId} className="section-block">
-      <div className="container">
-        <div className="blk-map-split">
-          <div className="blk-map-info-card">
-            {title && <h2 className="editorial-section-heading">{title}</h2>}
-            {subtitle && <p className="section-subtitle">{subtitle}</p>}
+    <section id={sectionId} className={frame.section}>
+      <div className={frame.container}>
+        <div className={cx(surfaceClass, 'grid gap-6 overflow-hidden rounded-2xl shadow-xs md:grid-cols-[0.95fr_1.25fr]')}>
+          <div className="flex flex-col gap-4 p-8">
+            <SectionHeading title={title} subtitle={subtitle} className="mb-0" />
 
-            <div className="blk-map-meta-list">
+            <div className="mt-1 flex flex-col gap-3.5">
               {address && (
-                <div className="blk-map-meta-item">
-                  <MapPin size={16} aria-hidden="true" />
+                <div className={metaItemClass}>
+                  <MapPin size={16} aria-hidden="true" className="mt-0.5 flex-none" />
                   <div>
-                    <div className="blk-map-meta-label">Địa chỉ</div>
+                    <div className={metaLabelClass}>Địa chỉ</div>
                     <div>{address}</div>
                   </div>
                 </div>
               )}
               {hours && (
-                <div className="blk-map-meta-item">
-                  <Clock size={16} aria-hidden="true" />
+                <div className={metaItemClass}>
+                  <Clock size={16} aria-hidden="true" className="mt-0.5 flex-none" />
                   <div>
-                    <div className="blk-map-meta-label">Giờ phục vụ</div>
+                    <div className={metaLabelClass}>Giờ phục vụ</div>
                     <div>{hours}</div>
                   </div>
                 </div>
               )}
               {phone && (
-                <div className="blk-map-meta-item">
-                  <Phone size={16} aria-hidden="true" />
+                <div className={metaItemClass}>
+                  <Phone size={16} aria-hidden="true" className="mt-0.5 flex-none" />
                   <div>
-                    <div className="blk-map-meta-label">Hotline lễ tân</div>
-                    <a
-                      href={`tel:${phone.replace(/\s+/g, '')}`}
-                      className="link-underline tabular-nums"
-                      style={{ fontWeight: 600 }}
-                    >
+                    <div className={metaLabelClass}>Hotline lễ tân</div>
+                    <a href={telHref} className={cx(linkClass, 'font-semibold tabular-nums')}>
                       {phone}
                     </a>
                   </div>
@@ -152,24 +133,12 @@ export function MapEmbedBlock({
               )}
             </div>
 
-            {note && <p className="blk-map-note">{note}</p>}
+            {note && <p className={noteClass}>{note}</p>}
 
-            {openMapsUrl && (
-              <div style={{ marginTop: 'auto', paddingTop: '0.5rem' }}>
-                <a
-                  href={openMapsUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn btn-secondary"
-                >
-                  <span>Chỉ đường trên Google Maps</span>
-                  <ExternalLink size={14} aria-hidden="true" />
-                </a>
-              </div>
-            )}
+            {openMapsUrl && <div className="mt-auto pt-2">{mapsButton('Chỉ đường trên Google Maps')}</div>}
           </div>
 
-          <div className="blk-map-split-frame">{iframeEl}</div>
+          <div className="min-h-85 bg-base-100 dark:bg-base-800">{iframeEl}</div>
         </div>
       </div>
     </section>

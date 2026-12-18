@@ -3,9 +3,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getMessages } from 'next-intl/server';
 import { ToastProvider } from '@/components/admin/ui';
 // Kiểu dáng chỉ dành cho trang quản trị và Studio, không nạp ở web công khai.
-import '@/styles/admin-tokens.css';
 import '@/styles/admin.css';
-import '@/styles/studio.css';
 
 /** Trang quản trị không bao giờ hiện trên Google. */
 export const metadata: Metadata = {

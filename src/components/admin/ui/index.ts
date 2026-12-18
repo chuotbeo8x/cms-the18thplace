@@ -1,7 +1,7 @@
 // Bộ thành phần dùng chung của trang quản trị. Màn hình admin chỉ dùng các thành phần này,
 // không tự viết nút, ô nhập hay thông báo riêng.
 export { Badge, type BadgeTone } from './Badge';
-export { Button, ButtonLink, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
+export { Button, ButtonLink, buttonClass, type ButtonProps, type ButtonVariant, type ButtonSize } from './Button';
 export { ConfirmDialog } from './ConfirmDialog';
 export { cx } from './cx';
 export {
@@ -25,3 +25,21 @@ export { Callout, FormGrid, FormSection, PageHeader, Panel, type CalloutTone } f
 export { EmptyState, ErrorState, QueryState, Skeleton } from './QueryState';
 export { ToastProvider, useOptionalToast, useToast, type ToastInput } from './Toast';
 export { useAdminErrorMessage } from './use-admin-error';
+export {
+  cardClass,
+  controlClass,
+  dividedListClass,
+  errorClass,
+  focusRing,
+  footnoteClass,
+  formActionsClass,
+  formClass,
+  formHeadClass,
+  formTitleClass,
+  hintClass,
+  labelClass,
+  mutedTextClass,
+  rangeClass,
+  rowClass,
+  sectionTitleClass,
+} from './styles';

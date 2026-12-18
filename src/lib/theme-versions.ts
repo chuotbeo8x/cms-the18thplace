@@ -70,7 +70,7 @@ export function sanitizeThemeDesign(raw: unknown, site: Partial<SiteConfig> = {}
   const obj = raw && typeof raw === 'object' && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
   const blocks = Array.isArray(obj.blocks) ? sanitizePageBlocks(obj.blocks) : [];
   const design: ThemeDesign = {
-    theme: obj.theme !== undefined ? sanitizeThemeSettings(obj.theme) : { ...DEFAULT_THEME_SETTINGS, colors: {} },
+    theme: obj.theme !== undefined ? sanitizeThemeSettings(obj.theme) : { ...DEFAULT_THEME_SETTINGS },
     blocks: blocks.length > 0 ? blocks : buildDefaultHomeBlocks(site),
   };
   if (isPlainObject(obj.headerConfig)) {

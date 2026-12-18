@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { PageBlockRenderer } from '@/components/blocks/PageBlockRenderer';
 import { isHeroFullBleedOverlay } from '@/components/blocks/types';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import { PreviewBanner } from '@/components/SiteSection';
 import { ThemeShell } from '@/components/ThemeShell';
 import { JsonLd } from '@/components/JsonLd';
 import { can } from '@/lib/admin-roles';
@@ -77,35 +77,27 @@ export default async function HomePage({
   return (
     <ThemeShell theme={theme} sourceMode={catalog.sourceMode} lomUnavailable={lomUnavailable}>
       {isDraftPreview && (
-        <div className="draft-preview-banner" role="status">
-          <span>
-            <strong>Đang xem trước bản nháp Studio</strong> (chưa xuất bản công khai — chỉ hiển thị cho Quản trị viên).
-          </span>
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <Link href="/admin/giao-dien" className="link-underline" style={{ fontWeight: 600 }}>
-              Quay về Studio
-            </Link>
-            <Link href="/" className="link-underline">
-              Xem bản đang xuất bản
-            </Link>
-          </div>
-        </div>
+        <PreviewBanner
+          message={
+            <>
+              <strong>Đang xem trước bản nháp Studio</strong> (chưa xuất bản công khai — chỉ hiển thị cho Quản trị viên).
+            </>
+          }
+          studioLabel="Quay về Studio"
+          liveLabel="Xem bản đang xuất bản"
+        />
       )}
 
       {isVersionPreview && (
-        <div className="draft-preview-banner" role="status">
-          <span>
-            <strong>Đang xem thử một giao diện chưa dùng</strong> (khách chưa thấy — chỉ hiển thị cho Quản trị viên).
-          </span>
-          <div style={{ display: 'flex', gap: '0.75rem', alignItems: 'center' }}>
-            <Link href="/admin/giao-dien" className="link-underline" style={{ fontWeight: 600 }}>
-              Quay về Studio
-            </Link>
-            <Link href="/" className="link-underline">
-              Xem web đang chạy
-            </Link>
-          </div>
-        </div>
+        <PreviewBanner
+          message={
+            <>
+              <strong>Đang xem thử một giao diện chưa dùng</strong> (khách chưa thấy — chỉ hiển thị cho Quản trị viên).
+            </>
+          }
+          studioLabel="Quay về Studio"
+          liveLabel="Xem web đang chạy"
+        />
       )}
 
       {!useOverlayHeader && (

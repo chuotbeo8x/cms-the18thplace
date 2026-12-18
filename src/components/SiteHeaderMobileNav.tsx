@@ -4,10 +4,21 @@ import Link from 'next/link';
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { ArrowRight, Menu, Phone, Settings, X } from 'lucide-react';
+import type React from 'react';
 import { resolveChromeHref, type SiteHeaderConfig } from '@/lib/chrome-config';
+import { cx } from '@/lib/cx';
 import { sanitizeUrl } from '@/lib/format';
 import { themeToCssVariables } from '@/lib/themes';
 import type { MergedLocation, ThemeTokens } from '@/lib/types';
+import {
+  announcementBadgeClass,
+  headerCtaClass,
+  headerPillClass,
+  wordmarkClass,
+  type HeaderTone,
+} from './header-ui';
+import { SmartLink } from './SiteSection';
+import { brandTextClass, buttonClass } from './site-ui';
 
 interface SiteHeaderMobileNavProps {
   brandName: string;
@@ -17,7 +28,7 @@ interface SiteHeaderMobileNavProps {
   theme: ThemeTokens;
   activePath: string;
   contactPhone?: string;
-  isOverlay?: boolean;
+  tone?: HeaderTone;
 }
 
 function emptySubscribe() {
@@ -32,7 +43,7 @@ export function SiteHeaderMobileNav({
   theme,
   activePath,
   contactPhone,
-  isOverlay = false,
+  tone = 'default',
 }: SiteHeaderMobileNavProps) {
   const [open, setOpen] = useState(false);
   const drawerId = useId();
@@ -97,6 +108,7 @@ export function SiteHeaderMobileNav({
 
   const safeLogoUrl = sanitizeUrl(headerConfig.logoUrl);
   const themeVars = themeToCssVariables(theme) as React.CSSProperties;
+  const close = () => setOpen(false);
 
   const ctaTarget = resolveChromeHref(headerConfig.cta.href, activePath);
   const annTarget = resolveChromeHref(headerConfig.announcement.linkHref, activePath);
@@ -104,202 +116,135 @@ export function SiteHeaderMobileNav({
     (headerConfig.layout === 'two_tier_announcement' || headerConfig.announcement.enabled) &&
     Boolean(headerConfig.announcement.text);
 
+  const linkClass = (isActive: boolean, isSub = false) =>
+    cx(
+      'flex min-h-11 items-center justify-between rounded-lg px-3.5 py-2.5 font-medium transition-colors hover:bg-base-100 hover:text-brand-800 dark:hover:bg-base-800 dark:hover:text-brand-300',
+      isSub ? 'pl-4 text-sm' : 'text-base',
+      isActive && 'bg-base-100 text-brand-800 dark:bg-base-800 dark:text-brand-300',
+    );
+  const utilityClass = buttonClass('secondary', 'md', 'w-full');
+
   const drawerNode =
     open && isClient
       ? createPortal(
           <div
-            className="mobile-nav-portal-root"
+            className="fixed inset-0 z-120 font-sans text-base-900 dark:text-base-50 dark:scheme-dark"
             data-color-mode={theme.colorMode}
             style={themeVars}
           >
-            <div
-              className="mobile-nav-backdrop"
-              aria-hidden="true"
-              onClick={() => setOpen(false)}
-            />
+            <div className="fixed inset-0 bg-stone-950/55 backdrop-blur-xs" aria-hidden="true" onClick={close} />
             <aside
               ref={drawerRef}
               id={drawerId}
-              className="mobile-nav-drawer"
+              className="fixed inset-y-0 right-0 z-10 flex w-[min(23rem,90vw)] flex-col border-l border-base-200 bg-white shadow-2xl dark:border-base-800 dark:bg-base-900"
               role="dialog"
               aria-modal="true"
               aria-label="Menu điều hướng"
             >
-              <div className="mobile-nav-head">
-                <div className="mobile-nav-brand">
+              <div className="flex items-center justify-between gap-3 border-b border-base-200 px-5 py-4 dark:border-base-800">
+                <div className="flex min-w-0 flex-col gap-0.5">
                   {safeLogoUrl ? (
                     <img
                       src={safeLogoUrl}
                       alt={headerConfig.logoAlt || brandName}
-                      style={{
-                        height: `${Math.min(40, headerConfig.logoHeightPx)}px`,
-                        width: 'auto',
-                        objectFit: 'contain',
-                      }}
+                      className="w-auto object-contain"
+                      style={{ height: `${Math.min(40, headerConfig.logoHeightPx)}px` }}
                     />
                   ) : (
-                    <span className="editorial-wordmark" style={{ fontSize: '1.35rem' }}>
-                      {brandName}
-                    </span>
+                    <span className={cx(wordmarkClass, 'text-xl sm:text-xl')}>{brandName}</span>
                   )}
                   {headerConfig.showTagline && tagline && (
-                    <span className="mobile-nav-tagline">{tagline}</span>
+                    <span className="text-xs text-base-600 dark:text-base-400">{tagline}</span>
                   )}
                 </div>
                 <button
                   ref={closeBtnRef}
                   type="button"
-                  className="mobile-nav-close"
+                  className="inline-flex size-10 flex-none cursor-pointer items-center justify-center rounded-lg border border-base-200 bg-base-50 dark:border-base-700 dark:bg-base-800"
                   aria-label="Đóng menu điều hướng"
-                  onClick={() => setOpen(false)}
+                  onClick={close}
                 >
                   <X size={20} aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="mobile-nav-body">
+              <div className="flex flex-1 flex-col gap-5 overflow-y-auto px-5 pt-4.5 pb-8">
                 {showAnnouncement && (
-                  <div className="mobile-nav-announcement">
+                  <div className="flex flex-col items-start gap-1.5 rounded-xl border border-base-200 bg-base-100 px-3.5 py-3 text-sm dark:border-base-700 dark:bg-base-800">
                     {headerConfig.announcement.badge && (
-                      <span className="site-announcement-badge">{headerConfig.announcement.badge}</span>
+                      <span className={announcementBadgeClass}>{headerConfig.announcement.badge}</span>
                     )}
-                    <p style={{ margin: 0 }}>{headerConfig.announcement.text}</p>
+                    <p>{headerConfig.announcement.text}</p>
                     {headerConfig.announcement.linkLabel && annTarget.href && (
-                      annTarget.isExternal || annTarget.isHash || annTarget.isTel ? (
-                        <a
-                          href={annTarget.href}
-                          target={annTarget.isExternal ? '_blank' : undefined}
-                          rel={annTarget.isExternal ? 'noopener noreferrer' : undefined}
-                          className="mobile-nav-ann-link"
-                          onClick={() => setOpen(false)}
-                        >
-                          {headerConfig.announcement.linkLabel} →
-                        </a>
-                      ) : (
-                        <Link
-                          href={annTarget.href}
-                          className="mobile-nav-ann-link"
-                          onClick={() => setOpen(false)}
-                        >
-                          {headerConfig.announcement.linkLabel} →
-                        </Link>
-                      )
+                      <SmartLink link={annTarget} className={cx('font-semibold', brandTextClass)} onClick={close}>
+                        {headerConfig.announcement.linkLabel} →
+                      </SmartLink>
                     )}
                   </div>
                 )}
 
-                <nav className="mobile-nav-links" aria-label="Điều hướng di động">
+                <nav className="flex flex-col gap-1.5" aria-label="Điều hướng di động">
                   {headerConfig.navItems.map((item) => {
                     const resolved = resolveChromeHref(item.href, activePath);
                     if (!resolved.href) return null;
                     const baseRaw = item.href.split('#')[0].split('?')[0];
-                    const isActive =
-                      baseRaw &&
-                      (activePath === baseRaw || (baseRaw !== '/' && activePath.startsWith(baseRaw)));
-
-                    if (resolved.isExternal || item.openInNewTab) {
-                      return (
-                        <a
-                          key={item.id}
-                          href={resolved.href}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className={`mobile-nav-link${isActive ? ' is-active' : ''}`}
-                          onClick={() => setOpen(false)}
-                        >
-                          <span>{item.label}</span>
-                        </a>
-                      );
-                    }
-                    if (resolved.isHash || resolved.isTel) {
-                      return (
-                        <a
-                          key={item.id}
-                          href={resolved.href}
-                          className={`mobile-nav-link${isActive ? ' is-active' : ''}`}
-                          onClick={() => setOpen(false)}
-                        >
-                          <span>{item.label}</span>
-                        </a>
-                      );
-                    }
+                    const isActive = Boolean(
+                      baseRaw && (activePath === baseRaw || (baseRaw !== '/' && activePath.startsWith(baseRaw))),
+                    );
                     return (
-                      <Link
+                      <SmartLink
                         key={item.id}
-                        href={resolved.href}
-                        className={`mobile-nav-link${isActive ? ' is-active' : ''}`}
-                        onClick={() => setOpen(false)}
+                        link={resolved}
+                        openInNewTab={item.openInNewTab}
+                        className={linkClass(isActive)}
+                        onClick={close}
                       >
                         <span>{item.label}</span>
-                      </Link>
+                      </SmartLink>
                     );
                   })}
 
                   {headerConfig.autoIncludeLocations && locations.length > 0 && (
-                    <div className="mobile-nav-loc-group">
-                      <div className="mobile-nav-section-label">Cơ sở {brandName}</div>
-                      {locations.map((loc) => {
-                        const locPath = `/co-so/${encodeURIComponent(loc.code.toLowerCase())}`;
-                        const isActive = activePath === `/co-so/${loc.code.toLowerCase()}`;
-                        return (
-                          <Link
-                            key={loc.id}
-                            href={`${locPath}`}
-                            className={`mobile-nav-link is-sub${isActive ? ' is-active' : ''}`}
-                            onClick={() => setOpen(false)}
-                          >
-                            <span>
-                              {loc.name} ({loc.code})
-                            </span>
-                            <span className="mobile-nav-count tabular-nums">
-                              {loc.mergedSpaces.length} phòng
-                            </span>
-                          </Link>
-                        );
-                      })}
+                    <div className="mt-2 flex flex-col gap-1 border-t border-base-200 pt-2.5 dark:border-base-800">
+                      <div className="mb-1 text-xs font-semibold tracking-wide text-base-600 uppercase dark:text-base-400">
+                        Cơ sở {brandName}
+                      </div>
+                      {locations.map((loc) => (
+                        <Link
+                          key={loc.id}
+                          href={`/co-so/${encodeURIComponent(loc.code.toLowerCase())}`}
+                          className={linkClass(activePath === `/co-so/${loc.code.toLowerCase()}`, true)}
+                          onClick={close}
+                        >
+                          <span>
+                            {loc.name} ({loc.code})
+                          </span>
+                          <span className="text-xs text-base-600 tabular-nums dark:text-base-400">
+                            {loc.mergedSpaces.length} phòng
+                          </span>
+                        </Link>
+                      ))}
                     </div>
                   )}
                 </nav>
 
-                <div className="mobile-nav-actions">
+                <div className="flex flex-col gap-2.5 border-t border-base-200 pt-3 dark:border-base-800">
                   {headerConfig.cta.enabled && headerConfig.cta.label && ctaTarget.href && (
-                    ctaTarget.isExternal ? (
-                      <a
-                        href={ctaTarget.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className={`site-header-cta is-cta-${headerConfig.cta.style}`}
-                        onClick={() => setOpen(false)}
-                      >
-                        <span>{headerConfig.cta.label}</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </a>
-                    ) : ctaTarget.isHash || ctaTarget.isTel ? (
-                      <a
-                        href={ctaTarget.href}
-                        className={`site-header-cta is-cta-${headerConfig.cta.style}`}
-                        onClick={() => setOpen(false)}
-                      >
-                        <span>{headerConfig.cta.label}</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </a>
-                    ) : (
-                      <Link
-                        href={ctaTarget.href}
-                        className={`site-header-cta is-cta-${headerConfig.cta.style}`}
-                        onClick={() => setOpen(false)}
-                      >
-                        <span>{headerConfig.cta.label}</span>
-                        <ArrowRight size={14} aria-hidden="true" />
-                      </Link>
-                    )
+                    <SmartLink
+                      link={ctaTarget}
+                      className={headerCtaClass(headerConfig.cta.style, 'default', 'min-h-11 w-full')}
+                      onClick={close}
+                    >
+                      <span>{headerConfig.cta.label}</span>
+                      <ArrowRight size={14} aria-hidden="true" />
+                    </SmartLink>
                   )}
 
                   {headerConfig.showPhone && contactPhone && (
                     <a
                       href={`tel:${contactPhone.replace(/\s+/g, '')}`}
-                      className="mobile-nav-utility-btn tabular-nums"
-                      onClick={() => setOpen(false)}
+                      className={cx(utilityClass, 'tabular-nums')}
+                      onClick={close}
                     >
                       <Phone size={15} aria-hidden="true" />
                       <span>Gọi {contactPhone}</span>
@@ -307,17 +252,12 @@ export function SiteHeaderMobileNav({
                   )}
 
                   {headerConfig.showAdminLink && (
-                    <Link
-                      href="/admin"
-                      className="mobile-nav-utility-btn"
-                      onClick={() => setOpen(false)}
-                    >
+                    <Link href="/admin" className={utilityClass} onClick={close}>
                       <Settings size={15} aria-hidden="true" />
                       <span>Quản trị CMS</span>
                     </Link>
                   )}
                 </div>
-
               </div>
             </aside>
           </div>,
@@ -330,7 +270,7 @@ export function SiteHeaderMobileNav({
       <button
         ref={triggerRef}
         type="button"
-        className={`site-header-mobile-trigger${isOverlay ? ' is-overlay' : ''}`}
+        className={headerPillClass(tone, 'size-11 flex-none cursor-pointer px-0 lg:hidden')}
         aria-expanded={open}
         aria-controls={drawerId}
         aria-label={open ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}

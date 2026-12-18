@@ -1,3 +1,5 @@
+import { containerClass, dividerClass } from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import { numProp, strProp, type BlockRenderProps } from './types';
 
 export function SpacerDividerBlock({ block, isStudioPreview }: BlockRenderProps) {
@@ -8,11 +10,11 @@ export function SpacerDividerBlock({ block, isStudioPreview }: BlockRenderProps)
   if (variant === 'space_only') {
     return (
       <div
-        className={`blk-spacer-empty${isStudioPreview ? ' is-studio-hint' : ''}`}
+        className={cx(isStudioPreview && 'grid place-items-center border border-dashed border-base-300 bg-base-100/60 dark:border-base-700 dark:bg-base-900/60')}
         style={{ height: `${heightPx}px` }}
         aria-hidden="true"
       >
-        {isStudioPreview && <span className="blk-spacer-studio-tag">Khoảng trống {heightPx}px</span>}
+        {isStudioPreview && <span className="rounded-full bg-white px-2 py-0.5 text-xs text-base-700 dark:bg-base-900 dark:text-base-200">Khoảng trống {heightPx}px</span>}
       </div>
     );
   }
@@ -20,18 +22,17 @@ export function SpacerDividerBlock({ block, isStudioPreview }: BlockRenderProps)
   if (variant === 'ornament') {
     return (
       <div
-        className="blk-divider-wrap"
         style={{ paddingBlock: `${Math.round(heightPx / 2)}px` }}
         role="separator"
         aria-label={label || undefined}
       >
-        <div className="container">
-          <div className="blk-divider-ornament">
-            <span className="blk-divider-line" aria-hidden="true" />
-            <span className="blk-divider-center">
+        <div className={containerClass(block.style?.containerWidth)}>
+          <div className="flex items-center gap-4">
+            <span className="h-px flex-1 bg-base-200 dark:bg-base-800" aria-hidden="true" />
+            <span className="font-heading text-sm tracking-widest text-base-600 uppercase dark:text-base-400">
               {label ? label : '✦'}
             </span>
-            <span className="blk-divider-line" aria-hidden="true" />
+            <span className="h-px flex-1 bg-base-200 dark:bg-base-800" aria-hidden="true" />
           </div>
         </div>
       </div>
@@ -41,11 +42,10 @@ export function SpacerDividerBlock({ block, isStudioPreview }: BlockRenderProps)
   // Default: hairline
   return (
     <div
-      className="blk-divider-wrap"
       style={{ paddingBlock: `${Math.round(heightPx / 2)}px` }}
     >
-      <div className="container">
-        <hr className="blk-divider-hairline" />
+      <div className={containerClass(block.style?.containerWidth)}>
+        <hr className={cx('border-t', dividerClass)} />
       </div>
     </div>
   );

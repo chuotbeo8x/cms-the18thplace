@@ -3,6 +3,7 @@
 import { useId, type ComponentProps, type ReactNode } from 'react';
 import { useTranslations } from 'next-intl';
 import { cx } from './cx';
+import { controlClass, errorClass, hintClass, labelClass } from './styles';
 
 export interface FieldProps {
   label: ReactNode;
@@ -24,19 +25,19 @@ export function Field({ label, hint, error, optional, children, className }: Fie
   const errorId = error ? `${id}-error` : undefined;
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined;
   return (
-    <div className={cx('aui-field', className)}>
-      <label className="aui-field__label" htmlFor={id}>
+    <div className={cx('flex min-w-0 flex-col gap-1.5', className)}>
+      <label className={labelClass} htmlFor={id}>
         {label}
-        {optional ? <span className="aui-field__optional">{t('optional')}</span> : null}
+        {optional ? <span className="text-xs font-normal text-stone-500">{t('optional')}</span> : null}
       </label>
       {hint ? (
-        <p className="aui-field__hint" id={hintId}>
+        <p className={hintClass} id={hintId}>
           {hint}
         </p>
       ) : null}
       {children({ id, describedBy, invalid: Boolean(error) })}
       {error ? (
-        <p className="aui-field__error" id={errorId} role="alert">
+        <p className={errorClass} id={errorId} role="alert">
           {error}
         </p>
       ) : null}
@@ -49,7 +50,7 @@ type FieldControlProps = { invalid?: boolean; describedBy?: string };
 export function TextInput({ invalid, describedBy, className, ...rest }: ComponentProps<'input'> & FieldControlProps) {
   return (
     <input
-      className={cx('aui-input', className)}
+      className={cx(controlClass, className)}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
       {...rest}
@@ -60,7 +61,7 @@ export function TextInput({ invalid, describedBy, className, ...rest }: Componen
 export function TextArea({ invalid, describedBy, className, ...rest }: ComponentProps<'textarea'> & FieldControlProps) {
   return (
     <textarea
-      className={cx('aui-input', 'aui-textarea', className)}
+      className={cx(controlClass, 'min-h-24 resize-y leading-relaxed', className)}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
       {...rest}
@@ -82,7 +83,7 @@ export function Select({
 }: Omit<ComponentProps<'select'>, 'children'> & FieldControlProps & { options: SelectOption[] }) {
   return (
     <select
-      className={cx('aui-input', 'aui-select', className)}
+      className={cx(controlClass, 'cursor-pointer pr-8', className)}
       aria-invalid={invalid || undefined}
       aria-describedby={describedBy}
       {...rest}
@@ -108,24 +109,27 @@ export function Switch({ label, hint, checked, onCheckedChange, className, id, .
   const autoId = useId();
   const switchId = id ?? autoId;
   return (
-    <div className={cx('aui-switch', className)}>
+    <div className={cx('group relative', className)}>
       <input
         id={switchId}
         type="checkbox"
         role="switch"
-        className="aui-switch__input"
+        className="sr-only"
         checked={checked}
         aria-checked={checked}
         onChange={(event) => onCheckedChange(event.target.checked)}
         {...rest}
       />
-      <label htmlFor={switchId} className="aui-switch__label">
-        <span className="aui-switch__track" aria-hidden="true">
-          <span className="aui-switch__thumb" />
+      <label htmlFor={switchId} className="inline-flex min-h-10 cursor-pointer items-start gap-3 pt-2 group-has-disabled:cursor-not-allowed group-has-disabled:opacity-55">
+        <span
+          className="relative h-6 w-10 flex-none rounded-full bg-stone-300 transition-colors group-has-checked:bg-emerald-700 group-has-focus-visible:ring-3 group-has-focus-visible:ring-emerald-600/40"
+          aria-hidden="true"
+        >
+          <span className="absolute top-[3px] left-[3px] size-[18px] rounded-full bg-white shadow-sm transition-transform group-has-checked:translate-x-4" />
         </span>
         <span>
-          <span className="aui-switch__text">{label}</span>
-          {hint ? <span className="aui-switch__hint">{hint}</span> : null}
+          <span className="block text-sm font-medium text-stone-900">{label}</span>
+          {hint ? <span className="block text-xs text-stone-500">{hint}</span> : null}
         </span>
       </label>
     </div>
@@ -146,10 +150,10 @@ export function ColorInput({ id, value, onValueChange, invalid, describedBy, dis
   const t = useTranslations('admin.ui');
   const safeValue = HEX_COLOR_RE.test(value) ? value : '#000000';
   return (
-    <div className="aui-color">
+    <div className="flex items-center gap-2">
       <input
         type="color"
-        className="aui-color__swatch"
+        className="size-10 flex-none cursor-pointer rounded-lg border border-stone-300 bg-white p-1"
         value={safeValue}
         aria-label={t('pickColor')}
         disabled={disabled}
@@ -157,7 +161,7 @@ export function ColorInput({ id, value, onValueChange, invalid, describedBy, dis
       />
       <input
         id={id}
-        className="aui-input aui-color__text"
+        className={cx(controlClass, 'font-mono uppercase')}
         value={value}
         spellCheck={false}
         maxLength={7}
@@ -201,28 +205,33 @@ export function ChoiceGroup<T extends string>({
   const name = useId();
   const hintId = hint ? `${name}-hint` : undefined;
   return (
-    <fieldset className={cx('aui-choice', layout === 'stack' && 'aui-choice--stack', className)} aria-describedby={hintId}>
-      <legend className="aui-field__label">{label}</legend>
+    <fieldset className={cx('m-0 flex min-w-0 flex-col gap-1.5 border-0 p-0', className)} aria-describedby={hintId}>
+      <legend className={cx(labelClass, 'mb-1.5 p-0')}>{label}</legend>
       {hint ? (
-        <p className="aui-field__hint" id={hintId}>
+        <p className={hintClass} id={hintId}>
           {hint}
         </p>
       ) : null}
-      <div className="aui-choice__options">
+      <div className={layout === 'stack' ? 'flex flex-col gap-2' : 'flex flex-wrap gap-0.5 rounded-lg bg-stone-100 p-0.5'}>
         {options.map((option) => (
-          <label key={option.value} className="aui-choice__option">
+          <label key={option.value} className={cx('relative', layout === 'stack' ? 'block' : 'min-w-max flex-1')}>
             <input
               type="radio"
-              className="aui-choice__input"
+              className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
               name={name}
               value={option.value}
               checked={option.value === value}
               onChange={() => onValueChange(option.value)}
             />
-            <span className="aui-choice__text">
-              <span className="aui-choice__label">{option.label}</span>
+            <span className={cx(
+                'pointer-events-none flex text-sm transition peer-focus-visible:ring-3 peer-focus-visible:ring-emerald-600/40',
+                layout === 'stack'
+                  ? 'flex-col gap-0.5 rounded-lg border border-stone-300 bg-white px-3 py-2.5 text-stone-900 peer-checked:border-emerald-700 peer-checked:bg-emerald-50 peer-checked:ring-1 peer-checked:ring-emerald-700'
+                  : 'h-9 items-center justify-center rounded-md px-3 font-medium text-stone-600 peer-checked:bg-white peer-checked:text-stone-900 peer-checked:shadow-sm',
+              )}>
+              <span className="font-medium">{option.label}</span>
               {layout === 'stack' && option.description ? (
-                <span className="aui-choice__description">{option.description}</span>
+                <span className="text-xs text-stone-500">{option.description}</span>
               ) : null}
             </span>
           </label>

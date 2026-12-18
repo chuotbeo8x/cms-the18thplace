@@ -1,11 +1,9 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import { StudioColumn, StudioTabs, studioStackClass, type StudioTab } from './studio-ui';
 
-export interface InspectorTab<T extends string> {
-  key: T;
-  label: string;
-}
+export type InspectorTab<T extends string> = StudioTab<T>;
 
 /**
  * Khung chung của cột phải trong Studio (sửa khối, đầu trang, chân trang):
@@ -33,38 +31,28 @@ export function InspectorShell<T extends string>({
   children: ReactNode;
 }) {
   return (
-    <aside className="studio-col studio-col-right" aria-label={ariaLabel}>
-      <div className="studio-inspector-head">
-        <div className="studio-inspector-heading">
-          <div className="studio-inspector-title-row">
-            <h2 className="studio-inspector-title">{title}</h2>
-            {badge}
+    <StudioColumn
+      side="right"
+      ariaLabel={ariaLabel}
+      head={
+        <div className="flex flex-col gap-2 border-b border-stone-200 p-3">
+          <div className="min-w-0">
+            <div className="flex min-w-0 items-center gap-2">
+              <h2 className="truncate text-base font-semibold text-stone-900">{title}</h2>
+              {badge}
+            </div>
+            {description ? <p className="mt-0.5 text-xs text-stone-500">{description}</p> : null}
           </div>
-          {description ? <p className="studio-inspector-sub">{description}</p> : null}
+          {actions ? <div className="flex flex-wrap items-center gap-1">{actions}</div> : null}
         </div>
-        {actions ? <div className="studio-inspector-quick">{actions}</div> : null}
-      </div>
-
-      {tabs && tabs.length > 1 ? (
-        <div className="studio-subtabs" role="tablist">
-          {tabs.map((tab) => (
-            <button
-              key={tab.key}
-              type="button"
-              role="tab"
-              aria-selected={activeTab === tab.key}
-              className={`studio-subtab${activeTab === tab.key ? ' is-active' : ''}`}
-              onClick={() => onTabChange?.(tab.key)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      ) : null}
-
-      <div className="studio-col-scroll">
-        <div className="studio-stack">{children}</div>
-      </div>
-    </aside>
+      }
+      tabs={
+        tabs && tabs.length > 1 && activeTab && onTabChange ? (
+          <StudioTabs tabs={tabs} active={activeTab} onChange={onTabChange} />
+        ) : null
+      }
+    >
+      <div className={studioStackClass}>{children}</div>
+    </StudioColumn>
   );
 }

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { SafeMarkdown } from '@/components/SafeMarkdown';
 import { cx } from './cx';
+import { controlClass, focusRing } from './styles';
 
 export interface MarkdownEditorProps {
   id?: string;
@@ -34,15 +35,18 @@ export function MarkdownEditor({
     { key: 'preview' as const, label: t('preview') },
   ];
   return (
-    <div className="aui-md">
-      <div className="aui-md__tabs" role="tablist">
+    <div className="flex flex-col gap-2">
+      <div className="flex gap-0.5 self-start rounded-lg bg-stone-100 p-0.5" role="tablist">
         {tabs.map((tab) => (
           <button
             key={tab.key}
             type="button"
             role="tab"
             aria-selected={mode === tab.key}
-            className={cx('aui-md__tab', mode === tab.key && 'is-active')}
+            className={cx(
+              'h-8 rounded-md px-3 text-sm font-medium transition ' + focusRing,
+              mode === tab.key ? 'bg-white text-stone-900 shadow-sm' : 'text-stone-600 hover:text-stone-900',
+            )}
             onClick={() => setMode(tab.key)}
           >
             {tab.label}
@@ -52,7 +56,7 @@ export function MarkdownEditor({
       {mode === 'write' ? (
         <textarea
           id={id}
-          className="aui-input aui-textarea aui-md__input"
+          className={cx(controlClass, 'min-h-48 resize-y font-mono leading-relaxed')}
           rows={minRows}
           value={value}
           required={required}
@@ -62,11 +66,11 @@ export function MarkdownEditor({
           onChange={(event) => onChange(event.target.value)}
         />
       ) : (
-        <div className="aui-md__preview">
-          {value.trim() ? <SafeMarkdown markdown={value} /> : <p className="aui-md__empty">{t('previewEmpty')}</p>}
+        <div className="min-h-48 rounded-lg border border-stone-200 bg-white p-4">
+          {value.trim() ? <SafeMarkdown markdown={value} /> : <p className="text-sm text-stone-500">{t('previewEmpty')}</p>}
         </div>
       )}
-      <p className="aui-md__help">{t('markdownHelp')}</p>
+      <p className="text-xs text-stone-500">{t('markdownHelp')}</p>
     </div>
   );
 }

@@ -43,7 +43,7 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
-      className="aui-dialog"
+      className="m-auto w-[min(28rem,calc(100%-2rem))] rounded-xl border border-stone-200 bg-white p-6 text-stone-900 shadow-xl backdrop:bg-stone-950/40"
       aria-labelledby={titleId}
       aria-describedby={description ? descriptionId : undefined}
       onCancel={(event) => {
@@ -51,15 +51,15 @@ export function ConfirmDialog({
         if (!busy) onCancel();
       }}
     >
-      <h2 id={titleId} className="aui-dialog__title">
+      <h2 id={titleId} className="text-lg font-semibold">
         {title}
       </h2>
       {description ? (
-        <div id={descriptionId} className="aui-dialog__text">
+        <div id={descriptionId} className="mt-2 text-sm text-stone-600">
           {description}
         </div>
       ) : null}
-      <div className="aui-dialog__actions">
+      <div className="mt-6 flex flex-wrap justify-end gap-2">
         <Button variant="secondary" onClick={onCancel} disabled={busy}>
           {t('actions.cancel')}
         </Button>

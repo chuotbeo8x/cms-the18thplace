@@ -18,6 +18,9 @@ import {
   QueryState,
   Select,
   TextInput,
+  cx,
+  dividedListClass,
+  rowClass,
   useAdminErrorMessage,
   useToast,
   type BadgeTone,
@@ -139,25 +142,25 @@ export function AdminUsersPanel({ onMutated }: { onMutated?: () => void } = {}) 
           ) : null
         ) : payload ? (
           <>
-            <ul className="admin-users">
+            <ul className={dividedListClass}>
               {users.map((user) => {
                 const status = adminUserStatus(user);
                 const isSelf = user.id === viewer.id;
                 const busy = busyId === user.id;
                 return (
-                  <li key={user.id} className="admin-users__row">
-                    <div className="admin-users__who">
-                      <span className="admin-users__name">
+                  <li key={user.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
+                    <div className="flex min-w-0 flex-col gap-1">
+                      <span className="font-semibold">
                         {user.name}
-                        {isSelf ? <span className="admin-users__you">{t('you')}</span> : null}
+                        {isSelf ? <span className="ml-2 text-sm font-normal text-stone-500">{t('you')}</span> : null}
                       </span>
-                      <span className="admin-users__email">{user.email}</span>
-                      <span className="admin-users__meta">
+                      <span className="text-sm break-all text-stone-500">{user.email}</span>
+                      <span className="flex flex-wrap items-center gap-2 text-sm text-stone-500">
                         <Badge tone={STATUS_TONE[status]}>{t(`status.${status}`)}</Badge>
                         {user.lastLoginAt ? t('lastLogin', { time: formatDateTime(user.lastLoginAt) }) : null}
                       </span>
                     </div>
-                    <div className="admin-users__actions">
+                    <div className={rowClass}>
                       <Select
                         aria-label={t('roleLabel', { name: user.name })}
                         options={roleOptions}
@@ -198,7 +201,7 @@ export function AdminUsersPanel({ onMutated }: { onMutated?: () => void } = {}) 
                 }}
               />
             ) : (
-              <div className="admin-users__footer">
+              <div className={cx(rowClass, 'pt-3')}>
                 <Button
                   variant="primary"
                   icon={<UserPlus size={16} aria-hidden="true" />}
@@ -207,7 +210,7 @@ export function AdminUsersPanel({ onMutated }: { onMutated?: () => void } = {}) 
                 >
                   {t('invite')}
                 </Button>
-                <span className="admin-status-list__note">{t('count', { count: users.length, max: payload.max })}</span>
+                <span className="text-sm text-stone-500">{t('count', { count: users.length, max: payload.max })}</span>
               </div>
             )}
           </>
@@ -260,7 +263,7 @@ function SetupOwnerForm({ onDone }: { onDone: () => void }) {
 
   return (
     <Panel>
-      <form className="admin-users__form" onSubmit={submit}>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
         <p>{t('setupIntro')}</p>
         <FormGrid>
           <Field label={t('nameLabel')}>
@@ -342,7 +345,7 @@ function InviteForm({
 
   return (
     <Panel>
-      <form className="admin-users__form" onSubmit={submit}>
+      <form className="flex flex-col gap-4" onSubmit={submit}>
         <p>{t('inviteIntro')}</p>
         <FormGrid>
           <Field label={t('emailLabel')}>
@@ -366,7 +369,7 @@ function InviteForm({
           </Field>
         </FormGrid>
         {error ? <Callout tone="warning" title={error} /> : null}
-        <div className="admin-users__footer">
+        <div className={cx(rowClass, 'pt-3')}>
           <Button type="submit" variant="primary" loading={sending}>
             {t('sendInvite')}
           </Button>

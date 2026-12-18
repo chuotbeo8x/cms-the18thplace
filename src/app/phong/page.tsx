@@ -4,6 +4,17 @@ import { getTranslations } from 'next-intl/server';
 import { RoomCard } from '@/components/RoomCard';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import { SectionHeading } from '@/components/SiteSection';
+import {
+  buttonClass,
+  cardGridClass,
+  containerClass,
+  filterPillClass,
+  filterRowClass,
+  panelClass,
+  sectionPadClass,
+} from '@/components/site-ui';
+import { cx } from '@/lib/cx';
 import { ThemeShell } from '@/components/ThemeShell';
 import {
   resolveEffectiveFooterConfig,
@@ -51,25 +62,20 @@ export default async function RoomsCatalogPage({
         activePath="/phong"
       />
 
-      <main className="section-block">
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="hero-eyebrow">Danh mục phòng nghỉ</span>
-              <h1 className="section-title" style={{ marginTop: '0.35rem' }}>
-                Tất cả phòng đang mở đặt trực tuyến
-              </h1>
-              <p className="section-subtitle">
-                Khám phá hạng phòng phù hợp và kiểm tra giá cùng lịch trống cập nhật theo ngày lưu trú của bạn.
-              </p>
-            </div>
-          </div>
+      <main className={sectionPadClass(theme.density, 'lg')}>
+        <div className={containerClass()}>
+          <SectionHeading
+            as="h1"
+            eyebrow="Danh mục phòng nghỉ"
+            title="Tất cả phòng đang mở đặt trực tuyến"
+            subtitle="Khám phá hạng phòng phù hợp và kiểm tra giá cùng lịch trống cập nhật theo ngày lưu trú của bạn."
+          />
 
           {catalog.locations.length > 1 && (
-            <div className="theme-pills" style={{ marginBottom: '1.5rem' }} role="navigation" aria-label="Lọc theo cơ sở">
+            <div className={filterRowClass} role="navigation" aria-label="Lọc theo cơ sở">
               <Link
                 href={`/phong`}
-                className={`theme-pill ${!activeLocFilter ? 'is-active' : ''}`}
+                className={filterPillClass(!activeLocFilter)}
               >
                 Tất cả cơ sở ({catalog.spaces.length})
               </Link>
@@ -77,7 +83,7 @@ export default async function RoomsCatalogPage({
                 <Link
                   key={loc.id}
                   href={`/phong?location=${encodeURIComponent(loc.code)}`}
-                  className={`theme-pill ${activeLocFilter === loc.code.toUpperCase() ? 'is-active' : ''}`}
+                  className={filterPillClass(activeLocFilter === loc.code.toUpperCase())}
                 >
                   {loc.name} ({loc.mergedSpaces.length})
                 </Link>
@@ -86,16 +92,16 @@ export default async function RoomsCatalogPage({
           )}
 
           {filteredSpaces.length === 0 ? (
-            <div className="search-panel" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: '0.85rem' }}>
-              <p style={{ margin: 0 }}>Hiện chưa có phòng nào phù hợp với bộ lọc này.</p>
+            <div className={cx(panelClass, 'flex flex-col items-start gap-3.5')}>
+              <p>Hiện chưa có phòng nào phù hợp với bộ lọc này.</p>
               {activeLocFilter && (
-                <Link href="/phong" className="btn btn-secondary">
+                <Link href="/phong" className={buttonClass('secondary')}>
                   Xem tất cả phòng
                 </Link>
               )}
             </div>
           ) : (
-            <div className="cards-grid is-rooms">
+            <div className={cardGridClass(3)}>
               {filteredSpaces.map((space) => (
                 <RoomCard key={space.id} space={space} />
               ))}

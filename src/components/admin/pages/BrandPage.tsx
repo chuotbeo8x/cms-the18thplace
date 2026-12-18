@@ -14,6 +14,9 @@ import {
   QueryState,
   TextArea,
   TextInput,
+  footnoteClass,
+  formActionsClass,
+  formClass,
   useAdminErrorMessage,
   useToast,
 } from '@/components/admin/ui';
@@ -126,7 +129,7 @@ function BrandForm({
 
   return (
     <Panel>
-      <form className="admin-form" onSubmit={handleSubmit} noValidate>
+      <form className={formClass} onSubmit={handleSubmit} noValidate>
         <FormSection title={t('sections.identity')}>
           <FormGrid>
             <Field label={t('fields.name')} error={showErrors && nameMissing ? t('errors.nameRequired') : undefined}>
@@ -153,7 +156,7 @@ function BrandForm({
               )}
             </Field>
           </FormGrid>
-          <p className="admin-footnote">
+          <p className={footnoteClass}>
             {t.rich('themeNote', {
               link: (chunks) => (
                 <ButtonLink
@@ -248,7 +251,7 @@ function BrandForm({
           showErrors={showErrors}
         />
 
-        <div className="admin-form__actions">
+        <div className={formActionsClass}>
           <Button type="submit" variant="primary" loading={saving} disabled={!dirty}>
             {tCommon('actions.save')}
           </Button>

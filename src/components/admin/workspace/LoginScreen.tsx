@@ -4,8 +4,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import { useTranslations } from 'next-intl';
-import { Lock } from 'lucide-react';
-import { Button, Callout, Field, Panel, TextInput, useAdminErrorMessage } from '@/components/admin/ui';
+import { Button, Callout, Field, TextInput, useAdminErrorMessage } from '@/components/admin/ui';
+import { AuthCard, AuthIntro } from './AuthCard';
 import { adminSend } from '@/lib/admin-api';
 import { DEV_ADMIN_PASSWORD, DEV_ADMIN_PASSWORD_ENV } from '@/lib/admin-dev-defaults';
 
@@ -82,12 +82,7 @@ export function LoginScreen({ isNonProd, mode, allowShared }: LoginScreenProps) 
   );
 
   return (
-    <div className="aui-root admin-login">
-      <Panel className="admin-login__panel">
-        <h1 className="admin-login__title">
-          <Lock size={20} aria-hidden="true" />
-          {view === 'login' ? t('title') : t('resetTitle')}
-        </h1>
+    <AuthCard title={view === 'login' ? t('title') : t('resetTitle')}>
 
         {view === 'resetSent' ? (
           <>
@@ -97,8 +92,8 @@ export function LoginScreen({ isNonProd, mode, allowShared }: LoginScreenProps) 
             </Button>
           </>
         ) : view === 'reset' ? (
-          <form className="admin-login__form" onSubmit={handleReset}>
-            <p className="admin-login__intro">{t('resetIntro')}</p>
+          <form className="flex flex-col gap-4" onSubmit={handleReset}>
+            <AuthIntro>{t('resetIntro')}</AuthIntro>
             {emailField(true)}
             {error ? <Callout tone="warning" title={error} /> : null}
             <Button type="submit" variant="primary" size="lg" loading={submitting}>
@@ -110,17 +105,17 @@ export function LoginScreen({ isNonProd, mode, allowShared }: LoginScreenProps) 
           </form>
         ) : (
           <>
-            <p className="admin-login__intro">{usesEmail ? t('intro') : t('introShared')}</p>
+            <AuthIntro>{usesEmail ? t('intro') : t('introShared')}</AuthIntro>
             {isNonProd && !usesEmail ? (
-              <p className="admin-login__hint">
+              <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                 {t.rich('devPasswordHint', {
                   password: DEV_ADMIN_PASSWORD,
                   envName: DEV_ADMIN_PASSWORD_ENV,
-                  code: (chunks) => <code>{chunks}</code>,
+                  code: (chunks) => <code className="rounded bg-amber-100 px-1 font-mono">{chunks}</code>,
                 })}
               </p>
             ) : null}
-            <form className="admin-login__form" onSubmit={handleLogin}>
+            <form className="flex flex-col gap-4" onSubmit={handleLogin}>
               {usesEmail ? emailField(!allowShared) : null}
               <Field label={t('passwordLabel')} error={error ?? undefined}>
                 {(ids) => (
@@ -144,13 +139,12 @@ export function LoginScreen({ isNonProd, mode, allowShared }: LoginScreenProps) 
                   {t('forgotPassword')}
                 </Button>
               ) : null}
-              <Link href="/" className="admin-login__back">
+              <Link href="/" className="self-center text-sm text-stone-600 underline-offset-2 hover:text-stone-900 hover:underline">
                 {t('backToSite')}
               </Link>
             </form>
           </>
         )}
-      </Panel>
-    </div>
+    </AuthCard>
   );
 }

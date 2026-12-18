@@ -17,7 +17,10 @@ import {
   Wifi,
   type LucideIcon,
 } from 'lucide-react';
+import { SectionHeading, StudioEmptyNote } from '@/components/SiteSection';
+import { blockFrame, dividerClass, mutedClass, surfaceClass } from '@/components/site-ui';
 import type { AllowedFeatureIcon } from '@/lib/blocks/schema';
+import { cx } from '@/lib/cx';
 import { arrProp, strProp, type BlockRenderProps } from './types';
 
 const FEATURE_ICON_MAP: Record<AllowedFeatureIcon, LucideIcon> = {
@@ -46,8 +49,9 @@ interface FeatureItem {
   description?: string;
 }
 
-export function FeaturesBlock({ block, isStudioPreview }: BlockRenderProps) {
+export function FeaturesBlock({ block, theme, isStudioPreview }: BlockRenderProps) {
   const { props, variant } = block;
+  const frame = blockFrame(block, theme);
   const title = strProp(props, 'title');
   const subtitle = strProp(props, 'subtitle');
   const items = arrProp<FeatureItem>(props, 'items').filter(
@@ -57,35 +61,26 @@ export function FeaturesBlock({ block, isStudioPreview }: BlockRenderProps) {
   if (items.length === 0) {
     if (!isStudioPreview) return null;
     return (
-      <section className="section-block">
-        <div className="container">
-          {title && <h2 className="editorial-section-heading">{title}</h2>}
-          <div className="blk-empty-studio-note" style={{ marginTop: '0.75rem' }}>
-            Chưa có mục tiện ích nào — thêm mục mới ở bảng Thuộc tính bên phải.
-          </div>
+      <section className={frame.section}>
+        <div className={frame.container}>
+          <SectionHeading title={title} />
+          <StudioEmptyNote>Chưa có mục tiện ích nào — thêm mục mới ở bảng Thuộc tính bên phải.</StudioEmptyNote>
         </div>
       </section>
     );
   }
 
-  const layoutClass =
-    variant === 'grid_4'
-      ? 'blk-features-grid is-cols-4'
-      : variant === 'minimal_list'
-        ? 'blk-features-list'
-        : 'blk-features-grid is-cols-3';
+  const isList = variant === 'minimal_list';
+  const layoutClass = isList
+    ? 'grid gap-x-10 gap-y-4 md:grid-cols-2'
+    : variant === 'grid_4'
+      ? 'grid gap-5 sm:grid-cols-2 lg:grid-cols-4'
+      : 'grid gap-5 sm:grid-cols-2 lg:grid-cols-3';
 
   return (
-    <section className="section-block">
-      <div className="container">
-        {(title || subtitle) && (
-          <div className="section-header">
-            <div>
-              {title && <h2 className="editorial-section-heading">{title}</h2>}
-              {subtitle && <p className="section-subtitle">{subtitle}</p>}
-            </div>
-          </div>
-        )}
+    <section className={frame.section}>
+      <div className={frame.container}>
+        <SectionHeading title={title} subtitle={subtitle} />
 
         <div className={layoutClass}>
           {items.map((item, idx) => {
@@ -94,14 +89,21 @@ export function FeaturesBlock({ block, isStudioPreview }: BlockRenderProps) {
             return (
               <div
                 key={item.id || `feat_${idx}`}
-                className={variant === 'minimal_list' ? 'blk-feature-list-item' : 'blk-feature-card'}
+                className={
+                  isList
+                    ? cx('flex items-start gap-4 border-b pb-4', dividerClass)
+                    : cx(surfaceClass, 'flex flex-col gap-3 rounded-xl p-6')
+                }
               >
-                <div className="blk-feature-icon-wrap" aria-hidden="true">
+                <div
+                  className="inline-flex size-10 flex-none items-center justify-center rounded-lg bg-base-100 text-brand-800 dark:bg-base-800 dark:text-brand-300"
+                  aria-hidden="true"
+                >
                   <IconComponent size={20} />
                 </div>
-                <div className="blk-feature-copy">
-                  <h3 className="blk-feature-title">{item.title}</h3>
-                  {item.description && <p className="blk-feature-desc">{item.description}</p>}
+                <div className="min-w-0">
+                  <h3 className="font-heading text-lg font-medium text-base-900 dark:text-base-50">{item.title}</h3>
+                  {item.description && <p className={cx('mt-1.5 text-sm', mutedClass)}>{item.description}</p>}
                 </div>
               </div>
             );

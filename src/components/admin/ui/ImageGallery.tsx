@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import type { MediaFolder } from '@/lib/media-constants';
 import { Button } from './Button';
 import { cx } from './cx';
+import { controlClass, rowClass } from './styles';
 import { UploadButton } from './ImageInput';
 
 /** Chuyển phần tử ở vị trí from sang vị trí to, trả về mảng mới. */
@@ -37,13 +38,16 @@ export function ImageGallery({ value, onChange, folder }: ImageGalleryProps) {
   }
 
   return (
-    <div className="aui-gallery">
-      {value.length === 0 ? <p className="aui-gallery__empty">{t('galleryEmpty')}</p> : null}
-      <ol className="aui-gallery__grid">
+    <div className="flex flex-col gap-3">
+      {value.length === 0 ? <p className="text-sm text-stone-500">{t('galleryEmpty')}</p> : null}
+      <ol className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
         {value.map((url, index) => (
           <li
             key={`${url}-${index}`}
-            className={cx('aui-gallery__item', dragIndex === index && 'is-dragging')}
+            className={cx(
+              'relative flex cursor-grab flex-col overflow-hidden rounded-lg border border-stone-200 bg-white',
+              dragIndex === index && 'opacity-50',
+            )}
             draggable
             onDragStart={() => setDragIndex(index)}
             onDragEnd={() => setDragIndex(null)}
@@ -54,9 +58,9 @@ export function ImageGallery({ value, onChange, folder }: ImageGalleryProps) {
               setDragIndex(null);
             }}
           >
-            <img src={url} alt="" />
-            {index === 0 ? <span className="aui-gallery__cover">{t('coverImage')}</span> : null}
-            <div className="aui-gallery__actions">
+            <img src={url} alt="" className="aspect-4/3 w-full bg-stone-100 object-cover" />
+            {index === 0 ? <span className="absolute top-2 left-2 rounded-full bg-emerald-800 px-2 py-0.5 text-xs font-medium text-white">{t('coverImage')}</span> : null}
+            <div className="flex justify-end gap-1 p-1">
               <Button
                 size="sm"
                 variant="ghost"
@@ -90,10 +94,10 @@ export function ImageGallery({ value, onChange, folder }: ImageGalleryProps) {
           </li>
         ))}
       </ol>
-      <div className="aui-row aui-gallery__add">
+      <div className={rowClass}>
         <UploadButton folder={folder} size="sm" label={t('addImage')} onUploaded={(url) => onChange([...value, url])} />
         <input
-          className="aui-input aui-gallery__url"
+          className={cx(controlClass, 'w-auto flex-1 basis-48')}
           value={newUrl}
           placeholder={t('imageUrlPlaceholder')}
           aria-label={t('addImageByUrl')}

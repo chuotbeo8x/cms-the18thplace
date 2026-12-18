@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { RotateCcw } from 'lucide-react';
-import { Button, ChoiceGroup, Field, ImageInput, Switch, TextInput } from '@/components/admin/ui';
+import { Button, ChoiceGroup, Field, ImageInput, Switch, TextInput, hintClass } from '@/components/admin/ui';
 import {
   FOOTER_LAYOUT_IDS,
   MAX_FOOTER_COLUMNS,
@@ -16,6 +16,7 @@ import {
 } from '@/lib/chrome-config';
 import { HrefField, InspectorGroup, LinkCheck, LinkItemFields, makeChromeId, TextField } from './chrome-fields';
 import { InspectorShell } from './InspectorShell';
+import { studioStackClass } from './studio-ui';
 import { SortableNestedList } from './SortableNestedList';
 
 interface FooterInspectorPanelProps {
@@ -217,7 +218,7 @@ export function FooterInspectorPanel({ footerConfig, onChangeFooterConfig, onRes
               onReorder={setColumns}
               onDelete={(index) => setColumns(footerConfig.columns.filter((_, i) => i !== index))}
               renderFields={(col, colIndex) => (
-                <div className="studio-stack">
+                <div className={studioStackClass}>
                   <TextField
                     label={t('columnHeading')}
                     value={col.heading}
@@ -252,12 +253,12 @@ export function FooterInspectorPanel({ footerConfig, onChangeFooterConfig, onRes
           </InspectorGroup>
 
           <InspectorGroup title={t('socials')}>
-            <p className="aui-field__hint">{t('socialsHint')}</p>
+            <p className={hintClass}>{t('socialsHint')}</p>
             {SOCIAL_FIELDS.map(({ key, name, placeholder }) => {
               const value = footerConfig.socials[key];
               const invalid = Boolean(value.trim()) && !sanitizeSocialUrl(value);
               return (
-                <div key={key} className="studio-stack">
+                <div key={key} className={studioStackClass}>
                   <Field label={name} optional>
                     {(ids) => (
                       <TextInput

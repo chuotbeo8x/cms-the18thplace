@@ -11,6 +11,21 @@ import {
   sanitizeUrl,
   todayIsoInTz,
 } from '@/lib/format';
+import {
+  brandTextClass,
+  buttonClass,
+  cardClass,
+  cardGridClass,
+  cardTitleClass,
+  fieldGroupClass,
+  fieldInputClass,
+  fieldLabelClass,
+  metaClass,
+  noticeClass,
+  panelClass,
+  surfaceClass,
+} from './site-ui';
+import { cx } from '@/lib/cx';
 import type { LomAvailabilityResponse, MergedLocation, MergedSpace } from '@/lib/types';
 
 interface AvailabilitySearchWidgetProps {
@@ -105,17 +120,24 @@ export function AvailabilitySearchWidget({
 
   const checkOutMin = isValidIsoDate(checkIn) ? addDaysIso(checkIn, 1) : addDaysIso(today, 1);
 
+  const fieldInput = cx(fieldInputClass, 'tabular-nums');
+  const withIcon = cx(fieldInput, 'pl-9');
+  const iconClass = 'pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-base-500';
+
   return (
     <div
       className={
         floating
-          ? `editorial-booking-bar-shell${compact ? ' is-compact' : ''}`
-          : `search-panel${compact ? ' is-compact' : ''}`
+          ? cx(surfaceClass, 'rounded-2xl shadow-lg', compact ? 'p-4 shadow-sm sm:px-5' : 'p-5 sm:p-6')
+          : cx(panelClass, compact && 'p-4')
       }
     >
-      <form onSubmit={handleSearch} className={floating ? 'editorial-booking-bar' : 'search-grid'}>
-        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
-          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-location">
+      <form
+        onSubmit={handleSearch}
+        className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-[1.3fr_1fr_1fr_0.7fr_1fr_auto]"
+      >
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="search-location">
             Cơ sở
           </label>
           {locations.length === 1 ? (
@@ -124,13 +146,12 @@ export function AvailabilitySearchWidget({
               type="text"
               readOnly
               value={`${locations[0].name} (${locations[0].code})`}
-              className={floating ? 'editorial-booking-select' : 'field-select'}
-              style={{ cursor: 'default' }}
+              className={cx(fieldInputClass, 'cursor-default')}
             />
           ) : (
             <select
               id="search-location"
-              className={floating ? 'editorial-booking-select' : 'field-select'}
+              className={fieldInputClass}
               value={locationId}
               onChange={(e) => setSelectedLocationId(e.target.value)}
             >
@@ -143,17 +164,17 @@ export function AvailabilitySearchWidget({
           )}
         </div>
 
-        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
-          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-checkin">
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="search-checkin">
             Nhận phòng
           </label>
-          <div className={floating ? 'editorial-date-box' : undefined}>
-            {floating && <Calendar size={14} aria-hidden="true" className="editorial-field-icon" />}
+          <div className="relative">
+            <Calendar size={14} aria-hidden="true" className={iconClass} />
             <input
               id="search-checkin"
               type="date"
               min={today}
-              className={floating ? 'editorial-date-input tabular-nums' : 'field-input tabular-nums'}
+              className={withIcon}
               value={checkIn}
               onChange={(e) => handleCheckInChange(e.target.value)}
               required
@@ -161,17 +182,17 @@ export function AvailabilitySearchWidget({
           </div>
         </div>
 
-        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
-          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-checkout">
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="search-checkout">
             Trả phòng
           </label>
-          <div className={floating ? 'editorial-date-box' : undefined}>
-            {floating && <Calendar size={14} aria-hidden="true" className="editorial-field-icon" />}
+          <div className="relative">
+            <Calendar size={14} aria-hidden="true" className={iconClass} />
             <input
               id="search-checkout"
               type="date"
               min={checkOutMin}
-              className={floating ? 'editorial-date-input tabular-nums' : 'field-input tabular-nums'}
+              className={withIcon}
               value={checkOut}
               onChange={(e) => setCheckOut(e.target.value)}
               required
@@ -179,65 +200,65 @@ export function AvailabilitySearchWidget({
           </div>
         </div>
 
-        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
-          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-guests">
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="search-guests">
             Khách
           </label>
-          <div className={floating ? 'editorial-guests-wrap' : undefined}>
+          <div className="relative">
+            <User size={14} aria-hidden="true" className={iconClass} />
             <input
               id="search-guests"
               type="number"
               min={1}
               max={20}
-              className={floating ? 'editorial-guests-input tabular-nums' : 'field-input tabular-nums'}
+              className={withIcon}
               value={guests}
               onChange={(e) => setGuests(e.target.value)}
               required
             />
-            {floating && <User size={14} aria-hidden="true" className="editorial-field-icon" />}
           </div>
         </div>
 
-        <div className={floating ? 'editorial-booking-field' : 'field-group'}>
-          <label className={floating ? 'editorial-booking-label' : 'field-label'} htmlFor="search-voucher">
+        <div className={fieldGroupClass}>
+          <label className={fieldLabelClass} htmlFor="search-voucher">
             Mã ưu đãi (Tùy chọn)
           </label>
           <input
             id="search-voucher"
             type="text"
             placeholder="Nhập mã"
-            className={floating ? 'editorial-promo-input' : 'field-input'}
+            className={fieldInputClass}
             value={voucherCode}
             onChange={(e) => setVoucherCode(e.target.value)}
           />
         </div>
 
-        <button type="submit" className={floating ? 'editorial-btn-booking' : 'btn btn-primary'} disabled={loading}>
+        <button type="submit" className={buttonClass('primary', 'md', 'sm:col-span-2 lg:col-span-1')} disabled={loading}>
           <span>{loading ? 'Đang kiểm tra...' : 'Kiểm tra phòng trống & giá'}</span>
-          <ArrowRight size={15} aria-hidden="true" className="btn-arrow" />
+          <ArrowRight size={15} aria-hidden="true" />
         </button>
       </form>
 
       {error && (
-        <div className="alert-box alert-error" role="alert" style={{ marginTop: '1rem' }}>
+        <div className={noticeClass('danger', 'mt-4')} role="alert">
           {error}
         </div>
       )}
 
       {results && (
-        <div style={{ marginTop: '1.35rem' }}>
-          <div style={{ fontSize: '0.92rem', color: 'var(--theme-muted)' }}>
-            Tìm thấy <strong style={{ color: 'var(--theme-ink)' }}>{results.spaces.length}</strong> phòng trống tại{' '}
+        <div className="mt-6">
+          <div className={metaClass}>
+            Tìm thấy <strong className="text-base-900 dark:text-base-50">{results.spaces.length}</strong> phòng trống tại{' '}
             <strong>{results.location.name}</strong> từ {formatIsoDateVi(results.checkIn)} đến{' '}
             {formatIsoDateVi(results.checkOut)} ({results.guests} khách)
           </div>
 
           {results.spaces.length === 0 ? (
-            <div className="alert-box alert-error" style={{ marginTop: '0.75rem' }}>
+            <div className={noticeClass('danger', 'mt-3')}>
               Không còn phòng trống phù hợp với số khách hoặc ngày đã chọn. Bạn hãy thử đổi ngày hoặc giảm số khách mỗi phòng nhé.
             </div>
           ) : (
-            <div className="search-results-grid">
+            <div className={cx(cardGridClass(3), 'mt-4')}>
               {results.spaces.map((avail) => {
                 const merged = spaces.find((s) => s.id === avail.id);
                 const slug = merged?.slug ?? avail.id;
@@ -251,43 +272,40 @@ export function AvailabilitySearchWidget({
                 if (searchedVoucher) detailQuery.set('voucher', searchedVoucher);
 
                 return (
-                  <div key={avail.id} className="availability-result-card">
-                    <img src={img} alt={displayName} />
-                    <div className="availability-result-body">
-                      <div className="card-meta">
+                  <div key={avail.id} className={cx(cardClass, 'flex flex-col')}>
+                    <img src={img} alt={displayName} className="aspect-[4/3] w-full object-cover" />
+                    <div className="flex flex-1 flex-col gap-2 p-5">
+                      <div className={cx(metaClass, 'flex flex-wrap gap-2 text-xs')}>
                         <span>{avail.code}</span>
-                        <span>•</span>
+                        <span aria-hidden="true">•</span>
                         <span>Tối đa {avail.capacity} khách</span>
                       </div>
-                      <h3 className="card-title" style={{ fontSize: '1.1rem' }}>
-                        {displayName}
-                      </h3>
-                      <div style={{ fontSize: '0.84rem', color: 'var(--theme-muted)' }} className="tabular-nums">
+                      <h3 className={cx(cardTitleClass, 'text-lg')}>{displayName}</h3>
+                      <div className={cx(metaClass, 'tabular-nums')}>
                         {avail.quote.nights} đêm · Tổng báo giá chuẩn:{' '}
-                        <strong style={{ color: 'var(--theme-primary)', fontSize: '1rem' }}>
+                        <strong className={cx(brandTextClass, 'text-base')}>
                           {formatCurrency(avail.quote.totalAmount, avail.quote.currency)}
                         </strong>
                       </div>
                       {avail.quote.extraGuestFeeTotal > 0 && (
-                        <div className="price-sub tabular-nums">
+                        <div className={cx(metaClass, 'text-xs tabular-nums')}>
                           Đã gồm phụ thu {avail.quote.extraGuests} khách thêm:{' '}
                           {formatCurrency(avail.quote.extraGuestFeeTotal, avail.quote.currency)}
                         </div>
                       )}
                       {avail.quote.discountAmount > 0 && (
-                        <div className="price-sub tabular-nums" style={{ color: 'var(--theme-success)', fontWeight: 600 }}>
+                        <div className="text-xs font-semibold text-green-700 tabular-nums dark:text-green-400">
                           Đã giảm: -{formatCurrency(avail.quote.discountAmount, avail.quote.currency)}
                         </div>
                       )}
                       {avail.voucherError && (
-                        <div className="price-sub" style={{ color: 'var(--theme-warning)' }}>
+                        <div className="text-xs text-amber-700 dark:text-amber-400">
                           Mã ưu đãi chưa áp dụng được cho phòng này.
                         </div>
                       )}
                       <Link
                         href={`/phong/${encodeURIComponent(slug)}?${detailQuery.toString()}`}
-                        className="btn btn-primary"
-                        style={{ marginTop: 'auto' }}
+                        className={buttonClass('primary', 'md', 'mt-auto')}
                       >
                         Chọn & Đặt phòng này
                       </Link>

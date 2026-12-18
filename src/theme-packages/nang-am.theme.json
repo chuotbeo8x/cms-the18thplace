@@ -6,14 +6,14 @@
   "createdAt": "2026-12-11T00:00:00.000Z",
   "design": {
     "theme": {
-      "brandColor": "#8A3B1F",
-      "accentColor": "#B7791F",
+      "brandColor": "orange",
+      "accentColor": "amber",
+      "neutralColor": "taupe",
       "colorMode": "light",
       "headingFont": "serif",
       "textSize": "normal",
       "corners": "round",
-      "density": "airy",
-      "colors": {}
+      "density": "airy"
     },
     "blocks": [
       {

@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { getTranslations } from 'next-intl/server';
 import { SiteFooter } from '@/components/SiteFooter';
 import { SiteHeader } from '@/components/SiteHeader';
+import { ArticleCard } from '@/components/ArticleCard';
+import { SectionHeading } from '@/components/SiteSection';
+import { cardGridClass, containerClass, panelClass, sectionPadClass } from '@/components/site-ui';
 import { ThemeShell } from '@/components/ThemeShell';
 import {
   resolveEffectiveFooterConfig,
@@ -40,65 +42,21 @@ export default async function ArticlesListPage() {
         activePath="/bai-viet"
       />
 
-      <main className="section-block">
-        <div className="container">
-          <div className="section-header">
-            <div>
-              <span className="hero-eyebrow">Tạp chí & Điểm đến</span>
-              <h1 className="section-title" style={{ marginTop: '0.35rem' }}>
-                Bài viết giới thiệu & Cẩm nang lưu trú
-              </h1>
-              <p className="section-subtitle">
-                Gợi ý trải nghiệm địa phương, câu chuyện không gian và các hạng phòng phù hợp cho kỳ nghỉ của bạn.
-              </p>
-            </div>
-          </div>
+      <main className={sectionPadClass(theme.density, 'lg')}>
+        <div className={containerClass()}>
+          <SectionHeading
+            as="h1"
+            eyebrow="Tạp chí & Điểm đến"
+            title="Bài viết giới thiệu & Cẩm nang lưu trú"
+            subtitle="Gợi ý trải nghiệm địa phương, câu chuyện không gian và các hạng phòng phù hợp cho kỳ nghỉ của bạn."
+          />
 
           {catalog.posts.length === 0 ? (
-            <div className="search-panel">
-              Chưa có bài viết nào được xuất bản.
-            </div>
+            <div className={panelClass}>Chưa có bài viết nào được xuất bản.</div>
           ) : (
-            <div className="cards-grid">
+            <div className={cardGridClass(3)}>
               {catalog.posts.map((post) => (
-                <article key={post.id} className="editorial-card">
-                  {post.coverImageUrl && (
-                    <Link href={`/bai-viet/${encodeURIComponent(post.slug)}`} className="card-media">
-                      <img src={post.coverImageUrl} alt={post.title} />
-                      <span className="card-tag">{post.category}</span>
-                    </Link>
-                  )}
-                  <div className="card-body">
-                    <div className="card-meta">
-                      <span>{post.category}</span>
-                      {post.locationCode && (
-                        <>
-                          <span>•</span>
-                          <span>Cơ sở {post.locationCode}</span>
-                        </>
-                      )}
-                      {post.attachedSpaceIds.length > 0 && (
-                        <>
-                          <span>•</span>
-                          <span>Gợi ý {post.attachedSpaceIds.length} phòng</span>
-                        </>
-                      )}
-                    </div>
-                    <h2 className="card-title">
-                      <Link href={`/bai-viet/${encodeURIComponent(post.slug)}`}>
-                        {post.title}
-                      </Link>
-                    </h2>
-                    <p className="card-excerpt">{post.excerpt}</p>
-                    <Link
-                      href={`/bai-viet/${encodeURIComponent(post.slug)}`}
-                      className="btn btn-primary"
-                      style={{ marginTop: 'auto', alignSelf: 'flex-start' }}
-                    >
-                      Đọc chi tiết
-                    </Link>
-                  </div>
-                </article>
+                <ArticleCard key={post.id} post={post} headingAs="h2" fallbackMeta={cmsState.siteConfig.brandName} />
               ))}
             </div>
           )}

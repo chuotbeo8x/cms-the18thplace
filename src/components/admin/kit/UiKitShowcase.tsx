@@ -28,12 +28,13 @@ import {
   Switch,
   TextArea,
   TextInput,
+  rowClass,
   useToast,
 } from '@/components/admin/ui';
 
 const SAMPLE_IMAGES = ['/images/hero-courtyard.jpg'];
 
-function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
+function KitColumn() {
   const t = useTranslations('admin.kit');
   const tCommon = useTranslations('common');
   const toast = useToast();
@@ -52,9 +53,9 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
   ];
 
   return (
-    <div className="aui-root aui-kit__column" data-admin-color-mode={mode}>
+    <div className="flex flex-col gap-6">
       <PageHeader
-        title={mode === 'light' ? t('lightTitle') : t('darkTitle')}
+        title={t('title')}
         description={t('intro')}
         actions={
           <Button variant="primary" icon={<Plus size={16} aria-hidden="true" />}>
@@ -65,7 +66,7 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
 
       <Panel>
         <FormSection title={t('buttons')}>
-          <div className="aui-row">
+          <div className={rowClass}>
             <Button variant="primary" icon={<Save size={16} aria-hidden="true" />}>
               {tCommon('actions.save')}
             </Button>
@@ -75,7 +76,7 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
               {tCommon('actions.delete')}
             </Button>
           </div>
-          <div className="aui-row">
+          <div className={rowClass}>
             <Button size="sm">{t('small')}</Button>
             <Button size="md">{t('medium')}</Button>
             <Button size="lg">{t('large')}</Button>
@@ -85,7 +86,7 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
               {tCommon('actions.delete')}
             </Button>
           </div>
-          <div className="aui-row">
+          <div className={rowClass}>
             <Badge>{t('statusDraft')}</Badge>
             <Badge tone="primary">{t('statusLive')}</Badge>
             <Badge tone="success">{t('statusDone')}</Badge>
@@ -153,7 +154,7 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
         </FormSection>
 
         <FormSection title={t('feedback')}>
-          <div className="aui-row">
+          <div className={rowClass}>
             <Button onClick={() => toast.success(t('toastSaved'))}>{t('showSuccess')}</Button>
             <Button onClick={() => toast.success(t('toastDeleted'), { label: tCommon('actions.undo'), onAction: () => toast.info(t('toastRestored')) })}>
               {t('showUndo')}
@@ -177,7 +178,6 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
         </FormSection>
       </Panel>
 
-      <div className="aui-kit__spacer" />
       <ListDetail items={items} selectedId={selected} onSelect={setSelected} listLabel={t('listLabel')}>
         <Panel>
           <p>{t('detailText')}</p>
@@ -202,9 +202,10 @@ function KitColumn({ mode }: { mode: 'light' | 'dark' }) {
 
 export function UiKitShowcase() {
   return (
-    <main className="aui-kit">
-      <KitColumn mode="light" />
-      <KitColumn mode="dark" />
+    <main className="min-h-dvh bg-stone-50 px-4 py-8 font-sans text-base text-stone-900 lg:px-8">
+      <div className="mx-auto max-w-5xl">
+        <KitColumn />
+      </div>
     </main>
   );
 }

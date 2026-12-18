@@ -109,7 +109,7 @@ export function QuickContactSection({
       ) : null}
 
       {QUICK_CONTACT_CHANNELS.map((channel) => (
-        <div key={channel} className="admin-quick-contact__channel">
+        <div key={channel} className="flex flex-col gap-3 border-t border-stone-200 pt-4">
           <Switch
             label={t(`channels.${channel}`)}
             checked={settings.channels[channel]}

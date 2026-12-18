@@ -9,9 +9,9 @@ import { Button } from './Button';
 export function Skeleton({ lines = 3, height }: { lines?: number; height?: number }) {
   const t = useTranslations('admin.ui');
   return (
-    <div className="aui-skeleton" role="status" aria-label={t('loading')}>
+    <div className="flex flex-col gap-3" role="status" aria-label={t('loading')}>
       {Array.from({ length: lines }, (_, index) => (
-        <span key={index} className="aui-skeleton__line" style={height ? { height } : undefined} />
+        <span key={index} className="h-4 animate-pulse rounded bg-stone-200 last:w-2/3" style={height ? { height } : undefined} />
       ))}
     </div>
   );
@@ -19,9 +19,9 @@ export function Skeleton({ lines = 3, height }: { lines?: number; height?: numbe
 
 export function EmptyState({ title, description, action }: { title: string; description?: string; action?: ReactNode }) {
   return (
-    <div className="aui-state">
-      <p className="aui-state__title">{title}</p>
-      {description ? <p className="aui-state__text">{description}</p> : null}
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-stone-300 px-4 py-10 text-center">
+      <p className="text-sm font-semibold text-stone-900">{title}</p>
+      {description ? <p className="max-w-sm text-sm text-stone-500">{description}</p> : null}
       {action}
     </div>
   );
@@ -30,9 +30,9 @@ export function EmptyState({ title, description, action }: { title: string; desc
 export function ErrorState({ message, onRetry }: { message: string; onRetry?: () => void }) {
   const t = useTranslations('admin.ui');
   return (
-    <div className="aui-state aui-state--error" role="alert">
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-10 text-center text-red-800" role="alert">
       <CircleAlert size={24} aria-hidden="true" />
-      <p className="aui-state__title">{message}</p>
+      <p className="text-sm font-semibold text-stone-900">{message}</p>
       {onRetry ? (
         <Button icon={<RotateCw size={16} aria-hidden="true" />} onClick={onRetry}>
           {t('retry')}

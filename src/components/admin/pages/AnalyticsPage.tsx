@@ -10,6 +10,9 @@ import {
   PageHeader,
   Panel,
   QueryState,
+  cardClass,
+  cx,
+  footnoteClass,
   useAdminErrorMessage,
 } from '@/components/admin/ui';
 import { adminFetch } from '@/lib/admin-api';
@@ -36,16 +39,16 @@ interface BarRow {
 function BarList({ rows, emptyText }: { rows: BarRow[]; emptyText: string }) {
   const format = useFormatter();
   const max = Math.max(0, ...rows.map((row) => row.value));
-  if (rows.length === 0 || max === 0) return <p className="admin-stats-bars__empty">{emptyText}</p>;
+  if (rows.length === 0 || max === 0) return <p className="text-sm text-stone-500">{emptyText}</p>;
   return (
-    <ul className="admin-stats-bars">
+    <ul className="grid gap-2">
       {rows.map((row) => (
-        <li key={row.id} className="admin-stats-bars__row">
-          <span className="admin-stats-bars__label">{row.label}</span>
-          <span className="admin-stats-bars__track" aria-hidden="true">
-            <span className="admin-stats-bars__fill" style={{ width: `${(row.value / max) * 100}%` }} />
+        <li key={row.id} className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)_auto] items-center gap-3 text-sm">
+          <span className="truncate text-stone-900">{row.label}</span>
+          <span className="block h-2" aria-hidden="true">
+            <span className="block h-full min-w-1 rounded-r bg-emerald-700" style={{ width: `${(row.value / max) * 100}%` }} />
           </span>
-          <span className="admin-stats-bars__value">{format.number(row.value)}</span>
+          <span className="text-right font-semibold text-stone-900 tabular-nums">{format.number(row.value)}</span>
         </li>
       ))}
     </ul>
@@ -53,6 +56,8 @@ function BarList({ rows, emptyText }: { rows: BarRow[]; emptyText: string }) {
 }
 
 /** Số liệu: lượt ghé, nguồn khách, trang xem nhiều, các bước đặt phòng, lượt bấm nhắn tin. */
+const CHANGE_TONE = { up: 'text-green-700', down: 'text-red-700', flat: 'text-stone-500' } as const;
+
 export function AnalyticsPage() {
   const t = useTranslations('admin.analytics');
   const format = useFormatter();
@@ -101,10 +106,10 @@ export function AnalyticsPage() {
   function changeLine(current: number, previous: number) {
     const period = t(`previous.${range}`);
     const percent = changePercent(current, previous);
-    if (percent === null) return { tone: 'flat', icon: null, text: t('change.none', { period }) };
-    if (percent > 0) return { tone: 'up', icon: ArrowUpRight, text: t('change.up', { percent, period }) };
-    if (percent < 0) return { tone: 'down', icon: ArrowDownRight, text: t('change.down', { percent: -percent, period }) };
-    return { tone: 'flat', icon: ArrowRight, text: t('change.same', { period }) };
+    if (percent === null) return { tone: 'flat' as const, icon: null, text: t('change.none', { period }) };
+    if (percent > 0) return { tone: 'up' as const, icon: ArrowUpRight, text: t('change.up', { percent, period }) };
+    if (percent < 0) return { tone: 'down' as const, icon: ArrowDownRight, text: t('change.down', { percent: -percent, period }) };
+    return { tone: 'flat' as const, icon: ArrowRight, text: t('change.same', { period }) };
   }
 
   const current = report?.current;
@@ -129,16 +134,16 @@ export function AnalyticsPage() {
       >
         {report && current ? (
           showDashboard ? (
-            <div className="admin-stats">
-              <ul className="admin-stats__cards">
+            <div className="mt-6 grid gap-6">
+              <ul className="grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(11rem,1fr))]">
                 {CARDS.map((key) => {
                   const change = changeLine(current.totals[key], report.previous[key]);
                   const Icon = change.icon;
                   return (
-                    <li key={key} className="admin-stats__card">
-                      <span className="admin-stats__card-label">{t(`cards.${key}`)}</span>
-                      <span className="admin-stats__card-value">{format.number(current.totals[key])}</span>
-                      <span className={`admin-stats__change admin-stats__change--${change.tone}`}>
+                    <li key={key} className={cx(cardClass, 'grid gap-1 p-4')}>
+                      <span className="text-sm text-stone-500">{t(`cards.${key}`)}</span>
+                      <span className="text-2xl font-semibold text-stone-900 tabular-nums">{format.number(current.totals[key])}</span>
+                      <span className={cx('inline-flex items-center gap-1 text-xs', CHANGE_TONE[change.tone])}>
                         {Icon ? <Icon size={16} aria-hidden="true" /> : null}
                         {change.text}
                       </span>
@@ -147,7 +152,7 @@ export function AnalyticsPage() {
                 })}
               </ul>
 
-              <div className="admin-stats__grid">
+              <div className="grid items-start gap-4 [grid-template-columns:repeat(auto-fit,minmax(min(20rem,100%),1fr))]">
                 <Panel>
                   <FormSection title={t('sourcesTitle')} description={t('sourcesText')}>
                     <BarList
@@ -180,22 +185,25 @@ export function AnalyticsPage() {
 
                 <Panel>
                   <FormSection title={t('funnelTitle')} description={t('funnelText')}>
-                    <ol className="admin-stats-funnel">
+                    <ol className="grid gap-3">
                       {current.funnel.map((row, index) => {
                         const next = current.funnel[index + 1];
                         const drop = next ? dropOffPercent(row.count, next.count) : null;
                         return (
-                          <li key={row.step} className="admin-stats-funnel__step">
-                            <span className="admin-stats-funnel__label">{t(`funnel.${row.step}`)}</span>
-                            <span className="admin-stats-funnel__value">{format.number(row.count)}</span>
+                          <li key={row.step} className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-1 border-b border-stone-200 pb-3 text-sm">
+                            <span>
+                              <span className="text-stone-500">{index + 1}. </span>
+                              {t(`funnel.${row.step}`)}
+                            </span>
+                            <span className="text-right font-semibold text-stone-900 tabular-nums">{format.number(row.count)}</span>
                             {drop !== null ? (
-                              <span className="admin-stats-funnel__drop">{t('dropOff', { percent: drop })}</span>
+                              <span className="col-span-full text-xs text-stone-500">{t('dropOff', { percent: drop })}</span>
                             ) : null}
                           </li>
                         );
                       })}
                     </ol>
-                    <p className="admin-stats__note">{t('bookErrors', { count: current.bookErrors })}</p>
+                    <p className={footnoteClass}>{t('bookErrors', { count: current.bookErrors })}</p>
                   </FormSection>
                 </Panel>
 
@@ -222,7 +230,7 @@ export function AnalyticsPage() {
                   </FormSection>
                 </Panel>
               </div>
-              <p className="admin-stats__note">{t('footnote')}</p>
+              <p className={footnoteClass}>{t('footnote')}</p>
             </div>
           ) : (
             <EmptyState title={t('empty')} description={t('emptyText')} />

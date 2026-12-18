@@ -6,6 +6,7 @@ import { useTranslations } from 'next-intl';
 import { AdminApiError, uploadAdminImage } from '@/lib/admin-api';
 import { MAX_IMAGE_BYTES, type MediaFolder } from '@/lib/media-constants';
 import { Button } from './Button';
+import { controlClass, rowClass } from './styles';
 import { useToast } from './Toast';
 import { useAdminErrorMessage } from './use-admin-error';
 
@@ -97,28 +98,28 @@ export interface ImageInputProps {
 export function ImageInput({ id, value, onChange, folder, describedBy, disabled = false }: ImageInputProps) {
   const t = useTranslations('admin.ui');
   return (
-    <div className="aui-image">
-      <div className="aui-image__preview">
+    <div className="flex flex-wrap items-start gap-3">
+      <div className="flex aspect-4/3 w-32 flex-none items-center justify-center overflow-hidden rounded-lg border border-stone-200 bg-stone-100">
         {value ? (
-          <img src={value} alt="" />
+          <img src={value} alt="" className="size-full object-cover" />
         ) : (
-          <span className="aui-image__empty">
+          <span className="flex flex-col items-center gap-1 px-2 text-center text-xs text-stone-500">
             <ImagePlus size={24} aria-hidden="true" />
             {t('noImage')}
           </span>
         )}
       </div>
-      <div className="aui-image__controls">
+      <div className="flex min-w-48 flex-1 flex-col gap-2">
         <input
           id={id}
-          className="aui-input"
+          className={controlClass}
           value={value}
           disabled={disabled}
           placeholder={t('imageUrlPlaceholder')}
           aria-describedby={describedBy}
           onChange={(event) => onChange(event.target.value.trim())}
         />
-        <div className="aui-row">
+        <div className={rowClass}>
           <UploadButton folder={folder} onUploaded={onChange} size="sm" disabled={disabled} />
           {value ? (
             <Button

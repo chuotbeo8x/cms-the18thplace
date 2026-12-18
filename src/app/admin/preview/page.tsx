@@ -1,6 +1,6 @@
-import { Lock } from 'lucide-react';
 import { getTranslations } from 'next-intl/server';
-import { ButtonLink, Panel } from '@/components/admin/ui';
+import { ButtonLink } from '@/components/admin/ui';
+import { AuthCard, AuthIntro } from '@/components/admin/workspace/AuthCard';
 import { StudioPreviewClient } from '@/components/admin/StudioPreviewClient';
 import { can } from '@/lib/admin-roles';
 import { getSessionPrincipal } from '@/lib/auth';
@@ -19,18 +19,12 @@ export default async function AdminStudioPreviewPage() {
   if (!authenticated) {
     const t = await getTranslations('admin.previewGate');
     return (
-      <div className="aui-root admin-login">
-        <Panel className="admin-login__panel">
-          <h1 className="admin-login__title">
-            <Lock size={20} aria-hidden="true" />
-            {t('title')}
-          </h1>
-          <p className="admin-login__intro">{t('intro')}</p>
-          <ButtonLink href="/admin" variant="primary">
-            {t('goToLogin')}
-          </ButtonLink>
-        </Panel>
-      </div>
+      <AuthCard title={t('title')}>
+        <AuthIntro>{t('intro')}</AuthIntro>
+        <ButtonLink href="/admin" variant="primary">
+          {t('goToLogin')}
+        </ButtonLink>
+      </AuthCard>
     );
   }
 

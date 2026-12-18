@@ -4,6 +4,7 @@ import { RotateCcw, UploadCloud } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { Button, EmptyState } from '@/components/admin/ui';
 import type { StudioSnapshot } from '@/lib/types';
+import { BrandDot, studioCardClass, studioHintClass, studioStackClass } from './studio-ui';
 
 interface SnapshotHistoryPanelProps {
   snapshots: StudioSnapshot[];
@@ -21,8 +22,8 @@ export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: Sna
   }
 
   return (
-    <div className="studio-stack">
-      <p className="studio-section-hint">{t('intro')}</p>
+    <div className={studioStackClass}>
+      <p className={studioHintClass}>{t('intro')}</p>
 
       {snapshots.map((snap) => {
         const title =
@@ -36,15 +37,13 @@ export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: Sna
         const createdAt = Date.parse(snap.createdAt);
 
         return (
-          <article key={snap.id} className="studio-card">
-            <div className="studio-card-head">
-              <h3 className="studio-card-title">{title}</h3>
-              {brandColor ? (
-                <span className="studio-color-dot" style={{ background: brandColor }} aria-hidden="true" />
-              ) : null}
+          <article key={snap.id} className={studioCardClass}>
+            <div className="flex min-w-0 items-center gap-2">
+              <h3 className="min-w-0 flex-1 truncate text-sm font-semibold text-stone-900">{title}</h3>
+              <BrandDot color={brandColor} />
             </div>
 
-            <p className="studio-card-meta tabular-nums">
+            <p className="text-xs text-stone-500 tabular-nums">
               {Number.isFinite(createdAt)
                 ? format.dateTime(new Date(createdAt), { dateStyle: 'short', timeStyle: 'short' })
                 : snap.createdAt}
@@ -55,7 +54,7 @@ export function SnapshotHistoryPanel({ snapshots, busy, onRestoreSnapshot }: Sna
                 : null}
             </p>
 
-            <div className="studio-card-actions">
+            <div className="flex flex-wrap gap-2">
               <Button
                 size="sm"
                 icon={<RotateCcw size={16} aria-hidden="true" />}

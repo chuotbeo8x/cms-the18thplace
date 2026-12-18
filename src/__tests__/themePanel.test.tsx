@@ -23,19 +23,20 @@ function render(theme: ThemeSettings) {
 }
 
 describe('Bảng Giao diện', () => {
-  it('giao diện gốc không hiện cảnh báo và phần nâng cao đóng sẵn', () => {
-    const html = render({ ...DEFAULT_THEME_SETTINGS, colors: {} });
-    expect(html).not.toContain('Chỉnh cho dễ đọc');
-    expect(html).toContain('Màu nâng cao');
-    expect(html).not.toContain('<details class="aui-disclosure" open');
+  it('hiện ô chọn dải màu Tailwind, đánh dấu màu đang chọn, đủ chữ tiếng Việt', () => {
+    const html = render({ ...DEFAULT_THEME_SETTINGS });
+    expect(html).toContain('Màu thương hiệu');
+    expect(html).toContain('Ngọc lục bảo');
+    expect(html).toContain('Giống màu thương hiệu');
+    expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Ngọc lục bảo"/);
+    expect(html).not.toMatch(/admin\.theme\./);
+    // Không còn ô nhập mã màu tự đặt
+    expect(html).not.toContain('type="color"');
+    expect(html).not.toMatch(/#[0-9a-f]{6}/i);
   });
 
-  it('màu chữ khó đọc thì hiện cảnh báo, nút sửa và mở sẵn phần nâng cao', () => {
-    const html = render({ ...DEFAULT_THEME_SETTINGS, colors: { muted: '#C8C8C8' } });
-    expect(html).toContain('Một số chữ đang khó đọc');
-    expect(html).toContain('Chỉnh cho dễ đọc');
-    expect(html).toContain('Chữ phụ trên nền trang');
-    expect(html).toContain('Chữ phụ');
-    expect(html).not.toMatch(/admin\.theme\./);
+  it('màu nhấn đang chọn được đánh dấu khi khác màu thương hiệu', () => {
+    const html = render({ ...DEFAULT_THEME_SETTINGS, accentColor: 'amber' });
+    expect(html).toMatch(/aria-checked="true"[^>]*aria-label="Hổ phách"/);
   });
 });
